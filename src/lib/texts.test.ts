@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addText, createTextDocument } from './texts'
+import { addText, createTextDocument, setSentenceTranslation } from './texts'
 import { makeCard, makeData, makeDeck } from '../test/factories'
 
 describe('createTextDocument', () => {
@@ -44,5 +44,33 @@ describe('addText', () => {
     const next = addText(data, 'Приветствие', 'はい', 2)
 
     expect(next.texts[0].marks).toEqual([])
+  })
+})
+
+describe('setSentenceTranslation', () => {
+  it('добавляет и заменяет перевод предложения', () => {
+    const text = createTextDocument('Текст', 'はい。いいえ。', 1)
+    const data = makeData({ texts: [text] })
+
+    const added = setSentenceTranslation(data, text.id, 0, 3, ' Да. ')
+    expect(added.texts[0].translations).toEqual([
+      { start: 0, end: 3, text: 'Да.' },
+    ])
+
+    const replaced = setSentenceTranslation(added, text.id, 0, 3, 'Ага.')
+    expect(replaced.texts[0].translations).toEqual([
+      { start: 0, end: 3, text: 'Ага.' },
+    ])
+  })
+
+  it('удаляет перевод, если оставить поле пустым', () => {
+    const text = createTextDocument('Текст', 'はい。', 1, [], [
+      { start: 0, end: 3, text: 'Да.' },
+    ])
+    const data = makeData({ texts: [text] })
+
+    const next = setSentenceTranslation(data, text.id, 0, 3, '   ')
+
+    expect(next.texts[0].translations).toEqual([])
   })
 })

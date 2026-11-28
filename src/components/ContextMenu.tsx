@@ -104,6 +104,11 @@ export function ContextMenu() {
         return
       }
 
+      if (target.closest('[data-local-context-menu]')) {
+        event.preventDefault()
+        return
+      }
+
       const input = getTextInput(target)
       if (input) {
         if (input.disabled) return

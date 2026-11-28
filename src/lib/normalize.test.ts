@@ -277,6 +277,29 @@ describe('normalizeData: тексты', () => {
   it('по умолчанию создаёт пустую библиотеку', () => {
     expect(normalizeData({}).texts).toEqual([])
   })
+
+  it('читает переводы предложений и отбрасывает неверные границы', () => {
+    const data = normalizeData({
+      texts: [
+        {
+          id: 'text-1',
+          title: 'Текст',
+          body: 'はい。いいえ。',
+          translations: [
+            { start: 0, end: 3, text: ' Да. ' },
+            { start: 3, end: 7, text: 'Нет.' },
+            { start: 0, end: 3, text: 'Повтор' },
+            { start: 2, end: 99, text: 'Ошибка' },
+          ],
+        },
+      ],
+    })
+
+    expect(data.texts[0].translations).toEqual([
+      { start: 0, end: 3, text: 'Да.' },
+      { start: 3, end: 7, text: 'Нет.' },
+    ])
+  })
 })
 
 describe('normalizeData: свои наборы', () => {

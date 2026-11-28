@@ -9,9 +9,12 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import type { Card, TextDocument, TextMark } from '../types'
+import type { TextSentence } from '../lib/sentences'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
+import { splitSentences } from '../lib/sentences'
+import { setSentenceTranslation } from '../lib/texts'
 import {
   buildTextMarks,
   cardsForTextSearch,
@@ -23,6 +26,7 @@ import { Icon } from './Icon'
 import { KanjiCardForm } from './KanjiCardForm'
 import { Modal } from './Modal'
 import { Select } from './Select'
+import { TranslationForm } from './TranslationForm'
 
 interface TextReaderProps {
   text: TextDocument
@@ -55,7 +59,7 @@ function selectionOffsets(container: HTMLElement, range: Range) {
 export function TextReader({ text, onBack }: TextReaderProps) {
   const { data, update } = useStore()
   const { t, locale } = useI18n()
-  const [cardMode, setCardMode] = useState(false)
+  const [mode, setMode] = useState<'text' | 'cards' | 'translation'>('text')
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const [selection, setSelection] = useState<SelectionState | null>(null)
   const [cardTarget, setCardTarget] = useState<SelectionState | null>(null)
@@ -64,6 +68,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
   )
+  const [editingSentence, setEditingSentence] = useState<TextSentence | null>(null)
   const [error, setError] = useState<string | null>(null)
   const readerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -113,6 +118,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     () => mergeTextMarks(automaticMarks, manualMarks),
     [automaticMarks, manualMarks],
   )
+  const sentences = useMemo(() => splitSentences(text.body), [text.body])
+  const cardMode = mode === 'cards'
 
   useEffect(() => {
     if (sameMarks(text.marks ?? [], marks)) return
@@ -306,6 +313,48 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     return parts
   }
 
+  const translationFor = (sentence: TextSentence) =>
+    text.translations.find(
+      (item) => item.start === sentence.start && item.end === sentence.end,
+    )?.text ?? ''
+
+  const renderTranslations = (): ReactNode => (
+    <div className="translation-list">
+      {sentences.map((sentence) => {
+        const translation = translationFor(sentence)
+        return (
+          <article
+            key={`${sentence.start}-${sentence.end}`}
+            className="translation-block"
+          >
+            <div className="translation-above">
+              {translation ? (
+                <p className="translation-text">{translation}</p>
+              ) : (
+                <p className="translation-empty">{t('texts.noTranslation')}</p>
+              )}
+              <button
+                type="button"
+                className="translation-edit"
+                onClick={() => {
+                  setEditingSentence(sentence)
+                  setPopover(null)
+                  setSelection(null)
+                }}
+                title={t('texts.editTranslation')}
+                aria-label={t('texts.editTranslation')}
+              >
+                <Icon name="pencil" size={15} />
+                {t('texts.editTranslation')}
+              </button>
+            </div>
+            <div className="translation-jp">{sentence.text}</div>
+          </article>
+        )
+      })}
+    </div>
+  )
+
   const popoverCards = popover
     ? popover.cardIds
         .map((id) => cardsById.get(id))
@@ -331,10 +380,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           <div className="segmented text-reader-modes">
             <button
               type="button"
-              className={cardMode ? '' : 'active'}
-              aria-pressed={!cardMode}
+              className={mode === 'text' ? 'active' : ''}
+              aria-pressed={mode === 'text'}
               onClick={() => {
-                setCardMode(false)
+                setMode('text')
                 setPopover(null)
                 setSelection(null)
               }}
@@ -344,10 +393,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
             </button>
             <button
               type="button"
-              className={cardMode ? 'active' : ''}
-              aria-pressed={cardMode}
+              className={mode === 'cards' ? 'active' : ''}
+              aria-pressed={mode === 'cards'}
               onClick={() => {
-                setCardMode(true)
+                setMode('cards')
                 setPopover(null)
                 setSelection(null)
               }}
@@ -355,20 +404,37 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               <Icon name="layers" size={15} />
               {t('texts.cardsMode')}
             </button>
+            <button
+              type="button"
+              className={mode === 'translation' ? 'active' : ''}
+              aria-pressed={mode === 'translation'}
+              onClick={() => {
+                setMode('translation')
+                setPopover(null)
+                setSelection(null)
+              }}
+            >
+              <Icon name="book" size={15} />
+              {t('texts.translationMode')}
+            </button>
           </div>
         </div>
       </header>
 
       {error && <p className="form-error">{error}</p>}
 
-      <article
-        className={`text-reader${cardMode ? ' is-cards' : ''}`}
-        ref={readerRef}
-        onMouseUp={handleSelection}
-        onKeyUp={handleSelection}
-      >
-        {cardMode ? renderMarked() : renderPlain()}
-      </article>
+      {mode === 'translation' ? (
+        renderTranslations()
+      ) : (
+        <article
+          className={`text-reader${cardMode ? ' is-cards' : ''}`}
+          ref={readerRef}
+          onMouseUp={handleSelection}
+          onKeyUp={handleSelection}
+        >
+          {cardMode ? renderMarked() : renderPlain()}
+        </article>
+      )}
 
       {createPortal(
         <>
@@ -476,6 +542,26 @@ export function TextReader({ text, onBack }: TextReaderProps) {
             />
           )
         })()}
+
+      {editingSentence && (
+        <TranslationForm
+          sentence={editingSentence}
+          translation={translationFor(editingSentence)}
+          onSave={(value) => {
+            update((current) =>
+              setSentenceTranslation(
+                current,
+                text.id,
+                editingSentence.start,
+                editingSentence.end,
+                value,
+              ),
+            )
+            setEditingSentence(null)
+          }}
+          onClose={() => setEditingSentence(null)}
+        />
+      )}
     </div>
   )
 }

@@ -175,6 +175,156 @@
   opacity: 1;
 }
 
+.translation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.translation-block {
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.translation-above {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.translation-text,
+.translation-empty {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.translation-empty {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.translation-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.translation-edit:hover,
+.translation-edit:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+  outline: none;
+}
+
+.translation-jp {
+  margin-top: 10px;
+  color: var(--text);
+  font-family: var(--font-jp);
+  font-size: 24px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.translation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.translation-form-jp {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-jp);
+  font-size: 22px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.translation-lookup {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.translation-lookup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.translation-lookup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.translation-lookup-item {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.translation-lookup-card {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.translation-lookup-card strong {
+  font-family: var(--font-jp);
+  font-size: 16px;
+}
+
+.translation-lookup-card span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.translation-lookup-item p {
+  margin: 4px 0 2px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.translation-lookup-deck {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
 .text-mark {
   display: inline;
   margin: 0;
@@ -282,5 +432,19 @@
     padding: 22px 20px;
     font-size: 20px;
     line-height: 1.9;
+  }
+
+  .text-reader-modes button {
+    min-width: 0;
+    padding: 0 10px;
+  }
+
+  .translation-jp {
+    font-size: 20px;
+  }
+
+  .translation-above {
+    flex-direction: column;
+    gap: 6px;
   }
 }

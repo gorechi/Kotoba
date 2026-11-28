@@ -226,7 +226,7 @@ export interface TrashCardEntry {
 
 export type TrashEntry = TrashCardEntry
 
-/** Загруженный пользователем текст. Пока хранится без разбора и привязки к карточкам. */
+/** Связь куска текста с карточками. */
 export interface TextMark {
   start: number
   end: number
@@ -235,11 +235,19 @@ export interface TextMark {
   manual?: boolean
 }
 
+/** Перевод отдельного предложения. */
+export interface TextTranslation {
+  start: number
+  end: number
+  text: string
+}
+
 export interface TextDocument {
   id: string
   title: string
   body: string
   marks: TextMark[]
+  translations: TextTranslation[]
   createdAt: number
 }
 

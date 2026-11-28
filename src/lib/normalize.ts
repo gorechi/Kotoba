@@ -25,6 +25,7 @@ import type {
   StudyTotals,
   TextDocument,
   TextMark,
+  TextTranslation,
   Theme,
   TrashEntry,
   TtsAutoplay,
@@ -282,6 +283,7 @@ function normalizeTexts(raw: unknown): TextDocument[] {
       title,
       body,
       marks: normalizeTextMarks(item.marks, body),
+      translations: normalizeTextTranslations(item.translations, body),
       createdAt: num(item.createdAt, Date.now()),
     })
   }
@@ -310,6 +312,30 @@ function normalizeTextMarks(raw: unknown, body: string): TextMark[] {
     lastEnd = item.end
   }
   return marks
+}
+
+function normalizeTextTranslations(raw: unknown, body: string): TextTranslation[] {
+  if (!Array.isArray(raw)) return []
+  const translations: TextTranslation[] = []
+  const seen = new Set<string>()
+  const items = raw
+    .filter(isObj)
+    .map((item) => ({
+      start: Math.round(num(item.start, -1)),
+      end: Math.round(num(item.end, -1)),
+      text: str(item.text).trim(),
+    }))
+    .sort((a, b) => a.start - b.start)
+
+  for (const item of items) {
+    if (!item.text || item.start < 0 || item.end > body.length) continue
+    if (item.start >= item.end) continue
+    const key = `${item.start}:${item.end}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    translations.push(item)
+  }
+  return translations
 }
 
 function normalizeStudySetOptions(raw: unknown): CustomStudyOptions {

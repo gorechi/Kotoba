@@ -1,0 +1,201 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react'
+import { createPortal } from 'react-dom'
+import type { Card } from '../types'
+import type { TextSentence } from '../lib/sentences'
+import { useStore } from '../state/store'
+import { useI18n } from '../lib/i18n-react'
+import { cardMeaning, deckTitle } from '../lib/content'
+import { cardsForTextSearch } from '../lib/text-marks'
+import { Icon } from './Icon'
+import { Modal } from './Modal'
+
+interface TranslationFormProps {
+  sentence: TextSentence
+  translation: string
+  onSave: (translation: string) => void
+  onClose: () => void
+}
+
+interface LookupState {
+  query: string
+  cards: Card[]
+}
+
+export function TranslationForm({
+  sentence,
+  translation,
+  onSave,
+  onClose,
+}: TranslationFormProps) {
+  const { data } = useStore()
+  const { t } = useI18n()
+  const [value, setValue] = useState(translation)
+  const [menu, setMenu] = useState<{ x: number; y: number; text: string } | null>(
+    null,
+  )
+  const [lookup, setLookup] = useState<LookupState | null>(null)
+  const sentenceRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const searchCards = useMemo(
+    () => cardsForTextSearch(data.cards, data.decks),
+    [data.cards, data.decks],
+  )
+  const decksById = useMemo(
+    () => new Map(data.decks.map((deck) => [deck.id, deck])),
+    [data.decks],
+  )
+
+  useEffect(() => {
+    if (!menu) return
+    const close = (event: PointerEvent) => {
+      if (menuRef.current?.contains(event.target as Node)) return
+      setMenu(null)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null)
+    }
+    const onScroll = () => setMenu(null)
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onScroll)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [menu])
+
+  const handleContextMenu = (event: ReactMouseEvent) => {
+    const container = sentenceRef.current
+    const selected = window.getSelection()
+    if (!container || !selected || selected.isCollapsed || selected.rangeCount === 0) {
+      setMenu(null)
+      return
+    }
+    const range = selected.getRangeAt(0)
+    if (!container.contains(range.commonAncestorContainer)) {
+      setMenu(null)
+      return
+    }
+    const text = selected.toString().trim()
+    if (!text) {
+      setMenu(null)
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    setMenu({
+      x: Math.min(window.innerWidth - 240, Math.max(8, event.clientX)),
+      y: Math.min(window.innerHeight - 60, Math.max(8, event.clientY)),
+      text,
+    })
+  }
+
+  const runLookup = () => {
+    if (!menu) return
+    const cards = searchCards.filter((card) => card.front.trim() === menu.text)
+    setLookup({ query: menu.text, cards })
+    setMenu(null)
+  }
+
+  return (
+    <Modal
+      title={t('texts.translationTitle')}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => onSave(value)}
+          >
+            {t('common.save')}
+          </button>
+        </>
+      }
+    >
+      <div className="translation-form">
+        <div
+          ref={sentenceRef}
+          className="translation-form-jp"
+          data-local-context-menu
+          onContextMenu={handleContextMenu}
+        >
+          {sentence.text}
+        </div>
+
+        <div className="field">
+          <label htmlFor="translation-text">{t('texts.translationLabel')}</label>
+          <textarea
+            id="translation-text"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            placeholder={t('texts.translationPlaceholder')}
+            rows={4}
+            autoFocus
+          />
+        </div>
+
+        {lookup && (
+          <section className="translation-lookup">
+            <div className="translation-lookup-head">
+              <strong>
+                {t('texts.lookupResults', { word: lookup.query })}
+              </strong>
+              <span className="badge badge-soft">{lookup.cards.length}</span>
+            </div>
+            {lookup.cards.length === 0 ? (
+              <p className="empty-note">{t('texts.lookupEmpty')}</p>
+            ) : (
+              <ul className="translation-lookup-list">
+                {lookup.cards.map((card) => {
+                  const deck = decksById.get(card.deckId)
+                  return (
+                    <li key={card.id} className="translation-lookup-item">
+                      <div className="translation-lookup-card">
+                        <strong>{card.front}</strong>
+                        {card.reading && <span>{card.reading}</span>}
+                      </div>
+                      <p>{cardMeaning(card, t) || t('browser.noValue')}</p>
+                      <span className="translation-lookup-deck">
+                        {deck ? deckTitle(deck, t) : t('trash.unknownDeck')}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
+
+      {createPortal(
+        menu && (
+          <div
+            ref={menuRef}
+            className="context-menu translation-lookup-menu"
+            style={{ left: menu.x, top: menu.y }}
+          >
+            <button type="button" className="context-menu-item" onClick={runLookup}>
+              <span>{t('texts.lookupCards')}</span>
+              <Icon name="search" size={14} />
+            </button>
+          </div>
+        ),
+        document.body,
+      )}
+    </Modal>
+  )
+}

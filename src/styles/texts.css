@@ -250,6 +250,10 @@
   gap: 16px;
 }
 
+.modal.translation-modal {
+  width: min(1060px, calc(100vw - 32px));
+}
+
 .translation-form-jp {
   padding: 16px 18px;
   border: 1px solid var(--line);

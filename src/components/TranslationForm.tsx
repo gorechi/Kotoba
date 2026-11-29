@@ -110,6 +110,7 @@ export function TranslationForm({
   return (
     <Modal
       title={t('texts.translationTitle')}
+      className="translation-modal"
       onClose={onClose}
       footer={
         <>

@@ -10,6 +10,8 @@ interface ModalProps {
   children: ReactNode
   footer?: ReactNode
   wide?: boolean
+  /** Дополнительный класс для конкретного окна. */
+  className?: string
   /** Куда поставить начальный фокус вместо самого диалога. */
   initialFocusRef?: { current: HTMLElement | null }
 }
@@ -42,6 +44,7 @@ export function Modal({
   children,
   footer,
   wide,
+  className,
   initialFocusRef,
 }: ModalProps) {
   const { t } = useI18n()
@@ -127,7 +130,9 @@ export function Modal({
     >
       <div
         ref={dialogRef}
-        className={`modal${wide ? ' modal-wide' : ''}`}
+        className={`modal${wide ? ' modal-wide' : ''}${
+          className ? ` ${className}` : ''
+        }`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

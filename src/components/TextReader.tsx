@@ -68,7 +68,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
   )
-  const [editingSentence, setEditingSentence] = useState<TextSentence | null>(null)
+  const [editingIndex, setEditingIndex] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const readerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -119,6 +119,33 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     [automaticMarks, manualMarks],
   )
   const sentences = useMemo(() => splitSentences(text.body), [text.body])
+  const translationsByKey = useMemo(
+    () =>
+      new Map(
+        text.translations.map((item) => [`${item.start}-${item.end}`, item.text]),
+      ),
+    [text.translations],
+  )
+  const translationFor = (sentence: TextSentence) =>
+    translationsByKey.get(`${sentence.start}-${sentence.end}`) ?? ''
+  const translatedCount = useMemo(
+    () =>
+      sentences.filter((sentence) =>
+        translationsByKey.has(`${sentence.start}-${sentence.end}`),
+      ).length,
+    [sentences, translationsByKey],
+  )
+  const firstUntranslatedIndex = useMemo(
+    () =>
+      sentences.findIndex(
+        (sentence) => !translationsByKey.has(`${sentence.start}-${sentence.end}`),
+      ),
+    [sentences, translationsByKey],
+  )
+  const nextUntranslatedAfter = (index: number) =>
+    sentences.findIndex(
+      (sentence, position) => position > index && !translationFor(sentence),
+    )
   const cardMode = mode === 'cards'
 
   useEffect(() => {
@@ -313,47 +340,85 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     return parts
   }
 
-  const translationFor = (sentence: TextSentence) =>
-    text.translations.find(
-      (item) => item.start === sentence.start && item.end === sentence.end,
-    )?.text ?? ''
-
-  const renderTranslations = (): ReactNode => (
-    <div className="translation-list">
-      {sentences.map((sentence) => {
-        const translation = translationFor(sentence)
-        return (
-          <article
-            key={`${sentence.start}-${sentence.end}`}
-            className="translation-block"
-          >
-            <div className="translation-above">
-              {translation ? (
-                <p className="translation-text">{translation}</p>
+  const renderTranslations = (): ReactNode => {
+    const percent = sentences.length
+      ? Math.round((translatedCount / sentences.length) * 100)
+      : 0
+    return (
+      <>
+        <div className="translation-toolbar">
+          <div className="translation-progress">
+            <div className="translation-progress-head">
+              <span>
+                {t('texts.translationProgress', {
+                  done: translatedCount,
+                  total: sentences.length,
+                })}
+              </span>
+              {firstUntranslatedIndex >= 0 ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-small"
+                  onClick={() => setEditingIndex(firstUntranslatedIndex)}
+                >
+                  <Icon name="pencil" size={14} />
+                  {t('texts.continueTranslation')}
+                </button>
               ) : (
-                <p className="translation-empty">{t('texts.noTranslation')}</p>
+                <span className="translation-complete">
+                  {t('texts.translationDone')}
+                </span>
               )}
-              <button
-                type="button"
-                className="translation-edit"
-                onClick={() => {
-                  setEditingSentence(sentence)
-                  setPopover(null)
-                  setSelection(null)
-                }}
-                title={t('texts.editTranslation')}
-                aria-label={t('texts.editTranslation')}
-              >
-                <Icon name="pencil" size={15} />
-                {t('texts.editTranslation')}
-              </button>
             </div>
-            <div className="translation-jp">{sentence.text}</div>
-          </article>
-        )
-      })}
-    </div>
-  )
+            <div
+              className="translation-progress-track"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              <span style={{ width: `${percent}%` }} />
+            </div>
+          </div>
+        </div>
+
+        <div className="translation-list">
+          {sentences.map((sentence, index) => {
+            const translation = translationFor(sentence)
+            return (
+              <article
+                key={`${sentence.start}-${sentence.end}`}
+                className="translation-block"
+              >
+                <div className="translation-above">
+                  {translation ? (
+                    <p className="translation-text">{translation}</p>
+                  ) : (
+                    <p className="translation-empty">{t('texts.noTranslation')}</p>
+                  )}
+                  <button
+                    type="button"
+                    className="translation-edit"
+                    onClick={() => {
+                      setEditingIndex(index)
+                      setPopover(null)
+                      setSelection(null)
+                    }}
+                    title={t('texts.editTranslation')}
+                    aria-label={t('texts.editTranslation')}
+                  >
+                    <Icon name="pencil" size={15} />
+                    {t('texts.editTranslation')}
+                  </button>
+                </div>
+                <div className="translation-jp">{sentence.text}</div>
+              </article>
+            )
+          })}
+        </div>
+      </>
+    )
+  }
 
   const popoverCards = popover
     ? popover.cardIds
@@ -543,25 +608,41 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           )
         })()}
 
-      {editingSentence && (
-        <TranslationForm
-          sentence={editingSentence}
-          translation={translationFor(editingSentence)}
-          onSave={(value) => {
-            update((current) =>
-              setSentenceTranslation(
-                current,
-                text.id,
-                editingSentence.start,
-                editingSentence.end,
-                value,
-              ),
-            )
-            setEditingSentence(null)
-          }}
-          onClose={() => setEditingSentence(null)}
-        />
-      )}
+      {editingIndex !== null &&
+        (() => {
+          const sentence = sentences[editingIndex]
+          if (!sentence) return null
+          return (
+            <TranslationForm
+              key={`${sentence.start}-${sentence.end}`}
+              sentence={sentence}
+              translation={translationFor(sentence)}
+              position={editingIndex + 1}
+              total={sentences.length}
+              previous={sentences[editingIndex - 1]?.text}
+              next={sentences[editingIndex + 1]?.text}
+              hasNext={nextUntranslatedAfter(editingIndex) !== -1}
+              onSave={(value, goNext) => {
+                update((current) =>
+                  setSentenceTranslation(
+                    current,
+                    text.id,
+                    sentence.start,
+                    sentence.end,
+                    value,
+                  ),
+                )
+                if (!goNext) {
+                  setEditingIndex(null)
+                  return
+                }
+                const nextIndex = nextUntranslatedAfter(editingIndex)
+                setEditingIndex(nextIndex === -1 ? null : nextIndex)
+              }}
+              onClose={() => setEditingIndex(null)}
+            />
+          )
+        })()}
     </div>
   )
 }

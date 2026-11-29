@@ -81,4 +81,48 @@ describe('TextReader', () => {
       )
     expect(next).toBeTruthy()
   })
+
+  it('показывает прогресс и открывает первое непереведённое предложение', () => {
+    const text = createTextDocument('Текст', 'はい。いいえ。', 1, [], [
+      { start: 0, end: 3, text: 'Да.' },
+    ])
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.translationMode'))
+
+    expect(screen.getByText('texts.translationProgress')).toBeTruthy()
+    expect(
+      document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow'),
+    ).toBe('50')
+
+    fireEvent.click(screen.getByText('texts.continueTranslation'))
+    expect(document.querySelector('.translation-form-jp')?.textContent).toBe(
+      'いいえ。',
+    )
+  })
+
+  it('сохраняет перевод и переходит к следующему непереведённому', () => {
+    const text = createTextDocument('Текст', 'はい。いいえ。', 1)
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.translationMode'))
+    fireEvent.click(screen.getAllByText('texts.editTranslation')[0])
+
+    const field = screen.getByLabelText('texts.translationLabel')
+    fireEvent.change(field, { target: { value: 'Да.' } })
+    fireEvent.click(screen.getByText('texts.saveAndNext'))
+
+    expect(document.querySelector('.translation-form-jp')?.textContent).toBe(
+      'いいえ。',
+    )
+    const saved = store.update.mock.calls
+      .map(([fn]) => fn(store.data))
+      .find(
+        (data: ReturnType<typeof makeData>) =>
+          data.texts[0].translations[0]?.text === 'Да.',
+      )
+    expect(saved).toBeTruthy()
+  })
 })

@@ -181,6 +181,49 @@
   gap: 14px;
 }
 
+.translation-toolbar {
+  margin-bottom: 14px;
+}
+
+.translation-progress {
+  padding: 14px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.translation-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 10px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+}
+
+.translation-progress-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.translation-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.translation-complete {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .translation-block {
   padding: 18px 20px 20px;
   border: 1px solid var(--line);
@@ -252,6 +295,69 @@
 
 .modal.translation-modal {
   width: min(1060px, calc(100vw - 32px));
+}
+
+.translation-context {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: -6px;
+}
+
+.translation-context-line {
+  display: flex;
+  gap: 7px;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-jp);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.translation-context-line > span:first-child {
+  flex: none;
+}
+
+.translation-context-line > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.translation-form-sentence {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.translation-form-sentence .translation-form-jp {
+  flex: 1;
+  min-width: 0;
+}
+
+.translation-speak {
+  flex: none;
+  margin-top: 10px;
+}
+
+.translation-form-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.translation-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.translation-hint svg {
+  flex: none;
+  opacity: 0.7;
 }
 
 .translation-form-jp {

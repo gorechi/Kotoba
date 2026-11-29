@@ -12,13 +12,21 @@ import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { cardsForTextSearch } from '../lib/text-marks'
+import { speakJa } from '../lib/tts'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 
 interface TranslationFormProps {
   sentence: TextSentence
   translation: string
-  onSave: (translation: string) => void
+  /** Номер предложения, начиная с единицы. */
+  position?: number
+  total?: number
+  previous?: string
+  next?: string
+  /** Есть ли после этого предложения ещё непереведённое. */
+  hasNext?: boolean
+  onSave: (translation: string, next: boolean) => void
   onClose: () => void
 }
 
@@ -30,6 +38,11 @@ interface LookupState {
 export function TranslationForm({
   sentence,
   translation,
+  position,
+  total,
+  previous,
+  next,
+  hasNext = false,
   onSave,
   onClose,
 }: TranslationFormProps) {
@@ -110,6 +123,11 @@ export function TranslationForm({
   return (
     <Modal
       title={t('texts.translationTitle')}
+      subtitle={
+        position && total
+          ? t('texts.translationPosition', { n: position, total })
+          : undefined
+      }
       className="translation-modal"
       onClose={onClose}
       footer={
@@ -119,22 +137,82 @@ export function TranslationForm({
           </button>
           <button
             type="button"
-            className="btn btn-primary"
-            onClick={() => onSave(value)}
+            className={`btn ${hasNext ? 'btn-ghost' : 'btn-primary'}`}
+            onClick={() => onSave(value, false)}
           >
             {t('common.save')}
           </button>
+          {hasNext && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              aria-keyshortcuts="Control+Enter"
+              onClick={() => onSave(value, true)}
+            >
+              {t('texts.saveAndNext')}
+            </button>
+          )}
         </>
       }
     >
-      <div className="translation-form">
-        <div
-          ref={sentenceRef}
-          className="translation-form-jp"
-          data-local-context-menu
-          onContextMenu={handleContextMenu}
-        >
-          {sentence.text}
+      <div
+        className="translation-form"
+        onKeyDown={(event) => {
+          if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+            event.preventDefault()
+            onSave(value, hasNext)
+          }
+        }}
+      >
+        {(previous || next) && (
+          <div className="translation-context">
+            {previous && (
+              <p
+                className="translation-context-line"
+                title={t('texts.previousSentence')}
+              >
+                <span aria-hidden="true">←</span>
+                <span>{previous}</span>
+              </p>
+            )}
+            {next && (
+              <p
+                className="translation-context-line"
+                title={t('texts.nextSentence')}
+              >
+                <span aria-hidden="true">→</span>
+                <span>{next}</span>
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="translation-form-sentence">
+          <div
+            ref={sentenceRef}
+            className="translation-form-jp"
+            data-local-context-menu
+            onContextMenu={handleContextMenu}
+          >
+            {sentence.text}
+          </div>
+          <button
+            type="button"
+            className="icon-btn translation-speak"
+            onClick={() => void speakJa(sentence.text)}
+            title={t('texts.speakSentence')}
+            aria-label={t('texts.speakSentence')}
+          >
+            <Icon name="speaker" size={17} />
+          </button>
+        </div>
+
+        <div className="translation-form-hints">
+          <span className="translation-hint">
+            <Icon name="search" size={13} />
+            {t('texts.lookupHint')}
+          </span>
+          <span className="translation-hint">{t('texts.translationShortcut')}</span>
         </div>
 
         <div className="field">

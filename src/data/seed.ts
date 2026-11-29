@@ -78,6 +78,7 @@ export function createBaseSeedData(now = Date.now()) {
       language: detectSystemLocale(),
       onboardingDone: false,
       tourDone: false,
+      textUnderlines: true,
       autoBackup: 'daily' as const,
       backupFolder: null,
       trashRetentionDays: 10,

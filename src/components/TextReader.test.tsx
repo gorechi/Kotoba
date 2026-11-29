@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TextReader } from './TextReader'
 import { createTextDocument } from '../lib/texts'
-import { makeCard, makeData, makeDeck } from '../test/factories'
+import { makeCard, makeData, makeDeck, makeSettings } from '../test/factories'
 
 const { store } = vi.hoisted(() => ({
   store: {
@@ -67,10 +67,10 @@ describe('TextReader', () => {
     render(<TextReader text={text} onBack={() => {}} />)
     fireEvent.click(screen.getByText('texts.translationMode'))
 
-    expect(screen.getByText('Да.')).toBeTruthy()
+    expect(screen.getByDisplayValue('Да.')).toBeTruthy()
     expect(screen.getByText('いいえ。')).toBeTruthy()
 
-    fireEvent.click(screen.getAllByText('texts.editTranslation')[0])
+    fireEvent.click(screen.getAllByText('texts.studySentence')[0])
     const field = screen.getByLabelText('texts.translationLabel') as HTMLTextAreaElement
     expect(field.value).toBe('Да.')
 
@@ -101,9 +101,10 @@ describe('TextReader', () => {
     ).toBe('50')
 
     fireEvent.click(screen.getByText('texts.continueTranslation'))
-    expect(document.querySelector('.translation-form-jp')?.textContent).toBe(
-      'いいえ。',
-    )
+    const second = document.querySelector(
+      '[data-translation-index="1"]',
+    ) as HTMLTextAreaElement
+    expect(document.activeElement).toBe(second)
   })
 
   it('сохраняет перевод и переходит к следующему непереведённому', () => {
@@ -112,7 +113,7 @@ describe('TextReader', () => {
 
     render(<TextReader text={text} onBack={() => {}} />)
     fireEvent.click(screen.getByText('texts.translationMode'))
-    fireEvent.click(screen.getAllByText('texts.editTranslation')[0])
+    fireEvent.click(screen.getAllByText('texts.studySentence')[0])
 
     const field = screen.getByLabelText('texts.translationLabel')
     fireEvent.change(field, { target: { value: 'Да.' } })
@@ -128,6 +129,28 @@ describe('TextReader', () => {
           data.texts[0].translations[0]?.text === 'Да.',
       )
     expect(saved).toBeTruthy()
+  })
+
+  it('скрывает подчёркивания по настройке и переключает её', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({
+      texts: [text],
+      settings: makeSettings({ textUnderlines: false }),
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    expect(document.querySelector('.text-reader')?.classList.contains('hide-marks')).toBe(
+      true,
+    )
+
+    fireEvent.click(screen.getByText('texts.underlines'))
+    const updated = store.update.mock.calls
+      .map(([fn]) => fn(store.data))
+      .find((data: ReturnType<typeof makeData>) => data.settings.textUnderlines)
+
+    expect(updated).toBeTruthy()
   })
 
   it('открывает панель любого слова и создаёт из неё карточку', () => {

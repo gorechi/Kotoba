@@ -51,6 +51,13 @@ describe('normalizeData: настройки', () => {
     expect(normalizeData({ settings: { tourDone: true } }).settings.tourDone).toBe(true)
   })
 
+  it('по умолчанию показывает подчёркивания и запоминает выключение', () => {
+    expect(normalizeData({ settings: {} }).settings.textUnderlines).toBe(true)
+    expect(
+      normalizeData({ settings: { textUnderlines: false } }).settings.textUnderlines,
+    ).toBe(false)
+  })
+
   it('нормализует настройку дубликатов', () => {
     expect(
       normalizeData({ settings: { duplicateAction: 'deny' } }).settings.duplicateAction,

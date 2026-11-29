@@ -207,6 +207,8 @@ export interface Settings {
   onboardingDone: boolean
   /** Тур по приложению пройден или пропущен. */
   tourDone: boolean
+  /** Показывать подчёркивания карточек в текстах. */
+  textUnderlines: boolean
   /** Частота автоматических резервных копий. */
   autoBackup: AutoBackupFrequency
   /** Своя папка для автоматических копий; null — стандартная папка приложения. */

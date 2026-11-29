@@ -95,6 +95,7 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
     language: 'en',
     onboardingDone: true,
     tourDone: true,
+    textUnderlines: true,
     autoBackup: 'daily',
     backupFolder: null,
     trashRetentionDays: 10,

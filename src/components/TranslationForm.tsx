@@ -29,6 +29,14 @@ interface TranslationFormProps {
   next?: string
   /** Есть ли после этого предложения ещё непереведённое. */
   hasNext?: boolean
+  /** Есть ли предыдущее предложение в тексте. */
+  hasPrevious?: boolean
+  /** Есть ли следующее предложение в тексте. */
+  hasNextSentence?: boolean
+  /** Автосохранение черновика без закрытия формы. */
+  onDraftChange: (translation: string) => void
+  /** Переход к соседнему предложению. */
+  onNavigate: (direction: -1 | 1) => void
   onSave: (translation: string, next: boolean) => void
   onClose: () => void
 }
@@ -46,6 +54,10 @@ export function TranslationForm({
   previous,
   next,
   hasNext = false,
+  hasPrevious = false,
+  hasNextSentence = false,
+  onDraftChange,
+  onNavigate,
   onSave,
   onClose,
 }: TranslationFormProps) {
@@ -66,6 +78,29 @@ export function TranslationForm({
   const sentenceRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const draftRef = useRef(onDraftChange)
+  const lastSavedRef = useRef(translation)
+  draftRef.current = onDraftChange
+
+  useEffect(() => {
+    if (value === lastSavedRef.current) return
+    const timer = window.setTimeout(() => {
+      lastSavedRef.current = value
+      draftRef.current(value)
+    }, 700)
+    return () => window.clearTimeout(timer)
+  }, [value])
+
+  const flushDraft = () => {
+    if (value === lastSavedRef.current) return
+    lastSavedRef.current = value
+    draftRef.current(value)
+  }
+
+  const close = () => {
+    flushDraft()
+    onClose()
+  }
 
   const searchCards = useMemo(
     () => cardsForTextSearch(data.cards, data.decks),
@@ -179,48 +214,75 @@ export function TranslationForm({
   return (
     <>
       <Modal
-      title={t('texts.translationTitle')}
-      subtitle={
-        position && total
-          ? t('texts.translationPosition', { n: position, total })
-          : undefined
-      }
-      className="translation-modal"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            className={`btn ${hasNext ? 'btn-ghost' : 'btn-primary'}`}
-            onClick={() => onSave(value, false)}
-          >
-            {t('common.save')}
-          </button>
-          {hasNext && (
+        title={t('texts.translationTitle')}
+        className="translation-modal"
+        onClose={close}
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={close}>
+              {t('common.close')}
+            </button>
             <button
               type="button"
-              className="btn btn-primary"
-              aria-keyshortcuts="Control+Enter"
-              onClick={() => onSave(value, true)}
+              className={`btn ${hasNext ? 'btn-ghost' : 'btn-primary'}`}
+              onClick={() => onSave(value, false)}
             >
-              {t('texts.saveAndNext')}
+              {t('common.save')}
             </button>
-          )}
-        </>
-      }
-    >
-      <div
-        className="translation-form"
-        onKeyDown={(event) => {
-          if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-            event.preventDefault()
-            onSave(value, hasNext)
-          }
-        }}
+            {hasNext && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                aria-keyshortcuts="Enter"
+                onClick={() => onSave(value, true)}
+              >
+                {t('texts.saveAndNext')}
+              </button>
+            )}
+          </>
+        }
       >
+        <div
+          className="translation-form"
+          onKeyDown={(event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+              event.preventDefault()
+              onSave(value, hasNext)
+            }
+          }}
+        >
+          <div className="translation-nav">
+            <button
+              type="button"
+              className="btn btn-ghost btn-small"
+              disabled={!hasPrevious}
+              onClick={() => {
+                flushDraft()
+                onNavigate(-1)
+              }}
+            >
+              <Icon name="chevron-left" size={14} />
+              {t('texts.previousSentence')}
+            </button>
+            <span className="translation-nav-position">
+              {position && total
+                ? t('texts.translationPosition', { n: position, total })
+                : null}
+            </span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-small"
+              disabled={!hasNextSentence}
+              onClick={() => {
+                flushDraft()
+                onNavigate(1)
+              }}
+            >
+              {t('texts.nextSentence')}
+              <Icon name="chevron-right" size={14} />
+            </button>
+          </div>
+
         {(previous || next) && (
           <div className="translation-context">
             {previous && (
@@ -270,6 +332,7 @@ export function TranslationForm({
             {t('texts.lookupHint')}
           </span>
           <span className="translation-hint">{t('texts.translationShortcut')}</span>
+          <span className="translation-hint">{t('texts.autosaveHint')}</span>
         </div>
 
         <div className="field">
@@ -279,6 +342,19 @@ export function TranslationForm({
             ref={textareaRef}
             value={value}
             onChange={(event) => setValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return
+              if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey
+              ) {
+                event.preventDefault()
+                onSave(value, hasNext)
+              }
+            }}
             placeholder={t('texts.translationPlaceholder')}
             rows={4}
             autoFocus

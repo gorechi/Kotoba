@@ -29,8 +29,11 @@ vi.mock('./FitText', () => ({
   FitText: () => null,
 }))
 
+const noop = () => {}
+
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   window.getSelection()?.removeAllRanges()
 })
 
@@ -48,6 +51,8 @@ describe('TranslationForm', () => {
       <TranslationForm
         sentence={{ start: 0, end: 3, text: 'はい。' }}
         translation=""
+        onDraftChange={noop}
+        onNavigate={noop}
         onSave={() => {}}
         onClose={() => {}}
       />,
@@ -76,6 +81,8 @@ describe('TranslationForm', () => {
       <TranslationForm
         sentence={{ start: 0, end: 3, text: 'はい。' }}
         translation=""
+        onDraftChange={noop}
+        onNavigate={noop}
         onSave={onSave}
         onClose={() => {}}
       />,
@@ -99,6 +106,8 @@ describe('TranslationForm', () => {
         total={5}
         previous="前の文。"
         next="次の文。"
+        onDraftChange={noop}
+        onNavigate={noop}
         onSave={() => {}}
         onClose={() => {}}
       />,
@@ -120,6 +129,8 @@ describe('TranslationForm', () => {
         sentence={{ start: 0, end: 3, text: 'はい。' }}
         translation=""
         hasNext
+        onDraftChange={noop}
+        onNavigate={noop}
         onSave={onSave}
         onClose={() => {}}
       />,
@@ -140,6 +151,8 @@ describe('TranslationForm', () => {
         sentence={{ start: 0, end: 3, text: 'はい。' }}
         translation=""
         hasNext
+        onDraftChange={noop}
+        onNavigate={noop}
         onSave={onSave}
         onClose={() => {}}
       />,
@@ -150,6 +163,100 @@ describe('TranslationForm', () => {
     expect(onSave).toHaveBeenCalledWith('', true)
   })
 
+  it('автосохраняет черновик', () => {
+    vi.useFakeTimers()
+    store.data = makeData()
+    const onDraftChange = vi.fn()
+    render(
+      <TranslationForm
+        sentence={{ start: 0, end: 3, text: 'はい。' }}
+        translation=""
+        onDraftChange={onDraftChange}
+        onNavigate={noop}
+        onSave={noop}
+        onClose={noop}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('texts.translationLabel'), {
+      target: { value: 'Черновик.' },
+    })
+    vi.advanceTimersByTime(700)
+
+    expect(onDraftChange).toHaveBeenCalledWith('Черновик.')
+  })
+
+  it('сохраняет черновик при закрытии', () => {
+    store.data = makeData()
+    const onDraftChange = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <TranslationForm
+        sentence={{ start: 0, end: 3, text: 'はい。' }}
+        translation=""
+        onDraftChange={onDraftChange}
+        onNavigate={noop}
+        onSave={noop}
+        onClose={onClose}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('texts.translationLabel'), {
+      target: { value: 'Черновик.' },
+    })
+    fireEvent.click(screen.getByText('common.close'))
+
+    expect(onDraftChange).toHaveBeenCalledWith('Черновик.')
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('сохраняет по Enter, а Shift+Enter оставляет перенос строки', () => {
+    store.data = makeData()
+    const onSave = vi.fn()
+    render(
+      <TranslationForm
+        sentence={{ start: 0, end: 3, text: 'はい。' }}
+        translation=""
+        hasNext
+        onDraftChange={noop}
+        onNavigate={noop}
+        onSave={onSave}
+        onClose={noop}
+      />,
+    )
+
+    const field = screen.getByLabelText('texts.translationLabel')
+    fireEvent.change(field, { target: { value: 'Да.' } })
+
+    fireEvent.keyDown(field, { key: 'Enter', shiftKey: true })
+    expect(onSave).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(onSave).toHaveBeenCalledWith('Да.', true)
+  })
+
+  it('переходит к соседним предложениям', () => {
+    store.data = makeData()
+    const onNavigate = vi.fn()
+    render(
+      <TranslationForm
+        sentence={{ start: 0, end: 3, text: 'はい。' }}
+        translation=""
+        hasPrevious
+        hasNextSentence
+        onDraftChange={noop}
+        onNavigate={onNavigate}
+        onSave={noop}
+        onClose={noop}
+      />,
+    )
+
+    fireEvent.click(screen.getByText('texts.previousSentence'))
+    fireEvent.click(screen.getByText('texts.nextSentence'))
+
+    expect(onNavigate.mock.calls).toEqual([[-1], [1]])
+  })
+
   it('создаёт карточку из выделенного слова с предложением в заметке', () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
     store.data = makeData({ decks: [deck], cards: [] })
@@ -157,6 +264,8 @@ describe('TranslationForm', () => {
       <TranslationForm
         sentence={{ start: 0, end: 3, text: 'はい。' }}
         translation=""
+        onDraftChange={noop}
+        onNavigate={noop}
         onSave={() => {}}
         onClose={() => {}}
       />,

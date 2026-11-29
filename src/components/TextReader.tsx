@@ -29,6 +29,7 @@ import { KanjiCardForm } from './KanjiCardForm'
 import { Modal } from './Modal'
 import { Select } from './Select'
 import { TranslationForm } from './TranslationForm'
+import { TranslationWorkspace } from './TranslationWorkspace'
 
 interface TextReaderProps {
   text: TextDocument
@@ -132,6 +133,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     [automaticMarks, manualMarks],
   )
   const sentences = useMemo(() => splitSentences(text.body), [text.body])
+  const showMarks = data.settings?.textUnderlines !== false
   const translationsByKey = useMemo(
     () =>
       new Map(
@@ -141,20 +143,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   )
   const translationFor = (sentence: TextSentence) =>
     translationsByKey.get(`${sentence.start}-${sentence.end}`) ?? ''
-  const translatedCount = useMemo(
-    () =>
-      sentences.filter((sentence) =>
-        translationsByKey.has(`${sentence.start}-${sentence.end}`),
-      ).length,
-    [sentences, translationsByKey],
-  )
-  const firstUntranslatedIndex = useMemo(
-    () =>
-      sentences.findIndex(
-        (sentence) => !translationsByKey.has(`${sentence.start}-${sentence.end}`),
-      ),
-    [sentences, translationsByKey],
-  )
   const nextUntranslatedAfter = (index: number) =>
     sentences.findIndex(
       (sentence, position) => position > index && !translationFor(sentence),
@@ -434,85 +422,28 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     return parts
   }
 
-  const renderTranslations = (): ReactNode => {
-    const percent = sentences.length
-      ? Math.round((translatedCount / sentences.length) * 100)
-      : 0
-    return (
-      <>
-        <div className="translation-toolbar">
-          <div className="translation-progress">
-            <div className="translation-progress-head">
-              <span>
-                {t('texts.translationProgress', {
-                  done: translatedCount,
-                  total: sentences.length,
-                })}
-              </span>
-              {firstUntranslatedIndex >= 0 ? (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-small"
-                  onClick={() => setEditingIndex(firstUntranslatedIndex)}
-                >
-                  <Icon name="pencil" size={14} />
-                  {t('texts.continueTranslation')}
-                </button>
-              ) : (
-                <span className="translation-complete">
-                  {t('texts.translationDone')}
-                </span>
-              )}
-            </div>
-            <div
-              className="translation-progress-track"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-            >
-              <span style={{ width: `${percent}%` }} />
-            </div>
-          </div>
-        </div>
-
-        <div className="translation-list">
-          {sentences.map((sentence, index) => {
-            const translation = translationFor(sentence)
-            return (
-              <article
-                key={`${sentence.start}-${sentence.end}`}
-                className="translation-block"
-              >
-                <div className="translation-above">
-                  {translation ? (
-                    <p className="translation-text">{translation}</p>
-                  ) : (
-                    <p className="translation-empty">{t('texts.noTranslation')}</p>
-                  )}
-                  <button
-                    type="button"
-                    className="translation-edit"
-                    onClick={() => {
-                      setEditingIndex(index)
-                      setPopover(null)
-                      setSelection(null)
-                    }}
-                    title={t('texts.editTranslation')}
-                    aria-label={t('texts.editTranslation')}
-                  >
-                    <Icon name="pencil" size={15} />
-                    {t('texts.editTranslation')}
-                  </button>
-                </div>
-                <div className="translation-jp">{sentence.text}</div>
-              </article>
-            )
-          })}
-        </div>
-      </>
-    )
-  }
+  const renderTranslations = (): ReactNode => (
+    <TranslationWorkspace
+      sentences={sentences}
+      translationFor={translationFor}
+      onDraftChange={(sentence, value) => {
+        update((current) =>
+          setSentenceTranslation(
+            current,
+            text.id,
+            sentence.start,
+            sentence.end,
+            value,
+          ),
+        )
+      }}
+      onOpen={(index) => {
+        setEditingIndex(index)
+        setPopover(null)
+        setSelection(null)
+      }}
+    />
+  )
 
   const popoverCards = popover
     ? popover.cardIds
@@ -577,6 +508,28 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               {t('texts.translationMode')}
             </button>
           </div>
+          {cardMode && (
+            <button
+              type="button"
+              className={`btn btn-ghost btn-small text-marks-toggle${
+                showMarks ? ' is-on' : ''
+              }`}
+              aria-pressed={showMarks}
+              title={t('texts.toggleUnderlines')}
+              onClick={() =>
+                update((current) => ({
+                  ...current,
+                  settings: {
+                    ...current.settings,
+                    textUnderlines: !showMarks,
+                  },
+                }))
+              }
+            >
+              <Icon name="eye" size={15} />
+              {t('texts.underlines')}
+            </button>
+          )}
         </div>
       </header>
 
@@ -586,7 +539,9 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         renderTranslations()
       ) : (
         <article
-          className={`text-reader${cardMode ? ' is-cards' : ''}`}
+          className={`text-reader${cardMode ? ' is-cards' : ''}${
+            cardMode && !showMarks ? ' hide-marks' : ''
+          }`}
           ref={readerRef}
           onMouseUp={handleSelection}
           onKeyUp={handleSelection}
@@ -749,6 +704,24 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               previous={sentences[editingIndex - 1]?.text}
               next={sentences[editingIndex + 1]?.text}
               hasNext={nextUntranslatedAfter(editingIndex) !== -1}
+              hasPrevious={editingIndex > 0}
+              hasNextSentence={editingIndex < sentences.length - 1}
+              onDraftChange={(value) => {
+                update((current) =>
+                  setSentenceTranslation(
+                    current,
+                    text.id,
+                    sentence.start,
+                    sentence.end,
+                    value,
+                  ),
+                )
+              }}
+              onNavigate={(direction) => {
+                const nextIndex = editingIndex + direction
+                if (nextIndex < 0 || nextIndex >= sentences.length) return
+                setEditingIndex(nextIndex)
+              }}
               onSave={(value, goNext) => {
                 update((current) =>
                   setSentenceTranslation(

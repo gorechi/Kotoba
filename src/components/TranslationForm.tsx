@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -80,18 +81,54 @@ export function TranslationForm({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const draftRef = useRef(onDraftChange)
   const lastSavedRef = useRef(translation)
+  const autosaveTimerRef = useRef<number | null>(null)
+  const translationRef = useRef(translation)
+  const sentenceKey = `${sentence.start}-${sentence.end}`
+  const previousSentenceRef = useRef(sentenceKey)
   draftRef.current = onDraftChange
+  translationRef.current = translation
 
   useEffect(() => {
     if (value === lastSavedRef.current) return
-    const timer = window.setTimeout(() => {
+    autosaveTimerRef.current = window.setTimeout(() => {
+      autosaveTimerRef.current = null
       lastSavedRef.current = value
       draftRef.current(value)
     }, 700)
-    return () => window.clearTimeout(timer)
+    return () => {
+      if (autosaveTimerRef.current !== null) {
+        window.clearTimeout(autosaveTimerRef.current)
+        autosaveTimerRef.current = null
+      }
+    }
   }, [value])
 
+  // Модалка не пересоздаётся при переходе между предложениями: иначе
+  // анимация и блокировка скролла перезапускаются и экран мигает.
+  useLayoutEffect(() => {
+    if (previousSentenceRef.current === sentenceKey) return
+    previousSentenceRef.current = sentenceKey
+    if (autosaveTimerRef.current !== null) {
+      window.clearTimeout(autosaveTimerRef.current)
+      autosaveTimerRef.current = null
+    }
+    const nextValue = translationRef.current
+    setValue(nextValue)
+    lastSavedRef.current = nextValue
+    setMenu(null)
+    setLookup(null)
+    setCardTarget(null)
+    setCardForm(null)
+    setCardError(null)
+    setCreatedCard(null)
+    window.requestAnimationFrame(() => textareaRef.current?.focus())
+  }, [sentenceKey])
+
   const flushDraft = () => {
+    if (autosaveTimerRef.current !== null) {
+      window.clearTimeout(autosaveTimerRef.current)
+      autosaveTimerRef.current = null
+    }
     if (value === lastSavedRef.current) return
     lastSavedRef.current = value
     draftRef.current(value)

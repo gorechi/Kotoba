@@ -235,6 +235,39 @@ describe('TranslationForm', () => {
     expect(onSave).toHaveBeenCalledWith('Да.', true)
   })
 
+  it('обновляет предложение без пересоздания формы', () => {
+    store.data = makeData()
+    const { rerender } = render(
+      <TranslationForm
+        sentence={{ start: 0, end: 3, text: 'はい。' }}
+        translation="Первый"
+        onDraftChange={noop}
+        onNavigate={noop}
+        onSave={noop}
+        onClose={noop}
+      />,
+    )
+
+    const field = screen.getByLabelText(
+      'texts.translationLabel',
+    ) as HTMLTextAreaElement
+
+    rerender(
+      <TranslationForm
+        sentence={{ start: 3, end: 7, text: 'いいえ。' }}
+        translation="Второй"
+        onDraftChange={noop}
+        onNavigate={noop}
+        onSave={noop}
+        onClose={noop}
+      />,
+    )
+
+    expect(screen.getByLabelText('texts.translationLabel')).toBe(field)
+    expect(field.value).toBe('Второй')
+    expect(screen.getByText('いいえ。')).toBeTruthy()
+  })
+
   it('переходит к соседним предложениям', () => {
     store.data = makeData()
     const onNavigate = vi.fn()

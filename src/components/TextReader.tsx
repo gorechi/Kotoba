@@ -696,7 +696,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           if (!sentence) return null
           return (
             <TranslationForm
-              key={`${sentence.start}-${sentence.end}`}
               sentence={sentence}
               translation={translationFor(sentence)}
               position={editingIndex + 1}

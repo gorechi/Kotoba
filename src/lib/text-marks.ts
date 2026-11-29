@@ -5,6 +5,32 @@ interface Candidate {
   cardIds: string[]
 }
 
+let wordSegmenter: Intl.Segmenter | null | undefined
+
+/**
+ * Встроенный сегментатор Chromium/Node разбивает японский на слова
+ * по словарю ICU. Это дешевле и точнее, чем искать подстроки вручную.
+ */
+function getWordSegmenter(): Intl.Segmenter | null {
+  if (wordSegmenter === undefined) {
+    wordSegmenter =
+      typeof Intl.Segmenter === 'function'
+        ? new Intl.Segmenter('ja', { granularity: 'word' })
+        : null
+  }
+  return wordSegmenter
+}
+
+/** Позиции, где начинается слово, плюс конец текста. */
+function wordBoundaries(body: string): Set<number> | null {
+  const segmenter = getWordSegmenter()
+  if (!segmenter) return null
+  const boundaries = new Set<number>()
+  for (const part of segmenter.segment(body)) boundaries.add(part.index)
+  boundaries.add(body.length)
+  return boundaries
+}
+
 /** Карточки, которые участвуют в связывании текста. Стандартные азбуки не считаем. */
 export function cardsForTextSearch(cards: Card[], decks: Deck[]): Card[] {
   const ignored = new Set(
@@ -48,11 +74,22 @@ export function buildTextMarks(body: string, cards: Card[]): TextMark[] {
   }
 
   const marks: TextMark[] = []
+  const boundaries = wordBoundaries(body)
   let index = 0
   while (index < body.length) {
+    // Карточка должна начинаться и заканчиваться на границе слова.
+    // Иначе 水 внутри 水曜日 выглядит как совпадение, хотя это другое слово.
+    if (boundaries && !boundaries.has(index)) {
+      index += 1
+      continue
+    }
     const candidates = byFirst.get(body[index])
     if (candidates) {
-      const match = candidates.find((item) => body.startsWith(item.front, index))
+      const match = candidates.find(
+        (item) =>
+          body.startsWith(item.front, index) &&
+          (!boundaries || boundaries.has(index + item.front.length)),
+      )
       if (match) {
         marks.push({
           start: index,

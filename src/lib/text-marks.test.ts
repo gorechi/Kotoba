@@ -58,6 +58,23 @@ describe('buildTextMarks', () => {
     expect(buildTextMarks('こんにちは', [])).toEqual([])
     expect(buildTextMarks('こんにちは', [makeCard({ front: 'はい' })])).toEqual([])
   })
+
+  it('не находит карточку внутри другого слова', () => {
+    const cards = [makeCard({ id: 'water', front: '水' })]
+
+    expect(buildTextMarks('水曜日', cards)).toEqual([])
+
+    const marks = buildTextMarks('水を飲む', cards)
+    expect(marks).toEqual([{ start: 0, end: 1, cardIds: ['water'] }])
+  })
+
+  it('находит карточку-фразу из нескольких слов', () => {
+    const cards = [makeCard({ id: 'boy', front: '男の子' })]
+
+    expect(buildTextMarks('男の子がいる', cards)).toEqual([
+      { start: 0, end: 3, cardIds: ['boy'] },
+    ])
+  })
 })
 
 describe('mergeTextMarks', () => {

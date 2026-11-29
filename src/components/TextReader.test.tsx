@@ -145,7 +145,7 @@ describe('TextReader', () => {
       true,
     )
 
-    fireEvent.click(screen.getByText('texts.underlines'))
+    fireEvent.click(screen.getByLabelText('texts.underlines'))
     const updated = store.update.mock.calls
       .map(([fn]) => fn(store.data))
       .find((data: ReturnType<typeof makeData>) => data.settings.textUnderlines)

@@ -508,13 +508,21 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               {t('texts.translationMode')}
             </button>
           </div>
+        </div>
+      </header>
+
+      {error && <p className="form-error">{error}</p>}
+
+      {mode === 'translation' ? (
+        renderTranslations()
+      ) : (
+        <div className="text-reader-shell">
           {cardMode && (
             <button
               type="button"
-              className={`btn btn-ghost btn-small text-marks-toggle${
-                showMarks ? ' is-on' : ''
-              }`}
+              className={`text-marks-icon${showMarks ? ' is-on' : ''}`}
               aria-pressed={showMarks}
+              aria-label={t('texts.underlines')}
               title={t('texts.toggleUnderlines')}
               onClick={() =>
                 update((current) => ({
@@ -526,29 +534,21 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 }))
               }
             >
-              <Icon name="eye" size={15} />
-              {t('texts.underlines')}
+              <Icon name="eye" size={16} />
             </button>
           )}
+          <article
+            className={`text-reader${cardMode ? ' is-cards' : ''}${
+              cardMode && !showMarks ? ' hide-marks' : ''
+            }`}
+            ref={readerRef}
+            onMouseUp={handleSelection}
+            onKeyUp={handleSelection}
+            onClick={handleReaderClick}
+          >
+            {cardMode ? renderMarked() : renderPlain()}
+          </article>
         </div>
-      </header>
-
-      {error && <p className="form-error">{error}</p>}
-
-      {mode === 'translation' ? (
-        renderTranslations()
-      ) : (
-        <article
-          className={`text-reader${cardMode ? ' is-cards' : ''}${
-            cardMode && !showMarks ? ' hide-marks' : ''
-          }`}
-          ref={readerRef}
-          onMouseUp={handleSelection}
-          onKeyUp={handleSelection}
-          onClick={handleReaderClick}
-        >
-          {cardMode ? renderMarked() : renderPlain()}
-        </article>
       )}
 
       {createPortal(

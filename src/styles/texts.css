@@ -360,6 +360,54 @@
   opacity: 0.7;
 }
 
+.translation-card-create {
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.translation-card-create-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+
+.translation-card-word {
+  color: var(--accent);
+  font-family: var(--font-jp);
+  font-size: 14px;
+}
+
+.translation-card-create-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.translation-card-create-row .field {
+  flex: 1 1 220px;
+}
+
+.translation-card-create-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.translation-card-created {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--accent);
+  font-size: 12.5px;
+}
+
 .translation-form-jp {
   padding: 16px 18px;
   border: 1px solid var(--line);

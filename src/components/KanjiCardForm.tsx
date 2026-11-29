@@ -22,6 +22,7 @@ interface KanjiCardFormProps {
   deckId: string
   card?: Card | null
   initialFront?: string
+  initialNote?: string
   onSaved?: (card: Card) => void
   onClose: () => void
 }
@@ -38,6 +39,7 @@ export function KanjiCardForm({
   deckId,
   card,
   initialFront,
+  initialNote,
   onSaved,
   onClose,
 }: KanjiCardFormProps) {
@@ -55,7 +57,7 @@ export function KanjiCardForm({
 
   const [front, setFront] = useState(card?.front ?? initialFront ?? '')
   const [meaning, setMeaning] = useState(() => (card ? cardMeaning(card, t) : ''))
-  const [note, setNote] = useState(card?.note ?? '')
+  const [note, setNote] = useState(card?.note ?? initialNote ?? '')
   const [jlpt, setJlpt] = useState(card?.jlpt ?? 0)
   const [frequency, setFrequency] = useState(
     card?.frequency ? String(card.frequency) : '',

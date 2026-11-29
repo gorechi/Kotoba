@@ -10,11 +10,14 @@ import type { Card } from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
-import { cardMeaning, deckTitle } from '../lib/content'
+import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
 import { cardsForTextSearch } from '../lib/text-marks'
 import { speakJa } from '../lib/tts'
+import { CardForm } from './CardForm'
 import { Icon } from './Icon'
+import { KanjiCardForm } from './KanjiCardForm'
 import { Modal } from './Modal'
+import { Select } from './Select'
 
 interface TranslationFormProps {
   sentence: TextSentence
@@ -53,8 +56,16 @@ export function TranslationForm({
     null,
   )
   const [lookup, setLookup] = useState<LookupState | null>(null)
+  const [cardTarget, setCardTarget] = useState<{ word: string } | null>(null)
+  const [targetDeckId, setTargetDeckId] = useState('')
+  const [cardForm, setCardForm] = useState<{ deckId: string; front: string } | null>(
+    null,
+  )
+  const [cardError, setCardError] = useState<string | null>(null)
+  const [createdCard, setCreatedCard] = useState<string | null>(null)
   const sentenceRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const searchCards = useMemo(
     () => cardsForTextSearch(data.cards, data.decks),
@@ -64,6 +75,18 @@ export function TranslationForm({
     () => new Map(data.decks.map((deck) => [deck.id, deck])),
     [data.decks],
   )
+  const availableDecks = useMemo(
+    () => data.decks.filter((deck) => !isProtectedDeck(deck)),
+    [data.decks],
+  )
+  const preferredDecks = useMemo(
+    () => availableDecks.filter((deck) => deck.kind !== 'kanji'),
+    [availableDecks],
+  )
+
+  const focusTranslation = () => {
+    window.requestAnimationFrame(() => textareaRef.current?.focus())
+  }
 
   useEffect(() => {
     if (!menu) return
@@ -108,7 +131,7 @@ export function TranslationForm({
     event.stopPropagation()
     setMenu({
       x: Math.min(window.innerWidth - 240, Math.max(8, event.clientX)),
-      y: Math.min(window.innerHeight - 60, Math.max(8, event.clientY)),
+      y: Math.min(window.innerHeight - 100, Math.max(8, event.clientY)),
       text,
     })
   }
@@ -117,11 +140,45 @@ export function TranslationForm({
     if (!menu) return
     const cards = searchCards.filter((card) => card.front.trim() === menu.text)
     setLookup({ query: menu.text, cards })
+    setCreatedCard(null)
     setMenu(null)
   }
 
+  const openCardPicker = () => {
+    if (!menu) return
+    if (availableDecks.length === 0) {
+      setCardError(t('texts.noCardDecks'))
+      setMenu(null)
+      return
+    }
+    setCardError(null)
+    setCreatedCard(null)
+    setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
+    setCardTarget({ word: menu.text })
+    setMenu(null)
+  }
+
+  const startCard = () => {
+    if (!cardTarget || !targetDeckId) return
+    setCardForm({ deckId: targetDeckId, front: cardTarget.word })
+    setCardTarget(null)
+  }
+
+  const handleCardSaved = (card: Card) => {
+    setCardForm(null)
+    setCreatedCard(card.front)
+    setLookup({ query: card.front, cards: [card] })
+    focusTranslation()
+  }
+
+  const closeCardForm = () => {
+    setCardForm(null)
+    focusTranslation()
+  }
+
   return (
-    <Modal
+    <>
+      <Modal
       title={t('texts.translationTitle')}
       subtitle={
         position && total
@@ -219,6 +276,7 @@ export function TranslationForm({
           <label htmlFor="translation-text">{t('texts.translationLabel')}</label>
           <textarea
             id="translation-text"
+            ref={textareaRef}
             value={value}
             onChange={(event) => setValue(event.target.value)}
             placeholder={t('texts.translationPlaceholder')}
@@ -258,6 +316,58 @@ export function TranslationForm({
             )}
           </section>
         )}
+
+        {createdCard && (
+          <p className="translation-card-created" role="status">
+            {t('texts.cardCreated', { word: createdCard })}
+          </p>
+        )}
+
+        {cardTarget && (
+          <section className="translation-card-create">
+            <div className="translation-card-create-head">
+              <strong>{t('texts.createCardTitle')}</strong>
+              <span className="translation-card-word">{cardTarget.word}</span>
+            </div>
+            <div className="translation-card-create-row">
+              <div className="field">
+                <label htmlFor="translation-card-deck">
+                  {t('texts.createCardDeck')}
+                </label>
+                <Select
+                  id="translation-card-deck"
+                  value={targetDeckId}
+                  onChange={(event) => setTargetDeckId(event.target.value)}
+                >
+                  {availableDecks.map((deck) => (
+                    <option key={deck.id} value={deck.id}>
+                      {deckTitle(deck, t)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="translation-card-create-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  onClick={() => setCardTarget(null)}
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-small"
+                  onClick={startCard}
+                  disabled={!targetDeckId}
+                >
+                  {t('texts.createCardContinue')}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {cardError && <p className="form-error">{cardError}</p>}
       </div>
 
       {createPortal(
@@ -271,10 +381,42 @@ export function TranslationForm({
               <span>{t('texts.lookupCards')}</span>
               <Icon name="search" size={14} />
             </button>
+            <button
+              type="button"
+              className="context-menu-item"
+              onClick={openCardPicker}
+            >
+              <span>{t('texts.createCard')}</span>
+              <Icon name="plus" size={14} />
+            </button>
           </div>
         ),
         document.body,
       )}
     </Modal>
+
+      {cardForm &&
+        (() => {
+          const deck = data.decks.find((item) => item.id === cardForm.deckId)
+          if (!deck) return null
+          return deck.kind === 'kanji' ? (
+            <KanjiCardForm
+              deckId={cardForm.deckId}
+              initialFront={cardForm.front}
+              initialNote={sentence.text}
+              onSaved={handleCardSaved}
+              onClose={closeCardForm}
+            />
+          ) : (
+            <CardForm
+              deckId={cardForm.deckId}
+              initialFront={cardForm.front}
+              initialNote={sentence.text}
+              onSaved={handleCardSaved}
+              onClose={closeCardForm}
+            />
+          )
+        })()}
+    </>
   )
 }

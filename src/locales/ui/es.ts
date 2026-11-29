@@ -1220,6 +1220,7 @@ export const messages: Record<string, string> = {
   "texts.createCardText": "Seleccionado: «{word}». Elige un mazo para la nueva tarjeta.",
   "texts.createCardDeck": "Mazo",
   "texts.createCardContinue": "Continuar",
+  "texts.cardCreated": "Tarjeta creada: {word}",
   "texts.noCardDecks": "No hay mazos donde añadir una tarjeta. Crea un mazo primero.",
   "texts.cardPopoverAria": "Tarjetas para esta palabra",
   "texts.showCard": "Mostrar tarjeta",

@@ -8,6 +8,8 @@ import { makeCard, makeData, makeDeck } from '../test/factories'
 const { store } = vi.hoisted(() => ({
   store: {
     data: null as unknown,
+    update: vi.fn(),
+    trackWork: vi.fn(),
   },
 }))
 
@@ -21,6 +23,10 @@ vi.mock('../lib/i18n-react', () => ({
 
 vi.mock('../lib/tts', () => ({
   speakJa: vi.fn(async () => ({ ok: true })),
+}))
+
+vi.mock('./FitText', () => ({
+  FitText: () => null,
 }))
 
 afterEach(() => {
@@ -142,5 +148,46 @@ describe('TranslationForm', () => {
     fireEvent.click(screen.getByText('texts.saveAndNext'))
 
     expect(onSave).toHaveBeenCalledWith('', true)
+  })
+
+  it('создаёт карточку из выделенного слова с предложением в заметке', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
+    store.data = makeData({ decks: [deck], cards: [] })
+    render(
+      <TranslationForm
+        sentence={{ start: 0, end: 3, text: 'はい。' }}
+        translation=""
+        onSave={() => {}}
+        onClose={() => {}}
+      />,
+    )
+
+    const sentence = document.querySelector('.translation-form-jp') as HTMLElement
+    const node = sentence.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+
+    fireEvent.contextMenu(sentence, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+
+    expect(screen.getByText('texts.createCardDeck')).toBeTruthy()
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
+    const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
+    expect(front.value).toBe('はい')
+    expect(note.value).toBe('はい。')
+
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'да' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    expect(screen.getByText('texts.cardCreated')).toBeTruthy()
+    expect(screen.getByText('да')).toBeTruthy()
   })
 })

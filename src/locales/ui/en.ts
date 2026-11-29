@@ -1224,6 +1224,7 @@ export const messages: Record<string, string> = {
   "texts.createCardText": "Selected: «{word}». Choose a deck for the new card.",
   "texts.createCardDeck": "Deck",
   "texts.createCardContinue": "Continue",
+  "texts.cardCreated": "Card created: {word}",
   "texts.noCardDecks": "There are no decks where a card can be added. Create a deck first.",
   "texts.cardPopoverAria": "Cards for this word",
   "texts.showCard": "Show card",

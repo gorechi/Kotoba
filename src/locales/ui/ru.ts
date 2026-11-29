@@ -1232,6 +1232,7 @@ export const messages: Record<string, string> = {
   "texts.createCardText": "Выбрано: «{word}». Выберите колоду для новой карточки.",
   "texts.createCardDeck": "Колода",
   "texts.createCardContinue": "Далее",
+  "texts.cardCreated": "Карточка создана: {word}",
   "texts.noCardDecks": "Нет колод, в которые можно добавить карточку. Сначала создайте колоду.",
   "texts.cardPopoverAria": "Карточки для слова",
   "texts.showCard": "Показать карточку",

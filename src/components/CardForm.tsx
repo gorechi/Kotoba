@@ -21,11 +21,19 @@ interface CardFormProps {
   deckId: string
   card?: Card | null
   initialFront?: string
+  initialNote?: string
   onSaved?: (card: Card) => void
   onClose: () => void
 }
 
-export function CardForm({ deckId, card, initialFront, onSaved, onClose }: CardFormProps) {
+export function CardForm({
+  deckId,
+  card,
+  initialFront,
+  initialNote,
+  onSaved,
+  onClose,
+}: CardFormProps) {
   const { data, update, trackWork } = useStore()
   const { t } = useI18n()
   const deck = data.decks.find((item) => item.id === deckId)
@@ -42,7 +50,7 @@ export function CardForm({ deckId, card, initialFront, onSaved, onClose }: CardF
   const [front, setFront] = useState(startFront)
   const [reading, setReading] = useState(card?.reading ?? '')
   const [meaning, setMeaning] = useState(card?.meaning ?? '')
-  const [note, setNote] = useState(card?.note ?? '')
+  const [note, setNote] = useState(card?.note ?? initialNote ?? '')
   const [jlpt, setJlpt] = useState(card?.jlpt ?? 0)
   const [frequency, setFrequency] = useState(
     card?.frequency ? String(card.frequency) : '',

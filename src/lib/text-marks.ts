@@ -1,34 +1,9 @@
 import type { Card, Deck, TextMark } from '../types'
+import { wordBoundaries } from './words'
 
 interface Candidate {
   front: string
   cardIds: string[]
-}
-
-let wordSegmenter: Intl.Segmenter | null | undefined
-
-/**
- * Встроенный сегментатор Chromium/Node разбивает японский на слова
- * по словарю ICU. Это дешевле и точнее, чем искать подстроки вручную.
- */
-function getWordSegmenter(): Intl.Segmenter | null {
-  if (wordSegmenter === undefined) {
-    wordSegmenter =
-      typeof Intl.Segmenter === 'function'
-        ? new Intl.Segmenter('ja', { granularity: 'word' })
-        : null
-  }
-  return wordSegmenter
-}
-
-/** Позиции, где начинается слово, плюс конец текста. */
-function wordBoundaries(body: string): Set<number> | null {
-  const segmenter = getWordSegmenter()
-  if (!segmenter) return null
-  const boundaries = new Set<number>()
-  for (const part of segmenter.segment(body)) boundaries.add(part.index)
-  boundaries.add(body.length)
-  return boundaries
 }
 
 /** Карточки, которые участвуют в связывании текста. Стандартные азбуки не считаем. */

@@ -23,6 +23,10 @@ vi.mock('../lib/i18n-react', () => ({
   }),
 }))
 
+vi.mock('./FitText', () => ({
+  FitText: () => null,
+}))
+
 afterEach(cleanup)
 
 describe('TextReader', () => {
@@ -124,5 +128,37 @@ describe('TextReader', () => {
           data.texts[0].translations[0]?.text === 'Да.',
       )
     expect(saved).toBeTruthy()
+  })
+
+  it('открывает панель любого слова и создаёт из неё карточку', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const card = makeCard({
+      id: 'card-1',
+      deckId: 'deck-1',
+      front: 'はい',
+      meaning: 'да',
+    })
+    const text = createTextDocument('Текст', 'はい。いいえ。', 1)
+    store.data = makeData({ decks: [deck], cards: [card], texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    const word = [...document.querySelectorAll('.text-word')].find(
+      (element) => element.textContent === 'いいえ',
+    ) as HTMLElement
+    expect(word).toBeTruthy()
+
+    fireEvent.click(word, { clientX: 100, clientY: 100 })
+    expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('texts.createCard'))
+    expect(screen.getByText('texts.createCardTitle')).toBeTruthy()
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
+    const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
+    expect(front.value).toBe('いいえ')
+    expect(note.value).toBe('いいえ。')
   })
 })

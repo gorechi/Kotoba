@@ -172,6 +172,7 @@ describe('TextReader', () => {
     const menu = document.querySelector('.context-menu')
     expect(menu).toBeTruthy()
     expect(menu?.querySelector('.context-menu-separator')).toBeTruthy()
+    expect(menu?.querySelector('kbd')?.textContent).toBe('Ctrl+C')
     expect(screen.getByText('contextMenu.copy')).toBeTruthy()
     expect(screen.getByText('texts.createCard')).toBeTruthy()
 

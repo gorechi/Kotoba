@@ -189,7 +189,12 @@ describe('TranslationWorkspace', () => {
     const menu = document.querySelector('.translation-lookup-menu')
     const separator = menu?.querySelector('.context-menu-separator')
     expect(separator).toBeTruthy()
-    expect(separator?.previousElementSibling?.textContent).toBe('contextMenu.copy')
+    expect(separator?.previousElementSibling?.querySelector('span')?.textContent).toBe(
+      'contextMenu.copy',
+    )
+    expect(separator?.previousElementSibling?.querySelector('kbd')?.textContent).toBe(
+      'Ctrl+C',
+    )
 
     fireEvent.click(screen.getByText('contextMenu.copy'))
 

@@ -595,7 +595,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 onClick={() => void copySelection()}
               >
                 <span>{t('contextMenu.copy')}</span>
-                <Icon name="copy" size={14} />
+                <kbd>Ctrl+C</kbd>
               </button>
               <div className="context-menu-separator" role="separator" />
               <button

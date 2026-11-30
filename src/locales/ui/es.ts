@@ -1229,7 +1229,7 @@ export const messages: Record<string, string> = {
   "texts.deleteTitle": "¿Eliminar texto?",
   "texts.deleteConfirm": "«{title}» se moverá a la papelera. Podrás restaurarlo.",
   "texts.movedToTrash": "Texto movido a la papelera.",
-  "texts.allStories": "Todas las historias",
+  "texts.allTexts": "Todos",
   "texts.filterByStory": "Filtrar por historia",
   "texts.otherTexts": "Otros textos",
   "texts.createdAt": "Añadido {date}",

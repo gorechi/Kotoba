@@ -1241,7 +1241,7 @@ export const messages: Record<string, string> = {
   "texts.deleteTitle": "Удалить текст?",
   "texts.deleteConfirm": "Текст «{title}» переместится в корзину. Его можно будет восстановить.",
   "texts.movedToTrash": "Текст перемещён в корзину.",
-  "texts.allStories": "Все истории",
+  "texts.allTexts": "Все",
   "texts.filterByStory": "Фильтр по историям",
   "texts.otherTexts": "Прочие тексты",
   "texts.createdAt": "Добавлено {date}",

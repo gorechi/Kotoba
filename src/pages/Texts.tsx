@@ -187,7 +187,7 @@ export function Texts() {
               value={storyFilter}
               onChange={(event) => setStoryFilter(event.target.value)}
             >
-              <option value="all">{t('texts.allStories')}</option>
+              <option value="all">{t('texts.allTexts')}</option>
               {groups.visibleStories.map((story) => (
                 <option key={story.id} value={story.id}>
                   {story.title}

@@ -1233,7 +1233,7 @@ export const messages: Record<string, string> = {
   "texts.deleteTitle": "Delete text?",
   "texts.deleteConfirm": "“{title}” will be moved to Trash. You can restore it later.",
   "texts.movedToTrash": "Text moved to Trash.",
-  "texts.allStories": "All stories",
+  "texts.allTexts": "All",
   "texts.filterByStory": "Filter by story",
   "texts.otherTexts": "Other texts",
   "texts.createdAt": "Added {date}",

@@ -1,14 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react'
+import { createPortal } from 'react-dom'
+import type { Card, Deck } from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useI18n } from '../lib/i18n-react'
-import { speakJa } from '../lib/tts'
+import { cardMeaning, deckTitle } from '../lib/content'
+import { cardsMatchingText } from '../lib/text-marks'
+import { CardForm } from './CardForm'
 import { Icon } from './Icon'
+import { KanjiCardForm } from './KanjiCardForm'
+import { Select } from './Select'
+import { SpeakButton } from './SpeakButton'
 
 interface TranslationWorkspaceProps {
   sentences: TextSentence[]
   translationFor: (sentence: TextSentence) => string
   onDraftChange: (sentence: TextSentence, value: string) => void
-  onOpen: (index: number) => void
+  searchCards: Card[]
+  availableDecks: Deck[]
+  preferredDecks: Deck[]
+  decksById: Map<string, Deck>
 }
 
 interface TranslationRowProps {
@@ -16,8 +31,22 @@ interface TranslationRowProps {
   translation: string
   index: number
   onDraftChange: (value: string) => void
-  onOpen: () => void
   onNext: () => void
+  searchCards: Card[]
+  availableDecks: Deck[]
+  preferredDecks: Deck[]
+  decksById: Map<string, Deck>
+}
+
+interface LookupState {
+  query: string
+  cards: Card[]
+}
+
+interface MenuState {
+  x: number
+  y: number
+  text: string
 }
 
 function TranslationRow({
@@ -25,11 +54,28 @@ function TranslationRow({
   translation,
   index,
   onDraftChange,
-  onOpen,
   onNext,
+  searchCards,
+  availableDecks,
+  preferredDecks,
+  decksById,
 }: TranslationRowProps) {
   const { t } = useI18n()
   const [value, setValue] = useState(translation)
+  const [menu, setMenu] = useState<MenuState | null>(null)
+  const [lookup, setLookup] = useState<LookupState | null>(null)
+  const [cardTarget, setCardTarget] = useState<{ word: string; front: string } | null>(
+    null,
+  )
+  const [targetDeckId, setTargetDeckId] = useState('')
+  const [cardForm, setCardForm] = useState<{ deckId: string; front: string } | null>(
+    null,
+  )
+  const [cardError, setCardError] = useState<string | null>(null)
+  const [createdCard, setCreatedCard] = useState<string | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const draftRef = useRef(onDraftChange)
   const lastSavedRef = useRef(translation)
   const valueRef = useRef(value)
@@ -52,12 +98,6 @@ function TranslationRow({
     return () => window.clearTimeout(timer)
   }, [value])
 
-  const flush = () => {
-    if (valueRef.current === lastSavedRef.current) return
-    lastSavedRef.current = valueRef.current
-    draftRef.current(valueRef.current)
-  }
-
   useEffect(
     () => () => {
       if (valueRef.current === lastSavedRef.current) return
@@ -66,69 +106,317 @@ function TranslationRow({
     [],
   )
 
+  useEffect(() => {
+    if (!menu) return
+    const close = (event: PointerEvent) => {
+      if (menuRef.current?.contains(event.target as Node)) return
+      setMenu(null)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null)
+    }
+    const onScroll = () => setMenu(null)
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onScroll)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [menu])
+
+  const flush = () => {
+    if (valueRef.current === lastSavedRef.current) return
+    lastSavedRef.current = valueRef.current
+    draftRef.current(valueRef.current)
+  }
+
+  const focusTranslation = () => {
+    window.requestAnimationFrame(() => textareaRef.current?.focus())
+  }
+
+  const handleContextMenu = (event: ReactMouseEvent) => {
+    const container = textRef.current
+    const selected = window.getSelection()
+    if (!container || !selected || selected.isCollapsed || selected.rangeCount === 0) {
+      setMenu(null)
+      return
+    }
+    const range = selected.getRangeAt(0)
+    if (!container.contains(range.commonAncestorContainer)) {
+      setMenu(null)
+      return
+    }
+    const text = selected.toString().trim()
+    if (!text) {
+      setMenu(null)
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    setMenu({
+      x: Math.min(window.innerWidth - 240, Math.max(8, event.clientX)),
+      y: Math.min(window.innerHeight - 100, Math.max(8, event.clientY)),
+      text,
+    })
+  }
+
+  const runLookup = () => {
+    if (!menu) return
+    setLookup({
+      query: menu.text,
+      cards: cardsMatchingText(menu.text, searchCards),
+    })
+    setCreatedCard(null)
+    setMenu(null)
+  }
+
+  const openCardPicker = () => {
+    if (!menu) return
+    if (availableDecks.length === 0) {
+      setCardError(t('texts.noCardDecks'))
+      setMenu(null)
+      return
+    }
+    const known = cardsMatchingText(menu.text, searchCards)[0]?.front
+    setCardError(null)
+    setCreatedCard(null)
+    setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
+    setCardTarget({ word: menu.text, front: known ?? menu.text })
+    setMenu(null)
+  }
+
+  const startCard = () => {
+    if (!cardTarget || !targetDeckId) return
+    setCardForm({ deckId: targetDeckId, front: cardTarget.front })
+    setCardTarget(null)
+  }
+
+  const handleCardSaved = (card: Card) => {
+    setCardForm(null)
+    setCreatedCard(card.front)
+    setLookup({ query: card.front, cards: [card] })
+    focusTranslation()
+  }
+
+  const closeCardForm = () => {
+    setCardForm(null)
+    focusTranslation()
+  }
+
+  const hasTools = Boolean(lookup || createdCard || cardTarget || cardError)
+
   return (
-    <div className="translation-workspace-row">
-      <div className="translation-workspace-jp">
-        <span className="translation-workspace-number">{index + 1}</span>
-        <div className="translation-workspace-copy">
-          <p className="translation-workspace-text">{sentence.text}</p>
-          <div className="translation-workspace-actions">
-            <button
-              type="button"
-              className="translation-edit"
-              onClick={() => void speakJa(sentence.text)}
-              title={t('texts.speakSentence')}
-              aria-label={t('texts.speakSentence')}
-            >
-              <Icon name="speaker" size={14} />
-              {t('texts.speakSentence')}
-            </button>
-            <button
-              type="button"
-              className="translation-edit"
-              onClick={() => {
-                flush()
-                onOpen()
-              }}
-            >
-              <Icon name="pencil" size={14} />
-              {t('texts.studySentence')}
-            </button>
+    <>
+      <div className="translation-workspace-row">
+        <div className="translation-workspace-jp">
+          <div className="translation-workspace-index">
+            <span className="translation-workspace-number">{index + 1}</span>
+            <SpeakButton
+              text={sentence.text}
+              size={15}
+              className="translation-workspace-speak"
+              label={t('texts.speakSentence')}
+            />
+          </div>
+          <div
+            ref={textRef}
+            className="translation-workspace-text"
+            data-local-context-menu
+            onContextMenu={handleContextMenu}
+          >
+            {sentence.text}
           </div>
         </div>
+
+        <textarea
+          ref={textareaRef}
+          className="translation-workspace-input"
+          data-translation-index={index}
+          aria-label={`${t('texts.translationLabel')} ${index + 1}`}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onFocus={() => {
+            focusedRef.current = true
+          }}
+          onBlur={() => {
+            focusedRef.current = false
+            flush()
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return
+            if (
+              event.key === 'Enter' &&
+              !event.shiftKey &&
+              !event.ctrlKey &&
+              !event.metaKey &&
+              !event.altKey
+            ) {
+              event.preventDefault()
+              flush()
+              onNext()
+            }
+          }}
+          placeholder={t('texts.translationPlaceholder')}
+          rows={3}
+        />
+
+        {hasTools && (
+          <div className="translation-workspace-tools">
+            {lookup && (
+              <section className="translation-lookup">
+                <div className="translation-lookup-head">
+                  <strong>
+                    {t('texts.lookupResults', { word: lookup.query })}
+                  </strong>
+                  <span className="translation-lookup-head-actions">
+                    <span className="badge badge-soft">{lookup.cards.length}</span>
+                    <button
+                      type="button"
+                      className="icon-btn translation-lookup-close"
+                      onClick={() => setLookup(null)}
+                      aria-label={t('common.close')}
+                      title={t('common.close')}
+                    >
+                      <Icon name="x" size={14} />
+                    </button>
+                  </span>
+                </div>
+                {lookup.cards.length === 0 ? (
+                  <p className="empty-note">{t('texts.lookupEmpty')}</p>
+                ) : (
+                  <ul className="translation-lookup-list">
+                    {lookup.cards.map((card) => {
+                      const deck = decksById.get(card.deckId)
+                      return (
+                        <li key={card.id} className="translation-lookup-item">
+                          <div className="translation-lookup-card">
+                            <strong>{card.front}</strong>
+                            {card.reading && <span>{card.reading}</span>}
+                          </div>
+                          <p>{cardMeaning(card, t) || t('browser.noValue')}</p>
+                          <span className="translation-lookup-deck">
+                            {deck ? deckTitle(deck, t) : t('trash.unknownDeck')}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {createdCard && (
+              <p className="translation-card-created" role="status">
+                {t('texts.cardCreated', { word: createdCard })}
+              </p>
+            )}
+
+            {cardTarget && (
+              <section className="translation-card-create">
+                <div className="translation-card-create-head">
+                  <strong>{t('texts.createCardTitle')}</strong>
+                  <span className="translation-card-word">
+                    {cardTarget.front}
+                  </span>
+                </div>
+                <div className="translation-card-create-row">
+                  <div className="field">
+                    <label htmlFor={`translation-card-deck-${index}`}>
+                      {t('texts.createCardDeck')}
+                    </label>
+                    <Select
+                      id={`translation-card-deck-${index}`}
+                      value={targetDeckId}
+                      onChange={(event) => setTargetDeckId(event.target.value)}
+                    >
+                      {availableDecks.map((deck) => (
+                        <option key={deck.id} value={deck.id}>
+                          {deckTitle(deck, t)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="translation-card-create-actions">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-small"
+                      onClick={() => setCardTarget(null)}
+                    >
+                      {t('common.cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-small"
+                      onClick={startCard}
+                      disabled={!targetDeckId}
+                    >
+                      {t('texts.createCardContinue')}
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {cardError && <p className="form-error">{cardError}</p>}
+          </div>
+        )}
       </div>
 
-      <textarea
-        className="translation-workspace-input"
-        data-translation-index={index}
-        aria-label={`${t('texts.translationLabel')} ${index + 1}`}
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        onFocus={() => {
-          focusedRef.current = true
-        }}
-        onBlur={() => {
-          focusedRef.current = false
-          flush()
-        }}
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return
-          if (
-            event.key === 'Enter' &&
-            !event.shiftKey &&
-            !event.ctrlKey &&
-            !event.metaKey &&
-            !event.altKey
-          ) {
-            event.preventDefault()
-            flush()
-            onNext()
-          }
-        }}
-        placeholder={t('texts.translationPlaceholder')}
-        rows={3}
-      />
-    </div>
+      {createPortal(
+        menu && (
+          <div
+            ref={menuRef}
+            className="context-menu translation-lookup-menu"
+            style={{ left: menu.x, top: menu.y }}
+          >
+            <button
+              type="button"
+              className="context-menu-item"
+              onClick={runLookup}
+            >
+              <span>{t('texts.lookupCards')}</span>
+              <Icon name="search" size={14} />
+            </button>
+            <button
+              type="button"
+              className="context-menu-item"
+              onClick={openCardPicker}
+            >
+              <span>{t('texts.createCard')}</span>
+              <Icon name="plus" size={14} />
+            </button>
+          </div>
+        ),
+        document.body,
+      )}
+
+      {cardForm &&
+        (() => {
+          const deck = decksById.get(cardForm.deckId)
+          if (!deck) return null
+          return deck.kind === 'kanji' ? (
+            <KanjiCardForm
+              deckId={cardForm.deckId}
+              initialFront={cardForm.front}
+              initialNote={sentence.text}
+              onSaved={handleCardSaved}
+              onClose={closeCardForm}
+            />
+          ) : (
+            <CardForm
+              deckId={cardForm.deckId}
+              initialFront={cardForm.front}
+              initialNote={sentence.text}
+              onSaved={handleCardSaved}
+              onClose={closeCardForm}
+            />
+          )
+        })()}
+    </>
   )
 }
 
@@ -136,7 +424,10 @@ export function TranslationWorkspace({
   sentences,
   translationFor,
   onDraftChange,
-  onOpen,
+  searchCards,
+  availableDecks,
+  preferredDecks,
+  decksById,
 }: TranslationWorkspaceProps) {
   const { t } = useI18n()
   const workspaceRef = useRef<HTMLDivElement>(null)
@@ -197,9 +488,10 @@ export function TranslationWorkspace({
         </div>
       </div>
 
-      <p className="translation-workspace-hint">
-        {t('texts.workspaceShortcut')}
-      </p>
+      <div className="translation-workspace-hints">
+        <p>{t('texts.workspaceShortcut')}</p>
+        <p>{t('texts.lookupHint')}</p>
+      </div>
 
       <div className="translation-workspace-head" aria-hidden="true">
         <span>{t('texts.original')}</span>
@@ -214,8 +506,11 @@ export function TranslationWorkspace({
             translation={translationFor(sentence)}
             index={index}
             onDraftChange={(value) => onDraftChange(sentence, value)}
-            onOpen={() => onOpen(index)}
             onNext={() => focusRow(index + 1)}
+            searchCards={searchCards}
+            availableDecks={availableDecks}
+            preferredDecks={preferredDecks}
+            decksById={decksById}
           />
         ))}
       </div>

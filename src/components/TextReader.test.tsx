@@ -70,12 +70,13 @@ describe('TextReader', () => {
     expect(screen.getByDisplayValue('Да.')).toBeTruthy()
     expect(screen.getByText('いいえ。')).toBeTruthy()
 
-    fireEvent.click(screen.getAllByText('texts.studySentence')[0])
-    const field = screen.getByLabelText('texts.translationLabel') as HTMLTextAreaElement
+    const field = document.querySelector(
+      '[data-translation-index="0"]',
+    ) as HTMLTextAreaElement
     expect(field.value).toBe('Да.')
 
     fireEvent.change(field, { target: { value: 'Ага.' } })
-    fireEvent.click(screen.getByText('common.save'))
+    fireEvent.keyDown(field, { key: 'Enter' })
 
     const next = store.update.mock.calls
       .map(([fn]) => fn(store.data))
@@ -105,30 +106,6 @@ describe('TextReader', () => {
       '[data-translation-index="1"]',
     ) as HTMLTextAreaElement
     expect(document.activeElement).toBe(second)
-  })
-
-  it('сохраняет перевод и переходит к следующему непереведённому', () => {
-    const text = createTextDocument('Текст', 'はい。いいえ。', 1)
-    store.data = makeData({ texts: [text] })
-
-    render(<TextReader text={text} onBack={() => {}} />)
-    fireEvent.click(screen.getByText('texts.translationMode'))
-    fireEvent.click(screen.getAllByText('texts.studySentence')[0])
-
-    const field = screen.getByLabelText('texts.translationLabel')
-    fireEvent.change(field, { target: { value: 'Да.' } })
-    fireEvent.click(screen.getByText('texts.saveAndNext'))
-
-    expect(document.querySelector('.translation-form-jp')?.textContent).toBe(
-      'いいえ。',
-    )
-    const saved = store.update.mock.calls
-      .map(([fn]) => fn(store.data))
-      .find(
-        (data: ReturnType<typeof makeData>) =>
-          data.texts[0].translations[0]?.text === 'Да.',
-      )
-    expect(saved).toBeTruthy()
   })
 
   it('скрывает подчёркивания по настройке и переключает её', () => {

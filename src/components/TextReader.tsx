@@ -30,7 +30,6 @@ import { Icon } from './Icon'
 import { KanjiCardForm } from './KanjiCardForm'
 import { Modal } from './Modal'
 import { Select } from './Select'
-import { TranslationForm } from './TranslationForm'
 import { TranslationWorkspace } from './TranslationWorkspace'
 
 interface TextReaderProps {
@@ -80,7 +79,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
   )
-  const [editingIndex, setEditingIndex] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const readerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -145,10 +143,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   )
   const translationFor = (sentence: TextSentence) =>
     translationsByKey.get(`${sentence.start}-${sentence.end}`) ?? ''
-  const nextUntranslatedAfter = (index: number) =>
-    sentences.findIndex(
-      (sentence, position) => position > index && !translationFor(sentence),
-    )
   const cardMode = mode === 'cards'
 
   useEffect(() => {
@@ -441,11 +435,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           ),
         )
       }}
-      onOpen={(index) => {
-        setEditingIndex(index)
-        setPopover(null)
-        setSelection(null)
-      }}
+      searchCards={searchCards}
+      availableDecks={availableDecks}
+      preferredDecks={preferredDecks}
+      decksById={decksById}
     />
   )
 
@@ -690,59 +683,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               initialNote={cardForm.note}
               onSaved={handleCardSaved}
               onClose={closeCardForm}
-            />
-          )
-        })()}
-
-      {editingIndex !== null &&
-        (() => {
-          const sentence = sentences[editingIndex]
-          if (!sentence) return null
-          return (
-            <TranslationForm
-              sentence={sentence}
-              translation={translationFor(sentence)}
-              position={editingIndex + 1}
-              total={sentences.length}
-              previous={sentences[editingIndex - 1]?.text}
-              next={sentences[editingIndex + 1]?.text}
-              hasNext={nextUntranslatedAfter(editingIndex) !== -1}
-              hasPrevious={editingIndex > 0}
-              hasNextSentence={editingIndex < sentences.length - 1}
-              onDraftChange={(value) => {
-                update((current) =>
-                  setSentenceTranslation(
-                    current,
-                    text.id,
-                    sentence.start,
-                    sentence.end,
-                    value,
-                  ),
-                )
-              }}
-              onNavigate={(direction) => {
-                const nextIndex = editingIndex + direction
-                if (nextIndex < 0 || nextIndex >= sentences.length) return
-                setEditingIndex(nextIndex)
-              }}
-              onSave={(value, goNext) => {
-                update((current) =>
-                  setSentenceTranslation(
-                    current,
-                    text.id,
-                    sentence.start,
-                    sentence.end,
-                    value,
-                  ),
-                )
-                if (!goNext) {
-                  setEditingIndex(null)
-                  return
-                }
-                const nextIndex = nextUntranslatedAfter(editingIndex)
-                setEditingIndex(nextIndex === -1 ? null : nextIndex)
-              }}
-              onClose={() => setEditingIndex(null)}
             />
           )
         })()}

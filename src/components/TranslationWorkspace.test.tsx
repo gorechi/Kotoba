@@ -1,8 +1,21 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TranslationWorkspace } from './TranslationWorkspace'
 import type { TextSentence } from '../lib/sentences'
+import { makeCard, makeData, makeDeck } from '../test/factories'
+
+const { store } = vi.hoisted(() => ({
+  store: {
+    data: null as unknown,
+    update: vi.fn(),
+    trackWork: vi.fn(),
+  },
+}))
+
+vi.mock('../state/store', () => ({
+  useStore: () => store,
+}))
 
 vi.mock('../lib/i18n-react', () => ({
   useI18n: () => ({ t: (key: string) => key }),
@@ -12,9 +25,17 @@ vi.mock('../lib/tts', () => ({
   speakJa: vi.fn(async () => ({ ok: true })),
 }))
 
+vi.mock('./FitText', () => ({
+  FitText: () => null,
+}))
+
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+})
+
+beforeEach(() => {
+  store.data = makeData()
 })
 
 const sentences: TextSentence[] = [
@@ -26,18 +47,31 @@ const translations: Record<string, string> = { '0-3': 'Да.' }
 const translationFor = (sentence: TextSentence) =>
   translations[`${sentence.start}-${sentence.end}`] ?? ''
 
+const baseProps = {
+  sentences,
+  translationFor,
+  onDraftChange: () => {},
+  searchCards: [],
+  availableDecks: [],
+  preferredDecks: [],
+  decksById: new Map(),
+}
+
+const selectText = (element: HTMLElement, text: string) => {
+  const node = element.firstChild as Text
+  const range = document.createRange()
+  range.setStart(node, 0)
+  range.setEnd(node, text.length)
+  const selection = window.getSelection()
+  selection?.removeAllRanges()
+  selection?.addRange(range)
+}
+
 describe('TranslationWorkspace', () => {
   it('показывает два столбца и автосохраняет перевод', () => {
     vi.useFakeTimers()
     const onDraftChange = vi.fn()
-    render(
-      <TranslationWorkspace
-        sentences={sentences}
-        translationFor={translationFor}
-        onDraftChange={onDraftChange}
-        onOpen={() => {}}
-      />,
-    )
+    render(<TranslationWorkspace {...baseProps} onDraftChange={onDraftChange} />)
 
     expect(screen.getByText('texts.original')).toBeTruthy()
     expect(screen.getByText('はい。')).toBeTruthy()
@@ -54,14 +88,7 @@ describe('TranslationWorkspace', () => {
 
   it('по Enter сохраняет и переводит фокус на следующую строку', () => {
     const onDraftChange = vi.fn()
-    render(
-      <TranslationWorkspace
-        sentences={sentences}
-        translationFor={translationFor}
-        onDraftChange={onDraftChange}
-        onOpen={() => {}}
-      />,
-    )
+    render(<TranslationWorkspace {...baseProps} onDraftChange={onDraftChange} />)
 
     const first = document.querySelector(
       '[data-translation-index="0"]',
@@ -78,14 +105,7 @@ describe('TranslationWorkspace', () => {
   })
 
   it('фокусирует первое непереведённое предложение', () => {
-    render(
-      <TranslationWorkspace
-        sentences={sentences}
-        translationFor={translationFor}
-        onDraftChange={() => {}}
-        onOpen={() => {}}
-      />,
-    )
+    render(<TranslationWorkspace {...baseProps} />)
 
     fireEvent.click(screen.getByText('texts.continueTranslation'))
 
@@ -94,19 +114,99 @@ describe('TranslationWorkspace', () => {
     )
   })
 
-  it('открывает разбор предложения', () => {
-    const onOpen = vi.fn()
+  it('ищет карточки по выделенному тексту', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const card = makeCard({
+      id: 'card-1',
+      deckId: 'deck-1',
+      front: 'はい',
+      meaning: 'да',
+    })
+    store.data = makeData({ decks: [deck], cards: [card] })
+
     render(
       <TranslationWorkspace
-        sentences={sentences}
-        translationFor={translationFor}
-        onDraftChange={() => {}}
-        onOpen={onOpen}
+        {...baseProps}
+        searchCards={[card]}
+        availableDecks={[deck]}
+        preferredDecks={[deck]}
+        decksById={new Map([[deck.id, deck]])}
       />,
     )
 
-    fireEvent.click(screen.getAllByText('texts.studySentence')[1])
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, 'はい')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.lookupCards'))
 
-    expect(onOpen).toHaveBeenCalledWith(1)
+    expect(screen.getByText('да')).toBeTruthy()
+    expect(screen.getByText('Тест')).toBeTruthy()
+  })
+
+  it('находит карточку по изменённой форме', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const card = makeCard({
+      id: 'go',
+      deckId: 'deck-1',
+      front: '行く',
+      meaning: 'идти',
+    })
+    store.data = makeData({ decks: [deck], cards: [card] })
+
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 6, text: '行きました。' }]}
+        translationFor={() => ''}
+        searchCards={[card]}
+        availableDecks={[deck]}
+        preferredDecks={[deck]}
+        decksById={new Map([[deck.id, deck]])}
+      />,
+    )
+
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, '行きました')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.lookupCards'))
+
+    expect(screen.getByText('行く')).toBeTruthy()
+    expect(screen.getByText('идти')).toBeTruthy()
+  })
+
+  it('создаёт карточку из выделенного слова', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const card = makeCard({
+      id: 'go',
+      deckId: 'deck-1',
+      front: '行く',
+      meaning: 'идти',
+    })
+    store.data = makeData({ decks: [deck], cards: [card] })
+
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 6, text: '行きました。' }]}
+        translationFor={() => ''}
+        searchCards={[card]}
+        availableDecks={[deck]}
+        preferredDecks={[deck]}
+        decksById={new Map([[deck.id, deck]])}
+      />,
+    )
+
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, '行きました')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+    expect(screen.getByText('texts.createCardDeck')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
+    const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
+    expect(front.value).toBe('行く')
+    expect(note.value).toBe('行きました。')
   })
 })

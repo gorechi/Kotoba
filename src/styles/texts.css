@@ -248,11 +248,18 @@
   padding-left: 32px;
 }
 
-.translation-workspace-hint {
+.translation-workspace-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: -4px 18px 0;
   padding-left: 32px;
   color: var(--muted);
   font-size: 11.5px;
+}
+
+.translation-workspace-hints p {
+  margin: 0;
 }
 
 .translation-workspace-list {
@@ -279,20 +286,33 @@
   min-width: 0;
 }
 
-.translation-workspace-number {
+.translation-workspace-index {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
   flex: none;
-  min-width: 22px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.95;
-  text-align: right;
+  width: 30px;
 }
 
-.translation-workspace-copy {
-  min-width: 0;
+.translation-workspace-number {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.translation-workspace-speak {
+  color: var(--muted);
+}
+
+.translation-workspace-speak:hover {
+  color: var(--text);
 }
 
 .translation-workspace-text {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   color: var(--text);
   font-family: var(--font-jp);
@@ -302,11 +322,12 @@
   overflow-wrap: anywhere;
 }
 
-.translation-workspace-actions {
+.translation-workspace-tools {
+  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 6px;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
 }
 
 .translation-workspace-input {
@@ -370,115 +391,6 @@
   font-weight: 600;
 }
 
-.translation-edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 11.5px;
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s;
-}
-
-.translation-edit:hover,
-.translation-edit:focus-visible {
-  background: var(--surface-2);
-  color: var(--text);
-  outline: none;
-}
-
-.translation-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.modal.translation-modal {
-  width: min(1060px, calc(100vw - 32px));
-}
-
-.translation-context {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: -6px;
-}
-
-.translation-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.translation-nav-position {
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.translation-context-line {
-  display: flex;
-  gap: 7px;
-  margin: 0;
-  color: var(--muted);
-  font-family: var(--font-jp);
-  font-size: 12.5px;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.translation-context-line > span:first-child {
-  flex: none;
-}
-
-.translation-context-line > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.translation-form-sentence {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.translation-form-sentence .translation-form-jp {
-  flex: 1;
-  min-width: 0;
-}
-
-.translation-speak {
-  flex: none;
-  margin-top: 10px;
-}
-
-.translation-form-hints {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: -6px;
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-.translation-hint {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.translation-hint svg {
-  flex: none;
-  opacity: 0.7;
-}
-
 .translation-card-create {
   padding: 12px 14px 14px;
   border: 1px solid var(--line);
@@ -527,20 +439,6 @@
   font-size: 12.5px;
 }
 
-.translation-form-jp {
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface-2);
-  color: var(--text);
-  font-family: var(--font-jp);
-  font-size: 22px;
-  line-height: 1.8;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  cursor: text;
-}
-
 .translation-lookup {
   padding: 12px 14px;
   border: 1px solid var(--line);
@@ -554,6 +452,18 @@
   justify-content: space-between;
   gap: 10px;
   font-size: 12.5px;
+}
+
+.translation-lookup-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.translation-lookup-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
 }
 
 .translation-lookup-list {
@@ -768,14 +678,5 @@
   .text-reader-modes button {
     min-width: 0;
     padding: 0 10px;
-  }
-
-  .translation-jp {
-    font-size: 20px;
-  }
-
-  .translation-above {
-    flex-direction: column;
-    gap: 6px;
   }
 }

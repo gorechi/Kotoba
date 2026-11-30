@@ -28,6 +28,8 @@ interface TranslationWorkspaceProps {
   preferredDecks: Deck[]
   decksById: Map<string, Deck>
   glosses: TextGloss[]
+  showGlosses: boolean
+  onToggleGlosses: () => void
   onSetGloss: (term: string, gloss: string | null) => void
 }
 
@@ -42,6 +44,7 @@ interface TranslationRowProps {
   preferredDecks: Deck[]
   decksById: Map<string, Deck>
   glosses: TextGloss[]
+  showGlosses: boolean
   onSetGloss: (term: string, gloss: string | null) => void
 }
 
@@ -67,6 +70,7 @@ function TranslationRow({
   preferredDecks,
   decksById,
   glosses,
+  showGlosses,
   onSetGloss,
 }: TranslationRowProps) {
   const { t } = useI18n()
@@ -269,7 +273,7 @@ function TranslationRow({
             data-local-context-menu
             onContextMenu={handleContextMenu}
           >
-            <GlossText text={sentence.text} glosses={glosses} />
+            <GlossText text={sentence.text} glosses={showGlosses ? glosses : []} />
           </div>
         </div>
 
@@ -549,6 +553,8 @@ export function TranslationWorkspace({
   preferredDecks,
   decksById,
   glosses,
+  showGlosses,
+  onToggleGlosses,
   onSetGloss,
 }: TranslationWorkspaceProps) {
   const { t } = useI18n()
@@ -582,14 +588,26 @@ export function TranslationWorkspace({
                   total: sentences.length,
                 })}
               </span>
-              <button
-                type="button"
-                className="btn btn-primary btn-small"
-                onClick={() => setPreviewOpen(true)}
-              >
-                <Icon name="eye" size={14} />
-                {t('texts.previewTranslation')}
-              </button>
+              <div className="translation-progress-actions">
+                <button
+                  type="button"
+                  className={`text-marks-icon is-inline${showGlosses ? ' is-on' : ''}`}
+                  aria-pressed={showGlosses}
+                  aria-label={t('texts.glossMarks')}
+                  title={t('texts.toggleGlossMarks')}
+                  onClick={onToggleGlosses}
+                >
+                  <Icon name="eye" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-small"
+                  onClick={() => setPreviewOpen(true)}
+                >
+                  <Icon name="eye" size={14} />
+                  {t('texts.previewTranslation')}
+                </button>
+              </div>
             </div>
             <div
               className="translation-progress-track"
@@ -622,6 +640,7 @@ export function TranslationWorkspace({
               preferredDecks={preferredDecks}
               decksById={decksById}
               glosses={glosses}
+              showGlosses={showGlosses}
               onSetGloss={onSetGloss}
             />
           ))}

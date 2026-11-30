@@ -123,6 +123,10 @@ describe('normalizeData: настройки', () => {
     expect(
       normalizeData({ settings: { textUnderlines: false } }).settings.textUnderlines,
     ).toBe(false)
+    expect(normalizeData({ settings: {} }).settings.textGlossMarks).toBe(true)
+    expect(
+      normalizeData({ settings: { textGlossMarks: false } }).settings.textGlossMarks,
+    ).toBe(false)
   })
 
   it('нормализует настройку дубликатов', () => {

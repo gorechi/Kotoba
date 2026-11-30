@@ -142,6 +142,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   )
   const sentences = useMemo(() => splitSentences(text.body), [text.body])
   const showMarks = data.settings?.textUnderlines !== false
+  const showGlosses = data.settings?.textGlossMarks !== false
   const translationsByKey = useMemo(
     () =>
       new Map(
@@ -151,6 +152,16 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   )
   const translationFor = (sentence: TextSentence) =>
     translationsByKey.get(`${sentence.start}-${sentence.end}`) ?? ''
+
+  const toggleGlosses = () => {
+    update((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        textGlossMarks: !showGlosses,
+      },
+    }))
+  }
   const cardMode = mode === 'cards'
 
   useEffect(() => {
@@ -381,9 +392,12 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     })
   }
 
-  const renderPlain = (): ReactNode => (
-    <GlossText text={text.body} glosses={text.glosses ?? []} />
-  )
+  const renderPlain = (): ReactNode =>
+    showGlosses ? (
+      <GlossText text={text.body} glosses={text.glosses ?? []} />
+    ) : (
+      text.body
+    )
 
   const renderWords = (start: number, end: number): ReactNode[] =>
     splitWords(text.body.slice(start, end)).map((word) => {
@@ -458,6 +472,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       preferredDecks={preferredDecks}
       decksById={decksById}
       glosses={text.glosses ?? []}
+      showGlosses={showGlosses}
+      onToggleGlosses={toggleGlosses}
       onSetGloss={(term, gloss) => {
         update((current) => setTextGloss(current, text.id, term, gloss))
       }}
@@ -552,6 +568,18 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         renderTranslations()
       ) : (
         <div className="text-reader-shell">
+          {mode === 'text' && (
+            <button
+              type="button"
+              className={`text-marks-icon${showGlosses ? ' is-on' : ''}`}
+              aria-pressed={showGlosses}
+              aria-label={t('texts.glossMarks')}
+              title={t('texts.toggleGlossMarks')}
+              onClick={toggleGlosses}
+            >
+              <Icon name="eye" size={16} />
+            </button>
+          )}
           {cardMode && (
             <button
               type="button"
@@ -573,7 +601,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
             </button>
           )}
           <article
-            className={`text-reader${cardMode ? ' is-cards' : ''}${
+            className={`text-reader${
               cardMode && !showMarks ? ' hide-marks' : ''
             }`}
             ref={readerRef}

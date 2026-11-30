@@ -1257,6 +1257,8 @@ export const messages: Record<string, string> = {
   "texts.showCard": "Показать карточку",
   "texts.underlines": "Подчёркивания",
   "texts.toggleUnderlines": "Показать или скрыть подчёркивания",
+  "texts.glossMarks": "Пометки",
+  "texts.toggleGlossMarks": "Показать или скрыть пометки",
   "texts.translationMode": "Перевод",
   "texts.original": "Оригинал",
   "texts.translationLabel": "Перевод",

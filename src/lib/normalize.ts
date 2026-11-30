@@ -548,6 +548,7 @@ function normalizeSettings(raw: unknown): Settings {
     // Тур автоматически предлагаем только новым установкам.
     tourDone: true,
     textUnderlines: true,
+    textGlossMarks: true,
     autoBackup: 'daily',
     backupFolder: null,
     trashRetentionDays: DEFAULT_TRASH_RETENTION_DAYS,
@@ -609,6 +610,7 @@ function normalizeSettings(raw: unknown): Settings {
     onboardingDone: raw.onboardingDone !== false,
     tourDone: raw.tourDone !== false,
     textUnderlines: raw.textUnderlines !== false,
+    textGlossMarks: raw.textGlossMarks !== false,
     autoBackup: AUTO_BACKUP_FREQUENCIES.includes(raw.autoBackup as AutoBackupFrequency)
       ? (raw.autoBackup as AutoBackupFrequency)
       : base.autoBackup,

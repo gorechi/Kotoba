@@ -245,7 +245,7 @@
 }
 
 .text-reader {
-  padding: 32px 36px;
+  padding: 52px 36px 32px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -292,10 +292,6 @@
   position: relative;
 }
 
-.text-reader.is-cards {
-  padding-top: 52px;
-}
-
 .text-marks-icon {
   position: absolute;
   top: 12px;
@@ -319,6 +315,11 @@
   background: var(--surface-2);
   color: var(--text);
   outline: none;
+}
+
+.text-marks-icon.is-inline {
+  position: static;
+  flex: none;
 }
 
 .text-marks-icon.is-on {
@@ -468,6 +469,12 @@
   margin-bottom: 10px;
   color: var(--text-soft);
   font-size: 12.5px;
+}
+
+.translation-progress-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .translation-progress-track {
@@ -793,7 +800,7 @@
   }
 
   .text-reader {
-    padding: 22px 20px;
+    padding: 44px 20px 22px;
     font-size: 20px;
     line-height: 1.9;
   }

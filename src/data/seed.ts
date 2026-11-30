@@ -80,6 +80,7 @@ export function createBaseSeedData(now = Date.now()) {
       onboardingDone: false,
       tourDone: false,
       textUnderlines: true,
+      textGlossMarks: true,
       autoBackup: 'daily' as const,
       backupFolder: null,
       trashRetentionDays: 10,

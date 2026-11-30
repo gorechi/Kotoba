@@ -63,6 +63,8 @@ const baseProps = {
   preferredDecks: [],
   decksById: new Map(),
   glosses: [],
+  showGlosses: true,
+  onToggleGlosses: () => {},
   onSetGloss: () => {},
 }
 
@@ -230,6 +232,26 @@ describe('TranslationWorkspace', () => {
       'Рё-сан',
       'Рё',
     ])
+  })
+
+  it('скрывает пометки по флагу и переключает их видимость', () => {
+    const onToggleGlosses = vi.fn()
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[
+          { start: 0, end: 7, text: 'リョウとリョ。', paragraphStart: true },
+        ]}
+        glosses={[{ term: 'リョ', gloss: 'Рё' }]}
+        showGlosses={false}
+        onToggleGlosses={onToggleGlosses}
+      />,
+    )
+
+    expect(document.querySelectorAll('.text-gloss')).toHaveLength(0)
+
+    fireEvent.click(screen.getByLabelText('texts.glossMarks'))
+    expect(onToggleGlosses).toHaveBeenCalled()
   })
 
   it('добавляет пометку из выделенного фрагмента', () => {

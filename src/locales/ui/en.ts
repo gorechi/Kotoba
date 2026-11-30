@@ -1249,6 +1249,8 @@ export const messages: Record<string, string> = {
   "texts.showCard": "Show card",
   "texts.underlines": "Underlines",
   "texts.toggleUnderlines": "Show or hide underlines",
+  "texts.glossMarks": "Notes",
+  "texts.toggleGlossMarks": "Show or hide notes",
   "texts.translationMode": "Translation",
   "texts.original": "Original",
   "texts.translationLabel": "Translation",

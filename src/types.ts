@@ -209,6 +209,8 @@ export interface Settings {
   tourDone: boolean
   /** Показывать подчёркивания карточек в текстах. */
   textUnderlines: boolean
+  /** Показывать пометки к фрагментам текста. */
+  textGlossMarks: boolean
   /** Частота автоматических резервных копий. */
   autoBackup: AutoBackupFrequency
   /** Своя папка для автоматических копий; null — стандартная папка приложения. */

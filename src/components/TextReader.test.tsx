@@ -137,6 +137,34 @@ describe('TextReader', () => {
     expect(updated).toBeTruthy()
   })
 
+  it('скрывает пометки по настройке и переключает её', () => {
+    const base = createTextDocument('Текст', 'リョウとリョ。', 1)
+    const text = {
+      ...base,
+      glosses: [{ term: 'リョ', gloss: 'Рё' }],
+    }
+    store.data = makeData({
+      texts: [text],
+      settings: makeSettings({ textGlossMarks: false }),
+    })
+    store.update.mockClear()
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    expect(document.querySelectorAll('.text-gloss')).toHaveLength(0)
+
+    fireEvent.click(screen.getByLabelText('texts.glossMarks'))
+    const updated = store.update.mock.calls
+      .map(([fn]) => fn(store.data))
+      .find((data: ReturnType<typeof makeData>) => data.settings.textGlossMarks)
+
+    expect(updated).toBeTruthy()
+
+    fireEvent.click(screen.getByText('texts.translationMode'))
+    expect(document.querySelectorAll('.text-gloss')).toHaveLength(0)
+    expect(screen.getByLabelText('texts.glossMarks')).toBeTruthy()
+  })
+
   it('показывает ссылку на источник текста', () => {
     const text = createTextDocument('Текст', 'はい。', 1, [], [], {
       source: 'https://example.com',

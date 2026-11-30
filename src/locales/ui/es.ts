@@ -1245,6 +1245,8 @@ export const messages: Record<string, string> = {
   "texts.showCard": "Mostrar tarjeta",
   "texts.underlines": "Subrayado",
   "texts.toggleUnderlines": "Mostrar u ocultar el subrayado",
+  "texts.glossMarks": "Notas",
+  "texts.toggleGlossMarks": "Mostrar u ocultar las notas",
   "texts.translationMode": "Traducción",
   "texts.original": "Original",
   "texts.translationLabel": "Traducción",

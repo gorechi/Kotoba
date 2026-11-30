@@ -1256,8 +1256,6 @@ export const messages: Record<string, string> = {
   "texts.translationProgress": "Traducidas {done} de {total}",
   "texts.previewTranslation": "Ver traducción",
   "texts.previewTranslationTitle": "Traducción del texto",
-  "texts.workspaceShortcut": "Enter — siguiente oración · Shift+Enter — nueva línea",
-  "texts.lookupHint": "Selecciona una palabra o una forma verbal conjugada y haz clic derecho para buscarla en tus tarjetas.",
   "texts.speakSentence": "Escuchar la oración",
   "texts.speakWord": "Escuchar la palabra",
   "tour.eyebrow": "Tour de la aplicación",

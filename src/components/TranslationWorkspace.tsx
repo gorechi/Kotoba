@@ -498,11 +498,6 @@ export function TranslationWorkspace({
           </div>
         </div>
 
-        <div className="translation-workspace-hints">
-          <p>{t('texts.workspaceShortcut')}</p>
-          <p>{t('texts.lookupHint')}</p>
-        </div>
-
         <div className="translation-workspace-head" aria-hidden="true">
           <span>{t('texts.original')}</span>
           <span>{t('texts.translationLabel')}</span>

@@ -1260,8 +1260,6 @@ export const messages: Record<string, string> = {
   "texts.translationProgress": "Translated {done} of {total}",
   "texts.previewTranslation": "View translation",
   "texts.previewTranslationTitle": "Text translation",
-  "texts.workspaceShortcut": "Enter — next sentence · Shift+Enter — new line",
-  "texts.lookupHint": "Select a word or an inflected verb form and right-click to look it up in your cards.",
   "texts.speakSentence": "Speak the sentence",
   "texts.speakWord": "Speak the word",
   "tour.eyebrow": "App tour",

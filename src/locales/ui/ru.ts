@@ -1268,8 +1268,6 @@ export const messages: Record<string, string> = {
   "texts.translationProgress": "Переведено {done} из {total}",
   "texts.previewTranslation": "Просмотреть перевод",
   "texts.previewTranslationTitle": "Перевод текста",
-  "texts.workspaceShortcut": "Enter — следующее предложение · Shift+Enter — новая строка",
-  "texts.lookupHint": "Выделите слово или изменённую форму глагола и нажмите правую кнопку мыши, чтобы найти карточки.",
   "texts.speakSentence": "Озвучить предложение",
   "texts.speakWord": "Озвучить слово",
   "tour.eyebrow": "Тур по приложению",

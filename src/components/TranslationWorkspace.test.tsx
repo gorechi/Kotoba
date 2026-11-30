@@ -13,6 +13,12 @@ const { store } = vi.hoisted(() => ({
   },
 }))
 
+const { writeClipboardText } = vi.hoisted(() => ({
+  writeClipboardText: vi.fn(async () => true),
+}))
+
+vi.mock('../lib/clipboard', () => ({ writeClipboardText }))
+
 vi.mock('../state/store', () => ({
   useStore: () => store,
 }))
@@ -36,6 +42,7 @@ afterEach(() => {
 
 beforeEach(() => {
   store.data = makeData()
+  writeClipboardText.mockClear()
 })
 
 const sentences: TextSentence[] = [
@@ -170,6 +177,28 @@ describe('TranslationWorkspace', () => {
 
     expect(screen.getByText('да')).toBeTruthy()
     expect(screen.getByText('Тест')).toBeTruthy()
+  })
+
+  it('копирует выделенный текст и отделяет действие от пунктов про карточку', async () => {
+    render(<TranslationWorkspace {...baseProps} />)
+
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, 'はい')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+
+    const menu = document.querySelector('.translation-lookup-menu')
+    const separator = menu?.querySelector('.context-menu-separator')
+    expect(separator).toBeTruthy()
+    expect(separator?.previousElementSibling?.textContent).toBe('contextMenu.copy')
+
+    fireEvent.click(screen.getByText('contextMenu.copy'))
+
+    await vi.waitFor(() => {
+      expect(writeClipboardText).toHaveBeenCalledWith('はい')
+    })
+    await vi.waitFor(() => {
+      expect(screen.queryByText('texts.lookupCards')).toBeNull()
+    })
   })
 
   it('находит карточку по изменённой форме', () => {

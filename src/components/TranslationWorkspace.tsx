@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom'
 import type { Card, Deck } from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useI18n } from '../lib/i18n-react'
+import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { cardsMatchingText } from '../lib/text-marks'
 import { CardForm } from './CardForm'
@@ -163,6 +164,12 @@ function TranslationRow({
       y: Math.min(window.innerHeight - 100, Math.max(8, event.clientY)),
       text,
     })
+  }
+
+  const copySelection = async () => {
+    if (!menu) return
+    await writeClipboardText(menu.text)
+    setMenu(null)
   }
 
   const runLookup = () => {
@@ -374,6 +381,15 @@ function TranslationRow({
             className="context-menu translation-lookup-menu"
             style={{ left: menu.x, top: menu.y }}
           >
+            <button
+              type="button"
+              className="context-menu-item"
+              onClick={() => void copySelection()}
+            >
+              <span>{t('contextMenu.copy')}</span>
+              <Icon name="copy" size={14} />
+            </button>
+            <div className="context-menu-separator" role="separator" />
             <button
               type="button"
               className="context-menu-item"

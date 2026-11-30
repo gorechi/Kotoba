@@ -475,7 +475,17 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       showGlosses={showGlosses}
       onToggleGlosses={toggleGlosses}
       onSetGloss={(term, gloss) => {
-        update((current) => setTextGloss(current, text.id, term, gloss))
+        update((current) => {
+          const next = setTextGloss(current, text.id, term, gloss)
+          if (!gloss) return next
+          return {
+            ...next,
+            settings: {
+              ...next.settings,
+              textGlossMarks: true,
+            },
+          }
+        })
       }}
     />
   )

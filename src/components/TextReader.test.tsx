@@ -165,6 +165,43 @@ describe('TextReader', () => {
     expect(screen.getByLabelText('texts.glossMarks')).toBeTruthy()
   })
 
+  it('включает пометки при сохранении новой пометки', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({
+      texts: [text],
+      settings: makeSettings({ textGlossMarks: false }),
+    })
+    store.update.mockClear()
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.translationMode'))
+
+    const row = document.querySelector('.translation-workspace-text') as HTMLElement
+    const node = row.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(row, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.glossAction'))
+
+    const input = screen.getByLabelText('texts.glossLabel') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'да' } })
+    fireEvent.click(screen.getByText('common.save'))
+
+    const updated = store.update.mock.calls
+      .map(([fn]) => fn(store.data))
+      .find(
+        (data: ReturnType<typeof makeData>) =>
+          data.settings.textGlossMarks && data.texts[0].glosses.length > 0,
+      )
+
+    expect(updated).toBeTruthy()
+    expect(updated.texts[0].glosses).toEqual([{ term: 'はい', gloss: 'да' }])
+  })
+
   it('показывает ссылку на источник текста', () => {
     const text = createTextDocument('Текст', 'はい。', 1, [], [], {
       source: 'https://example.com',

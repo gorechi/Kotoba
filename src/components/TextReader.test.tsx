@@ -12,6 +12,12 @@ const { store } = vi.hoisted(() => ({
   },
 }))
 
+const { writeClipboardText } = vi.hoisted(() => ({
+  writeClipboardText: vi.fn(async () => true),
+}))
+
+vi.mock('../lib/clipboard', () => ({ writeClipboardText }))
+
 vi.mock('../state/store', () => ({
   useStore: () => store,
 }))
@@ -27,7 +33,10 @@ vi.mock('./FitText', () => ({
   FitText: () => null,
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  writeClipboardText.mockClear()
+})
 
 describe('TextReader', () => {
   it('переключает режим карточек и показывает перевод по нажатию', () => {
@@ -140,39 +149,44 @@ describe('TextReader', () => {
     expect(link.getAttribute('href')).toBe('https://example.com')
   })
 
-  it('не показывает кнопку карточки при правом клике по выделению', () => {
+  it('показывает копирование и создание карточки в меню по правому клику', async () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
     const text = createTextDocument('Текст', 'はい。', 1)
-    store.data = makeData({ texts: [text] })
+    store.data = makeData({ texts: [text], decks: [deck] })
 
     render(<TextReader text={text} onBack={() => {}} />)
 
     const article = document.querySelector('.text-reader') as HTMLElement
-    const range = document.createRange()
-    range.selectNodeContents(article)
-    range.getBoundingClientRect = () =>
-      ({
-        left: 10,
-        top: 10,
-        right: 60,
-        bottom: 30,
-        width: 50,
-        height: 20,
-        x: 10,
-        y: 10,
-        toJSON: () => ({}),
-      }) as DOMRect
-    const selection = window.getSelection()
-    selection?.removeAllRanges()
-    selection?.addRange(range)
+    const selectText = () => {
+      const range = document.createRange()
+      range.selectNodeContents(article)
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+    }
 
-    fireEvent.mouseUp(article, { button: 2 })
-    expect(screen.queryByText('texts.createCard')).toBeNull()
+    selectText()
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
 
-    fireEvent.mouseUp(article, { button: 0 })
+    expect(document.querySelector('.text-selection-action')).toBeNull()
+    const menu = document.querySelector('.context-menu')
+    expect(menu).toBeTruthy()
+    expect(menu?.querySelector('.context-menu-separator')).toBeTruthy()
+    expect(screen.getByText('contextMenu.copy')).toBeTruthy()
     expect(screen.getByText('texts.createCard')).toBeTruthy()
 
-    fireEvent.contextMenu(article)
-    expect(screen.queryByText('texts.createCard')).toBeNull()
+    fireEvent.click(screen.getByText('contextMenu.copy'))
+    await vi.waitFor(() => {
+      expect(writeClipboardText).toHaveBeenCalledWith('はい。')
+    })
+    await vi.waitFor(() => {
+      expect(document.querySelector('.context-menu')).toBeNull()
+    })
+
+    selectText()
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+    expect(screen.getByText('texts.createCardDeck')).toBeTruthy()
   })
 
   it('находит глагол в изменённой форме', () => {

@@ -12,6 +12,7 @@ import type { Card, TextDocument, TextMark } from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
+import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
 import { splitSentences } from '../lib/sentences'
 import { setSentenceTranslation } from '../lib/texts'
@@ -37,10 +38,13 @@ interface TextReaderProps {
   onBack: () => void
 }
 
-interface SelectionState {
+interface TextSelection {
   text: string
   start: number
   end: number
+}
+
+interface SelectionMenuState extends TextSelection {
   x: number
   y: number
 }
@@ -68,8 +72,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const { t, locale } = useI18n()
   const [mode, setMode] = useState<'text' | 'cards' | 'translation'>('text')
   const [popover, setPopover] = useState<PopoverState | null>(null)
-  const [selection, setSelection] = useState<SelectionState | null>(null)
-  const [cardTarget, setCardTarget] = useState<SelectionState | null>(null)
+  const [selectionMenu, setSelectionMenu] = useState<SelectionMenuState | null>(null)
+  const [cardTarget, setCardTarget] = useState<TextSelection | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
   const [cardForm, setCardForm] = useState<{
     deckId: string
@@ -82,7 +86,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [error, setError] = useState<string | null>(null)
   const readerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
-  const selectionRef = useRef<HTMLButtonElement>(null)
+  const selectionMenuRef = useRef<HTMLDivElement>(null)
 
   const dateFormat = useMemo(
     () => new Intl.DateTimeFormat(locale.intl, { dateStyle: 'medium' }),
@@ -180,26 +184,31 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   }, [popover])
 
   useEffect(() => {
-    if (!selection) return
+    if (!selectionMenu) return
     const onDown = (event: PointerEvent) => {
-      if (selectionRef.current?.contains(event.target as Node)) return
-      setSelection(null)
+      if (selectionMenuRef.current?.contains(event.target as Node)) return
+      setSelectionMenu(null)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelection(null)
+      if (event.key === 'Escape') setSelectionMenu(null)
     }
+    const onScroll = () => setSelectionMenu(null)
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onScroll)
     return () => {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
     }
-  }, [selection])
+  }, [selectionMenu])
 
   useEffect(() => {
     const close = () => {
       setPopover(null)
-      setSelection(null)
+      setSelectionMenu(null)
     }
     window.addEventListener('scroll', close, true)
     window.addEventListener('resize', close)
@@ -209,58 +218,56 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     }
   }, [])
 
-  const handleSelection = () => {
+  const readSelection = (): TextSelection | null => {
     const container = readerRef.current
     const selected = window.getSelection()
     if (!container || !selected || selected.isCollapsed || selected.rangeCount === 0) {
-      setSelection(null)
-      return
+      return null
     }
     const range = selected.getRangeAt(0)
-    if (!container.contains(range.commonAncestorContainer)) {
-      setSelection(null)
-      return
-    }
+    if (!container.contains(range.commonAncestorContainer)) return null
     const offsets = selectionOffsets(container, range)
     const raw = text.body.slice(offsets.start, offsets.end)
     const start = offsets.start + raw.length - raw.trimStart().length
     const end = offsets.end - (raw.length - raw.trimEnd().length)
     const selectedText = text.body.slice(start, end)
-    if (!selectedText) {
-      setSelection(null)
+    if (!selectedText) return null
+    return { text: selectedText, start, end }
+  }
+
+  const handleContextMenu = (event: ReactMouseEvent<HTMLElement>) => {
+    const selected = readSelection()
+    if (!selected) {
+      setSelectionMenu(null)
       return
     }
-    const rect = range.getBoundingClientRect()
-    if (!rect.width && !rect.height) {
-      setSelection(null)
-      return
-    }
-    setSelection({
-      text: selectedText,
-      start,
-      end,
-      x: Math.min(window.innerWidth - 100, Math.max(100, rect.left + rect.width / 2)),
-      y: rect.bottom + 8,
+    event.preventDefault()
+    event.stopPropagation()
+    setSelectionMenu({
+      ...selected,
+      x: Math.min(window.innerWidth - 220, Math.max(8, event.clientX)),
+      y: Math.min(window.innerHeight - 120, Math.max(8, event.clientY)),
     })
   }
 
-  const handleMouseUp = (event: ReactMouseEvent<HTMLElement>) => {
-    if (event.button !== 0) return
-    handleSelection()
+  const copySelection = async () => {
+    if (!selectionMenu) return
+    await writeClipboardText(selectionMenu.text)
+    setSelectionMenu(null)
   }
 
   const openDeckPicker = () => {
-    if (!selection) return
+    if (!selectionMenu) return
     if (availableDecks.length === 0) {
       setError(t('texts.noCardDecks'))
-      setSelection(null)
+      setSelectionMenu(null)
       return
     }
-    const suggested = cardsMatchingText(selection.text, searchCards)[0]?.front
+    const suggested = cardsMatchingText(selectionMenu.text, searchCards)[0]?.front
     setError(null)
     setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
-    setCardTarget({ ...selection, text: suggested ?? selection.text })
-    setSelection(null)
+    setCardTarget({ ...selectionMenu, text: suggested ?? selectionMenu.text })
+    setSelectionMenu(null)
   }
 
   const sentenceAt = (position: number) =>
@@ -352,7 +359,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       x: Math.min(window.innerWidth - 300, Math.max(12, event.clientX)),
       y: Math.max(12, Math.min(window.innerHeight - 320, event.clientY + 12)),
     })
-    setSelection(null)
+    setSelectionMenu(null)
   }
 
   const handleReaderClick = (event: ReactMouseEvent<HTMLElement>) => {
@@ -495,7 +502,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               onClick={() => {
                 setMode('text')
                 setPopover(null)
-                setSelection(null)
+                setSelectionMenu(null)
               }}
             >
               <Icon name="text" size={15} />
@@ -508,7 +515,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               onClick={() => {
                 setMode('cards')
                 setPopover(null)
-                setSelection(null)
+                setSelectionMenu(null)
               }}
             >
               <Icon name="layers" size={15} />
@@ -521,7 +528,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               onClick={() => {
                 setMode('translation')
                 setPopover(null)
-                setSelection(null)
+                setSelectionMenu(null)
               }}
             >
               <Icon name="book" size={15} />
@@ -562,10 +569,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               cardMode && !showMarks ? ' hide-marks' : ''
             }`}
             ref={readerRef}
-            onMouseUp={handleMouseUp}
-            onKeyUp={handleSelection}
             onClick={handleReaderClick}
-            onContextMenu={() => setSelection(null)}
+            onContextMenu={handleContextMenu}
           >
             {cardMode ? renderMarked() : renderPlain()}
           </article>
@@ -574,17 +579,35 @@ export function TextReader({ text, onBack }: TextReaderProps) {
 
       {createPortal(
         <>
-          {selection && (
-            <button
-              ref={selectionRef}
-              type="button"
-              className="text-selection-action"
-              style={{ left: selection.x, top: selection.y }}
-              onClick={openDeckPicker}
+          {selectionMenu && (
+            <div
+              ref={selectionMenuRef}
+              className="context-menu"
+              role="menu"
+              aria-label={t('contextMenu.label')}
+              style={{ left: selectionMenu.x, top: selectionMenu.y }}
+              onContextMenu={(event) => event.preventDefault()}
             >
-              <Icon name="plus" size={15} />
-              {t('texts.createCard')}
-            </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="context-menu-item"
+                onClick={() => void copySelection()}
+              >
+                <span>{t('contextMenu.copy')}</span>
+                <Icon name="copy" size={14} />
+              </button>
+              <div className="context-menu-separator" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="context-menu-item"
+                onClick={openDeckPicker}
+              >
+                <span>{t('texts.createCard')}</span>
+                <Icon name="plus" size={14} />
+              </button>
+            </div>
           )}
 
           {popover && (

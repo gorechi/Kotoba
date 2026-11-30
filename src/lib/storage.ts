@@ -9,6 +9,7 @@ interface StoredContent {
   decks: AppData['decks']
   cards: StoredCard[]
   texts: AppData['texts']
+  stories: AppData['stories']
   studySets: AppData['studySets']
   installedPacks: AppData['installedPacks']
   trash: AppData['trash']
@@ -96,6 +97,7 @@ function splitAppData(data: AppData): Required<StorageParts> {
       decks: data.decks,
       cards,
       texts: data.texts ?? [],
+      stories: data.stories ?? [],
       studySets: data.studySets ?? [],
       installedPacks: data.installedPacks ?? [],
       trash: data.trash ?? [],

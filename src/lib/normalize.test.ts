@@ -32,6 +32,73 @@ describe('normalizeData: базовая структура', () => {
   })
 })
 
+describe('normalizeData: тексты и истории', () => {
+  it('читает истории, источник и привязку текста', () => {
+    const data = normalizeData({
+      stories: [{ id: 'story-1', title: ' История ', createdAt: 1 }],
+      texts: [
+        {
+          id: 'text-1',
+          title: 'Текст',
+          body: 'はい。',
+          source: ' https://example.com ',
+          storyId: 'story-1',
+          createdAt: 1,
+        },
+      ],
+    })
+
+    expect(data.stories).toEqual([
+      { id: 'story-1', title: 'История', createdAt: 1 },
+    ])
+    expect(data.texts[0]).toMatchObject({
+      id: 'text-1',
+      source: 'https://example.com',
+      storyId: 'story-1',
+    })
+  })
+
+  it('сбрасывает ссылку на несуществующую историю', () => {
+    const data = normalizeData({
+      texts: [
+        {
+          id: 'text-1',
+          title: 'Текст',
+          body: 'はい。',
+          storyId: 'missing',
+          createdAt: 1,
+        },
+      ],
+    })
+
+    expect(data.texts[0].storyId).toBeUndefined()
+  })
+
+  it('читает текст из корзины', () => {
+    const data = normalizeData({
+      trash: [
+        {
+          kind: 'text',
+          deletedAt: Date.now(),
+          text: {
+            id: 'text-1',
+            title: 'Текст',
+            body: 'はい。',
+            createdAt: 1,
+          },
+        },
+      ],
+    })
+
+    expect(data.trash).toHaveLength(1)
+    expect(data.trash[0]).toMatchObject({
+      kind: 'text',
+      id: 'text-1',
+      text: { title: 'Текст', body: 'はい。' },
+    })
+  })
+})
+
 describe('normalizeData: настройки', () => {
   it('ставит значения по умолчанию', () => {
     const settings = normalizeData({}).settings

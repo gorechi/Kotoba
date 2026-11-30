@@ -6,8 +6,10 @@ import {
   restoreTrashEntry,
   trashCards,
   trashDeck,
+  trashText,
 } from './trash'
-import type { TrashCardEntry, TrashEntry } from '../types'
+import type { TrashCardEntry, TrashEntry, TrashTextEntry } from '../types'
+import { createTextDocument } from './texts'
 import { makeCard, makeData, makeDeck } from '../test/factories'
 
 const NOW = new Date(2026, 0, 15, 12, 0, 0).getTime()
@@ -20,6 +22,11 @@ function cardEntry(id: string, deletedAt: number): TrashCardEntry {
     deletedAt,
     card: makeCard({ id, deckId: 'deck-1' }),
   }
+}
+
+function textEntry(id: string, deletedAt: number): TrashTextEntry {
+  const text = createTextDocument('Текст', 'はい。', deletedAt)
+  return { id, kind: 'text', deletedAt, text: { ...text, id } }
 }
 
 describe('pruneTrash', () => {
@@ -55,6 +62,7 @@ describe('trashCards', () => {
     expect(next.trash).toHaveLength(1)
     const entry = next.trash[0]
     expect(entry.kind).toBe('card')
+    if (entry.kind !== 'card') throw new Error('expected card entry')
     expect(entry.card.srs.interval).toBe(12)
   })
 
@@ -87,6 +95,24 @@ describe('trashCards', () => {
   })
 })
 
+describe('trashText', () => {
+  it('переносит текст в корзину', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    const data = makeData({ texts: [text] })
+
+    const next = trashText(data, text.id)
+
+    expect(next.texts).toHaveLength(0)
+    expect(next.trash).toHaveLength(1)
+    expect(next.trash[0]).toMatchObject({ kind: 'text', text })
+  })
+
+  it('не трогает неизвестный текст', () => {
+    const data = makeData()
+    expect(trashText(data, 'missing')).toBe(data)
+  })
+})
+
 describe('trashDeck', () => {
   it('переносит карточки колоды в корзину по одной', () => {
     const data = makeData({
@@ -103,7 +129,9 @@ describe('trashDeck', () => {
     expect(next.cards).toHaveLength(0)
     expect(next.trash.map((entry) => entry.id).sort()).toEqual(['card-1', 'card-2'])
     expect(next.trash.every((entry) => entry.kind === 'card')).toBe(true)
-    expect(next.trash.map((entry) => entry.card.deckId)).toEqual(['deck-1', 'deck-1'])
+    expect(
+      next.trash.map((entry) => (entry.kind === 'card' ? entry.card.deckId : '')),
+    ).toEqual(['deck-1', 'deck-1'])
   })
 
   it('сохраняет карточки, удалённые по одной раньше', () => {
@@ -208,6 +236,28 @@ describe('restoreTrashEntry', () => {
     const data = makeData()
     expect(restoreTrashEntry(data, 'missing').restored).toBe(false)
   })
+
+  it('возвращает текст из корзины', () => {
+    const entry = textEntry('text-1', NOW)
+    const data = makeData({ trash: [entry] })
+
+    const result = restoreTrashEntry(data, 'text-1')
+
+    expect(result.restored).toBe(true)
+    expect(result.data.texts).toEqual([entry.text])
+    expect(result.data.trash).toHaveLength(0)
+  })
+
+  it('сбрасывает исчезнувшую историю при восстановлении текста', () => {
+    const entry = textEntry('text-1', NOW)
+    entry.text = { ...entry.text, storyId: 'missing-story' }
+    const data = makeData({ trash: [entry] })
+
+    const result = restoreTrashEntry(data, 'text-1')
+
+    expect(result.restored).toBe(true)
+    expect(result.data.texts[0].storyId).toBeUndefined()
+  })
 })
 
 describe('удаление записей корзины', () => {
@@ -215,6 +265,14 @@ describe('удаление записей корзины', () => {
     const data = makeData({ trash: [cardEntry('card-1', NOW), cardEntry('card-2', NOW)] })
     const next = removeTrashEntry(data, 'card-1')
     expect(next.trash.map((entry) => entry.id)).toEqual(['card-2'])
+  })
+
+  it('удаляет запись с учётом типа', () => {
+    const data = makeData({
+      trash: [cardEntry('same', NOW), textEntry('same', NOW)],
+    })
+    const next = removeTrashEntry(data, 'same', 'text')
+    expect(next.trash.map((entry) => entry.kind)).toEqual(['card'])
   })
 
   it('очищает корзину целиком', () => {

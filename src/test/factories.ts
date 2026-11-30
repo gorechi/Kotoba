@@ -109,6 +109,7 @@ export function makeData(patch: Partial<AppData> = {}): AppData {
     decks: [makeDeck()],
     cards: [makeCard()],
     texts: [],
+    stories: [],
     studySets: [],
     installedPacks: [],
     trash: [],

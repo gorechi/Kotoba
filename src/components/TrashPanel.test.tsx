@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { TrashPanel } from './TrashPanel'
+import { createTextDocument } from '../lib/texts'
 
 const { store } = vi.hoisted(() => ({
   store: {
@@ -9,6 +10,8 @@ const { store } = vi.hoisted(() => ({
       decks: [] as unknown[],
       cards: [] as unknown[],
       trash: [] as unknown[],
+      stories: [] as unknown[],
+      texts: [] as unknown[],
       settings: { trashRetentionDays: 10 },
     },
     update: vi.fn(),
@@ -57,6 +60,8 @@ function setData(patch: Partial<typeof store.data>) {
     decks: [],
     cards: [],
     trash: [],
+    stories: [],
+    texts: [],
     settings: { trashRetentionDays: 10 },
     ...patch,
   }
@@ -110,5 +115,33 @@ describe('TrashPanel', () => {
     expect(screen.getByText('trash.noDecks')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(store.update).not.toHaveBeenCalled()
+  })
+
+  it('восстанавливает текст без выбора колоды', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    setData({
+      trash: [
+        {
+          id: text.id,
+          kind: 'text',
+          deletedAt: Date.now(),
+          text,
+        },
+      ],
+    })
+    render(<TrashPanel />)
+
+    fireEvent.click(screen.getByText('trash.restore'))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(store.update).toHaveBeenCalledTimes(1)
+    const update = store.update.mock.calls[0][0] as (current: unknown) => unknown
+    const next = update(store.data) as {
+      texts: { id: string }[]
+      trash: unknown[]
+    }
+    expect(next.texts[0].id).toBe(text.id)
+    expect(next.trash).toHaveLength(0)
+    expect(store.trackWork).toHaveBeenCalledTimes(1)
   })
 })

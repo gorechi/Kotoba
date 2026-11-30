@@ -226,7 +226,7 @@ export interface TrashCardEntry {
   card: Card
 }
 
-export type TrashEntry = TrashCardEntry
+export type TrashEntry = TrashCardEntry | TrashTextEntry
 
 /** Связь куска текста с карточками. */
 export interface TextMark {
@@ -248,8 +248,27 @@ export interface TextDocument {
   id: string
   title: string
   body: string
+  /** Необязательная ссылка на источник текста. */
+  source?: string
+  /** История, к которой относится текст. */
+  storyId?: string
   marks: TextMark[]
   translations: TextTranslation[]
+  createdAt: number
+}
+
+/** Удалённый текст, доступный для восстановления. */
+export interface TrashTextEntry {
+  id: string
+  kind: 'text'
+  deletedAt: number
+  text: TextDocument
+}
+
+/** Группа текстов: история. */
+export interface TextStory {
+  id: string
+  title: string
   createdAt: number
 }
 
@@ -258,6 +277,7 @@ export interface AppData {
   decks: Deck[]
   cards: Card[]
   texts: TextDocument[]
+  stories: TextStory[]
   studySets: StudySet[]
   /** Идентификаторы готовых наборов, которые уже установлены один раз. */
   installedPacks: string[]

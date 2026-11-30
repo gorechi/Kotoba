@@ -55,6 +55,37 @@ export function trashCards(current: AppData, ids: Iterable<string>): AppData {
   }
 }
 
+/** Переносит текст в корзину. */
+export function trashText(current: AppData, textId: string): AppData {
+  return trashTexts(current, [textId])
+}
+
+/** Переносит тексты в корзину. */
+export function trashTexts(current: AppData, ids: Iterable<string>): AppData {
+  const idSet = new Set(ids)
+  if (idSet.size === 0) return current
+
+  const removed = current.texts.filter((text) => idSet.has(text.id))
+  if (removed.length === 0) return current
+
+  const now = Date.now()
+  const kept = current.trash.filter(
+    (entry) => !(entry.kind === 'text' && idSet.has(entry.id)),
+  )
+  const entries: TrashEntry[] = removed.map((text) => ({
+    id: text.id,
+    kind: 'text',
+    deletedAt: now,
+    text,
+  }))
+
+  return {
+    ...current,
+    texts: current.texts.filter((text) => !idSet.has(text.id)),
+    trash: pruneTrash([...entries, ...kept], now, current.settings.trashRetentionDays),
+  }
+}
+
 /**
  * Удаляет колоду, а все её карточки переносит в корзину по одной.
  * Сама колода в корзину не попадает: карточки можно восстанавливать частично.
@@ -68,7 +99,9 @@ export function trashDeck(current: AppData, deckId: string): AppData {
   const ownIds = new Set(ownCards.map((card) => card.id))
 
   // Уже удалённые карточки этой колоды остаются в корзине как есть.
-  const kept = current.trash.filter((entry) => !ownIds.has(entry.id))
+  const kept = current.trash.filter(
+    (entry) => !(entry.kind === 'card' && ownIds.has(entry.id)),
+  )
   const entries: TrashEntry[] = ownCards.map((card) => ({
     id: card.id,
     kind: 'card',
@@ -103,6 +136,25 @@ export function restoreTrashEntry(
   const entry = current.trash.find((item) => item.id === entryId)
   if (!entry) return { data: current, restored: false }
 
+  if (entry.kind === 'text') {
+    const trash = current.trash.filter(
+      (item) => !(item.kind === 'text' && item.id === entry.id),
+    )
+    const exists = current.texts.some((text) => text.id === entry.text.id)
+    const text = entry.text.storyId &&
+      !current.stories.some((story) => story.id === entry.text.storyId)
+      ? { ...entry.text, storyId: undefined }
+      : entry.text
+    return {
+      data: {
+        ...current,
+        texts: exists ? current.texts : [...current.texts, text],
+        trash,
+      },
+      restored: true,
+    }
+  }
+
   const deckId = current.decks.some((deck) => deck.id === entry.card.deckId)
     ? entry.card.deckId
     : targetDeckId
@@ -110,7 +162,9 @@ export function restoreTrashEntry(
     return { data: current, restored: false, reason: 'deck-missing' }
   }
 
-  const trash = current.trash.filter((item) => item.id !== entryId)
+  const trash = current.trash.filter(
+    (item) => !(item.kind === 'card' && item.id === entryId),
+  )
   const cardExists = current.cards.some((card) => card.id === entry.card.id)
   const card = deckId === entry.card.deckId ? entry.card : { ...entry.card, deckId }
 
@@ -125,8 +179,18 @@ export function restoreTrashEntry(
 }
 
 /** Удаляет одну запись корзины навсегда. */
-export function removeTrashEntry(current: AppData, entryId: string): AppData {
-  return { ...current, trash: current.trash.filter((entry) => entry.id !== entryId) }
+export function removeTrashEntry(
+  current: AppData,
+  entryId: string,
+  kind?: TrashEntry['kind'],
+): AppData {
+  return {
+    ...current,
+    trash: current.trash.filter(
+      (entry) =>
+        entry.id !== entryId || (kind !== undefined && entry.kind !== kind),
+    ),
+  }
 }
 
 /** Очищает корзину целиком. */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { TrashCardEntry } from '../types'
+import type { TrashCardEntry, TrashEntry } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { deckTitle } from '../lib/content'
@@ -12,7 +12,7 @@ import { ConfirmDialog, Modal } from './Modal'
 import { Icon } from './Icon'
 import { Select } from './Select'
 
-type PendingConfirm = { kind: 'all' } | { kind: 'entry'; entry: TrashCardEntry }
+type PendingConfirm = { kind: 'all' } | { kind: 'entry'; entry: TrashEntry }
 
 export function TrashPanel() {
   const { data, update, trackWork } = useStore()
@@ -32,9 +32,10 @@ export function TrashPanel() {
   const entries = [...data.trash].sort((a, b) => b.deletedAt - a.deletedAt)
   const retentionDays = data.settings.trashRetentionDays
   const deckMap = new Map(data.decks.map((deck) => [deck.id, deck]))
+  const storyMap = new Map(data.stories.map((story) => [story.id, story]))
   const dateFormat = new Intl.DateTimeFormat(locale.intl, { dateStyle: 'medium' })
 
-  const applyRestore = (entry: TrashCardEntry, deckId?: string) => {
+  const applyRestore = (entry: TrashEntry, deckId?: string) => {
     const result = restoreTrashEntry(data, entry.id, deckId)
     if (!result.restored) {
       setError(t('trash.restoreError'))
@@ -42,12 +43,18 @@ export function TrashPanel() {
     }
     update(() => result.data)
     trackWork()
-    setNotice(t('trash.restoredCard'))
+    setNotice(
+      entry.kind === 'text' ? t('trash.restoredText') : t('trash.restoredCard'),
+    )
     return true
   }
 
-  const restore = (entry: TrashCardEntry) => {
+  const restore = (entry: TrashEntry) => {
     setError(null)
+    if (entry.kind === 'text') {
+      applyRestore(entry)
+      return
+    }
     const originalDeck = data.decks.some((deck) => deck.id === entry.card.deckId)
     if (originalDeck) {
       applyRestore(entry)
@@ -66,8 +73,8 @@ export function TrashPanel() {
     if (applyRestore(restoreTarget, targetDeckId)) setRestoreTarget(null)
   }
 
-  const removeEntry = (entry: TrashCardEntry) => {
-    update((current) => removeTrashEntry(current, entry.id))
+  const removeEntry = (entry: TrashEntry) => {
+    update((current) => removeTrashEntry(current, entry.id, entry.kind))
     setNotice(t('trash.deletedForever'))
   }
 
@@ -76,9 +83,18 @@ export function TrashPanel() {
     setNotice(t('trash.cleared'))
   }
 
-  const entryTitle = (entry: TrashCardEntry) => entry.card.front
+  const entryTitle = (entry: TrashEntry) =>
+    entry.kind === 'text' ? entry.text.title : entry.card.front
 
-  const entrySubtitle = (entry: TrashCardEntry) => {
+  const entrySubtitle = (entry: TrashEntry) => {
+    if (entry.kind === 'text') {
+      const story = entry.text.storyId
+        ? storyMap.get(entry.text.storyId)
+        : undefined
+      return story
+        ? t('trash.textInStory', { story: story.title })
+        : t('trash.textNoStory')
+    }
     const deck = deckMap.get(entry.card.deckId)
     return deck
       ? t('trash.cardInDeck', { deck: deckTitle(deck, t) })
@@ -132,10 +148,13 @@ export function TrashPanel() {
                 <div className="trash-item-main">
                   <div className="trash-item-title">
                     <span className="trash-item-kind" aria-hidden="true">
-                      <Icon name="book" size={15} />
+                      <Icon
+                        name={entry.kind === 'text' ? 'text' : 'book'}
+                        size={15}
+                      />
                     </span>
                     <strong>{entryTitle(entry)}</strong>
-                    {entry.card.reading.trim() && (
+                    {entry.kind === 'card' && entry.card.reading.trim() && (
                       <span className="trash-item-reading">{entry.card.reading}</span>
                     )}
                   </div>

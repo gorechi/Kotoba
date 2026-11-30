@@ -25,6 +25,7 @@ import type {
   StudyTotals,
   TextDocument,
   TextMark,
+  TextStory,
   TextTranslation,
   Theme,
   TrashEntry,
@@ -231,7 +232,11 @@ function normalizeCard(raw: unknown): Card | null {
 }
 
 /** Читает корзину. Старые записи колод раскладываются на отдельные карточки. */
-function normalizeTrash(raw: unknown, retentionDays: number): TrashEntry[] {
+function normalizeTrash(
+  raw: unknown,
+  retentionDays: number,
+  storyIds: Set<string>,
+): TrashEntry[] {
   if (!Array.isArray(raw)) return []
   const entries: TrashEntry[] = []
 
@@ -244,6 +249,13 @@ function normalizeTrash(raw: unknown, retentionDays: number): TrashEntry[] {
       const card = normalizeCard(item.card)
       if (!card) continue
       entries.push({ id: card.id, kind: 'card', deletedAt, card })
+      continue
+    }
+
+    if (item.kind === 'text') {
+      const text = normalizeText(item.text, storyIds)
+      if (!text) continue
+      entries.push({ id: text.id, kind: 'text', deletedAt, text })
       continue
     }
 
@@ -263,29 +275,68 @@ function normalizeTrash(raw: unknown, retentionDays: number): TrashEntry[] {
   return pruneTrash(entries, Date.now(), retentionDays)
 }
 
+/** Читает истории, отбрасывая пустые и повторяющиеся записи. */
+function normalizeStories(raw: unknown): TextStory[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const stories: TextStory[] = []
+
+  for (const item of raw) {
+    if (!isObj(item)) continue
+    const title = str(item.title).trim()
+    if (!title) continue
+    const id =
+      typeof item.id === 'string' && item.id.trim() ? item.id.trim() : uid('story')
+    if (seen.has(id)) continue
+    seen.add(id)
+    stories.push({
+      id,
+      title,
+      createdAt: num(item.createdAt, Date.now()),
+    })
+  }
+
+  return stories
+}
+
+function normalizeText(
+  raw: unknown,
+  storyIds: Set<string>,
+): TextDocument | null {
+  if (!isObj(raw)) return null
+  const title = str(raw.title).trim()
+  const body = str(raw.body)
+  if (!title || !body.trim()) return null
+  const id =
+    typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : uid('text')
+  const storyId =
+    typeof raw.storyId === 'string' && storyIds.has(raw.storyId)
+      ? raw.storyId
+      : undefined
+  const source = str(raw.source).trim() || undefined
+  return {
+    id,
+    title,
+    body,
+    ...(source ? { source } : {}),
+    ...(storyId ? { storyId } : {}),
+    marks: normalizeTextMarks(raw.marks, body),
+    translations: normalizeTextTranslations(raw.translations, body),
+    createdAt: num(raw.createdAt, Date.now()),
+  }
+}
+
 /** Читает загруженные тексты, отбрасывая пустые и повторяющиеся записи. */
-function normalizeTexts(raw: unknown): TextDocument[] {
+function normalizeTexts(raw: unknown, storyIds: Set<string>): TextDocument[] {
   if (!Array.isArray(raw)) return []
   const seen = new Set<string>()
   const texts: TextDocument[] = []
 
   for (const item of raw) {
-    if (!isObj(item)) continue
-    const title = str(item.title).trim()
-    const body = str(item.body)
-    if (!title || !body.trim()) continue
-    const id =
-      typeof item.id === 'string' && item.id.trim() ? item.id.trim() : uid('text')
-    if (seen.has(id)) continue
-    seen.add(id)
-    texts.push({
-      id,
-      title,
-      body,
-      marks: normalizeTextMarks(item.marks, body),
-      translations: normalizeTextTranslations(item.translations, body),
-      createdAt: num(item.createdAt, Date.now()),
-    })
+    const text = normalizeText(item, storyIds)
+    if (!text || seen.has(text.id)) continue
+    seen.add(text.id)
+    texts.push(text)
   }
 
   return texts
@@ -652,15 +703,18 @@ export function normalizeData(raw: unknown): AppData {
   stripLegacyN5Text(mergedCards)
 
   const settings = normalizeSettings(raw.settings)
+  const stories = normalizeStories(raw.stories)
+  const storyIds = new Set(stories.map((story) => story.id))
 
   return {
     version: 2,
     decks: mergedDecks,
     cards: mergedCards,
-    texts: normalizeTexts(raw.texts),
+    texts: normalizeTexts(raw.texts, storyIds),
+    stories,
     studySets: normalizeStudySets(raw.studySets),
     installedPacks: [...new Set(strArray(raw.installedPacks))],
-    trash: normalizeTrash(raw.trash, settings.trashRetentionDays),
+    trash: normalizeTrash(raw.trash, settings.trashRetentionDays, storyIds),
     history: normalizeHistory(raw.history),
     settings,
     createdAt: num(raw.createdAt, Date.now()),

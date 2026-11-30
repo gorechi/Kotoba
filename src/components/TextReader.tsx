@@ -88,6 +88,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     () => new Intl.DateTimeFormat(locale.intl, { dateStyle: 'medium' }),
     [locale.intl],
   )
+  const sourceHref =
+    text.source && /^https?:\/\//i.test(text.source) ? text.source : undefined
   const cardsById = useMemo(
     () => new Map(data.cards.map((card) => [card.id, card])),
     [data.cards],
@@ -461,6 +463,22 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           <h1>{text.title}</h1>
           <p className="page-sub">
             {t('texts.createdAt', { date: dateFormat.format(text.createdAt) })}
+            {text.source && (
+              sourceHref ? (
+                <a
+                  className="text-source"
+                  href={sourceHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={text.source}
+                >
+                  <Icon name="external" size={12} />
+                  {t('texts.source')}
+                </a>
+              ) : (
+                <span className="text-source">{text.source}</span>
+              )
+            )}
           </p>
         </div>
         <div className="page-head-actions">

@@ -128,6 +128,18 @@ describe('TextReader', () => {
     expect(updated).toBeTruthy()
   })
 
+  it('показывает ссылку на источник текста', () => {
+    const text = createTextDocument('Текст', 'はい。', 1, [], [], {
+      source: 'https://example.com',
+    })
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const link = screen.getByRole('link', { name: 'texts.source' })
+    expect(link.getAttribute('href')).toBe('https://example.com')
+  })
+
   it('находит глагол в изменённой форме', () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
     const card = makeCard({

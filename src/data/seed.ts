@@ -49,6 +49,7 @@ export function createBaseSeedData(now = Date.now()) {
     decks,
     cards,
     texts: [],
+    stories: [],
     studySets: [] as StudySet[],
     installedPacks: [] as string[],
     trash: [] as TrashEntry[],

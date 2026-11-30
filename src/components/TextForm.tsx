@@ -1,19 +1,35 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
+import type { TextDocument } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
-import { addText } from '../lib/texts'
+import { addText, updateText } from '../lib/texts'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
+import { Select } from './Select'
 
 interface TextFormProps {
+  text?: TextDocument | null
+  initialStoryId?: string
   onClose: () => void
 }
 
-export function TextForm({ onClose }: TextFormProps) {
-  const { update, trackWork } = useStore()
+export function TextForm({ text, initialStoryId, onClose }: TextFormProps) {
+  const { data, update, trackWork } = useStore()
   const { t } = useI18n()
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
+  const stories = useMemo(
+    () => [...data.stories].sort((a, b) => a.createdAt - b.createdAt),
+    [data.stories],
+  )
+  const [title, setTitle] = useState(text?.title ?? '')
+  const [body, setBody] = useState(text?.body ?? '')
+  const [source, setSource] = useState(text?.source ?? '')
+  const [storyChoice, setStoryChoice] = useState(() => {
+    const storyId = text?.storyId ?? initialStoryId
+    return storyId && data.stories.some((story) => story.id === storyId)
+      ? storyId
+      : ''
+  })
+  const [newStoryTitle, setNewStoryTitle] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -46,15 +62,29 @@ export function TextForm({ onClose }: TextFormProps) {
       setError(t('texts.bodyError'))
       return
     }
-    update((current) => addText(current, cleanTitle, body))
+    if (storyChoice === '__new__' && !newStoryTitle.trim()) {
+      setError(t('texts.storyNameError'))
+      return
+    }
+
+    const meta = {
+      source,
+      storyId: storyChoice === '__new__' ? undefined : storyChoice || undefined,
+      newStoryTitle: storyChoice === '__new__' ? newStoryTitle : undefined,
+    }
+    update((current) =>
+      text
+        ? updateText(current, text.id, { title: cleanTitle, body, ...meta })
+        : addText(current, cleanTitle, body, Date.now(), meta),
+    )
     trackWork()
     onClose()
   }
 
   return (
     <Modal
-      title={t('texts.formTitle')}
-      subtitle={t('texts.formSubtitle')}
+      title={text ? t('texts.editFormTitle') : t('texts.formTitle')}
+      subtitle={text ? t('texts.editFormSubtitle') : t('texts.formSubtitle')}
       onClose={onClose}
       footer={
         <>
@@ -62,7 +92,7 @@ export function TextForm({ onClose }: TextFormProps) {
             {t('common.cancel')}
           </button>
           <button type="submit" form="text-form" className="btn btn-primary">
-            {t('texts.add')}
+            {text ? t('common.save') : t('texts.add')}
           </button>
         </>
       }
@@ -81,6 +111,54 @@ export function TextForm({ onClose }: TextFormProps) {
             }}
             placeholder={t('texts.namePlaceholder')}
             autoFocus
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="text-story">{t('texts.storyLabel')}</label>
+          <Select
+            id="text-story"
+            value={storyChoice}
+            onChange={(event) => {
+              setStoryChoice(event.target.value)
+              setError(null)
+            }}
+          >
+            <option value="">{t('texts.noStory')}</option>
+            {stories.map((story) => (
+              <option key={story.id} value={story.id}>
+                {story.title}
+              </option>
+            ))}
+            <option value="__new__">{t('texts.newStory')}</option>
+          </Select>
+          {storyChoice === '__new__' && (
+            <input
+              className="text-story-name"
+              value={newStoryTitle}
+              onChange={(event) => {
+                setNewStoryTitle(event.target.value)
+                setError(null)
+              }}
+              placeholder={t('texts.storyNamePlaceholder')}
+              maxLength={120}
+              aria-label={t('texts.storyNameLabel')}
+            />
+          )}
+        </div>
+
+        <div className="field">
+          <label htmlFor="text-source">{t('texts.sourceLabel')}</label>
+          <input
+            id="text-source"
+            value={source}
+            onChange={(event) => {
+              setSource(event.target.value)
+              setError(null)
+            }}
+            placeholder="https://…"
+            inputMode="url"
+            maxLength={500}
           />
         </div>
 

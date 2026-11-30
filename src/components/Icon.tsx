@@ -25,6 +25,7 @@ export type IconName =
   | 'database'
   | 'rotate'
   | 'arrow-right'
+  | 'external'
   | 'minus'
   | 'moon'
   | 'sun'
@@ -176,6 +177,13 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M5 12h14" />
       <path d="m13 6 6 6-6 6" />
+    </>
+  ),
+  external: (
+    <>
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
     </>
   ),
   minus: <path d="M5 12h14" />,

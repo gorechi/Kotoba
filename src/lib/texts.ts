@@ -50,7 +50,10 @@ function resolveStory(
 ): { stories: TextStory[]; storyId?: string } {
   const newTitle = meta.newStoryTitle?.trim()
   if (newTitle) {
-    const existing = current.stories.find((story) => story.title === newTitle)
+    const existing = current.stories.find(
+      (story) =>
+        story.title.toLocaleLowerCase() === newTitle.toLocaleLowerCase(),
+    )
     if (existing) return { stories: current.stories, storyId: existing.id }
     const story: TextStory = {
       id: uid('story'),

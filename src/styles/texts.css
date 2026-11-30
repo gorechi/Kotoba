@@ -12,8 +12,20 @@
   flex-wrap: wrap;
 }
 
-.text-story-name {
-  margin-top: 8px;
+.story-combo {
+  position: relative;
+  display: block;
+}
+
+.story-combo input {
+  padding-right: 38px;
+}
+
+.story-combo-empty {
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .text-source {

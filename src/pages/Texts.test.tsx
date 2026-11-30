@@ -145,23 +145,6 @@ describe('Texts', () => {
     expect(screen.getByText('texts.fileTypeError')).toBeTruthy()
   })
 
-  it('требует название новой истории', () => {
-    render(<Texts />)
-    fireEvent.click(screen.getByText('texts.new'))
-    fireEvent.change(screen.getByLabelText('texts.nameLabel'), {
-      target: { value: 'Текст' },
-    })
-    fireEvent.change(screen.getByLabelText('texts.bodyLabel'), {
-      target: { value: 'はい。' },
-    })
-    fireEvent.click(screen.getByLabelText('texts.storyLabel'))
-    fireEvent.click(screen.getByRole('option', { name: 'texts.newStory' }))
-    fireEvent.click(screen.getByText('texts.add'))
-
-    expect(screen.getByText('texts.storyNameError')).toBeTruthy()
-    expect(store.update).not.toHaveBeenCalled()
-  })
-
   it('показывает истории, а прочие тексты — внизу', () => {
     const story = { id: 'story-1', title: 'История', createdAt: 1 }
     const inStory = createTextDocument('В истории', 'はい。', 3, [], [], {
@@ -253,9 +236,7 @@ describe('Texts', () => {
     fireEvent.change(screen.getByLabelText('texts.sourceLabel'), {
       target: { value: ' https://example.com ' },
     })
-    fireEvent.click(screen.getByLabelText('texts.storyLabel'))
-    fireEvent.click(screen.getByRole('option', { name: 'texts.newStory' }))
-    fireEvent.change(screen.getByLabelText('texts.storyNameLabel'), {
+    fireEvent.change(screen.getByLabelText('texts.storyLabel'), {
       target: { value: 'История' },
     })
     fireEvent.click(screen.getByText('texts.add'))
@@ -271,6 +252,38 @@ describe('Texts', () => {
       source: 'https://example.com',
       storyId: next.stories[0].id,
     })
+  })
+
+  it('выбирает существующую историю из выпадающего списка', () => {
+    const story = { id: 'story-1', title: 'История', createdAt: 1 }
+    store.data = {
+      texts: [],
+      stories: [story],
+      cards: [],
+      decks: [],
+      trash: [],
+      settings: { trashRetentionDays: 10 },
+    }
+
+    render(<Texts />)
+    fireEvent.click(screen.getByText('texts.new'))
+    fireEvent.change(screen.getByLabelText('texts.nameLabel'), {
+      target: { value: 'Текст' },
+    })
+    fireEvent.change(screen.getByLabelText('texts.bodyLabel'), {
+      target: { value: 'はい。' },
+    })
+
+    const storyInput = screen.getByLabelText('texts.storyLabel')
+    fireEvent.click(storyInput)
+    fireEvent.click(screen.getByRole('option', { name: 'История' }))
+    expect((storyInput as HTMLInputElement).value).toBe('История')
+
+    fireEvent.click(screen.getByText('texts.add'))
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      texts: { storyId?: string }[]
+    }
+    expect(update(store.data).texts[0].storyId).toBe('story-1')
   })
 
   it('открывает текст на редактирование и сохраняет изменения', () => {

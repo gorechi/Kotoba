@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n-react'
 import { addText, updateText } from '../lib/texts'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
-import { Select } from './Select'
+import { StoryComboBox } from './StoryComboBox'
 
 interface TextFormProps {
   text?: TextDocument | null
@@ -23,13 +23,13 @@ export function TextForm({ text, initialStoryId, onClose }: TextFormProps) {
   const [title, setTitle] = useState(text?.title ?? '')
   const [body, setBody] = useState(text?.body ?? '')
   const [source, setSource] = useState(text?.source ?? '')
-  const [storyChoice, setStoryChoice] = useState(() => {
-    const storyId = text?.storyId ?? initialStoryId
-    return storyId && data.stories.some((story) => story.id === storyId)
-      ? storyId
-      : ''
-  })
-  const [newStoryTitle, setNewStoryTitle] = useState('')
+  const initialStory = (() => {
+    const storyId = text ? text.storyId : initialStoryId
+    return storyId
+      ? data.stories.find((story) => story.id === storyId)
+      : undefined
+  })()
+  const [storyTitle, setStoryTitle] = useState(initialStory?.title ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -62,15 +62,10 @@ export function TextForm({ text, initialStoryId, onClose }: TextFormProps) {
       setError(t('texts.bodyError'))
       return
     }
-    if (storyChoice === '__new__' && !newStoryTitle.trim()) {
-      setError(t('texts.storyNameError'))
-      return
-    }
 
     const meta = {
       source,
-      storyId: storyChoice === '__new__' ? undefined : storyChoice || undefined,
-      newStoryTitle: storyChoice === '__new__' ? newStoryTitle : undefined,
+      newStoryTitle: storyTitle.trim() || undefined,
     }
     update((current) =>
       text
@@ -116,35 +111,16 @@ export function TextForm({ text, initialStoryId, onClose }: TextFormProps) {
 
         <div className="field">
           <label htmlFor="text-story">{t('texts.storyLabel')}</label>
-          <Select
+          <StoryComboBox
             id="text-story"
-            value={storyChoice}
-            onChange={(event) => {
-              setStoryChoice(event.target.value)
+            stories={stories}
+            value={storyTitle}
+            onChange={(value) => {
+              setStoryTitle(value)
               setError(null)
             }}
-          >
-            <option value="">{t('texts.noStory')}</option>
-            {stories.map((story) => (
-              <option key={story.id} value={story.id}>
-                {story.title}
-              </option>
-            ))}
-            <option value="__new__">{t('texts.newStory')}</option>
-          </Select>
-          {storyChoice === '__new__' && (
-            <input
-              className="text-story-name"
-              value={newStoryTitle}
-              onChange={(event) => {
-                setNewStoryTitle(event.target.value)
-                setError(null)
-              }}
-              placeholder={t('texts.storyNamePlaceholder')}
-              maxLength={120}
-              aria-label={t('texts.storyNameLabel')}
-            />
-          )}
+            placeholder={t('texts.storyPlaceholder')}
+          />
         </div>
 
         <div className="field">

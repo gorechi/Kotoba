@@ -111,12 +111,11 @@
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   color: inherit;
-  transition: border-color 0.15s, transform 0.15s;
+  transition: border-color 0.15s;
 }
 
 .text-card:hover {
   border-color: var(--line-strong);
-  transform: translateY(-1px);
 }
 
 .text-card-open {

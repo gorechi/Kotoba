@@ -256,7 +256,7 @@ describe('TextReader', () => {
 
   it('показывает копирование и создание карточки в меню по правому клику', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
-    const text = createTextDocument('Текст', 'はい。', 1)
+    const text = createTextDocument('Текст', 'はい', 1)
     store.data = makeData({ texts: [text], decks: [deck] })
 
     render(<TextReader text={text} onBack={() => {}} />)
@@ -283,7 +283,7 @@ describe('TextReader', () => {
 
     fireEvent.click(screen.getByText('contextMenu.copy'))
     await vi.waitFor(() => {
-      expect(writeClipboardText).toHaveBeenCalledWith('はい。')
+      expect(writeClipboardText).toHaveBeenCalledWith('はい')
     })
     await vi.waitFor(() => {
       expect(document.querySelector('.context-menu')).toBeNull()
@@ -293,6 +293,50 @@ describe('TextReader', () => {
     fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
     fireEvent.click(screen.getByText('texts.createCard'))
     expect(screen.getByText('texts.createCardDeck')).toBeTruthy()
+  })
+
+  it('для одного кандзи предлагает только колоды кандзи', () => {
+    const kanaDeck = makeDeck({ id: 'kana', name: 'Кана', kind: 'kana' })
+    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Иероглифы', kind: 'kanji' })
+    const text = createTextDocument('Текст', '猫。', 1)
+    store.data = makeData({ texts: [text], decks: [kanaDeck, kanjiDeck] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const node = article.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 1)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+
+    expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
+  })
+
+  it('не предлагает карточку для смеси кандзи и каны', () => {
+    const text = createTextDocument('Текст', '行く。', 1)
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const node = article.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+
+    expect(screen.queryByText('texts.createCard')).toBeNull()
   })
 
   it('находит глагол в изменённой форме', () => {
@@ -314,11 +358,7 @@ describe('TextReader', () => {
 
     fireEvent.click(mark)
     expect(screen.getByText('идти')).toBeTruthy()
-
-    fireEvent.click(screen.getByText('texts.createCard'))
-    fireEvent.click(screen.getByText('texts.createCardContinue'))
-    const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
-    expect(front.value).toBe('行く')
+    expect(screen.queryByText('texts.createCard')).toBeNull()
   })
 
   it('не показывает служебный обломок как отдельный глагол', () => {

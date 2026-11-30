@@ -60,7 +60,7 @@ const baseProps = {
   onDraftChange: () => {},
   searchCards: [],
   availableDecks: [],
-  preferredDecks: [],
+
   decksById: new Map(),
   glosses: [],
   showGlosses: true,
@@ -170,7 +170,7 @@ describe('TranslationWorkspace', () => {
         {...baseProps}
         searchCards={[card]}
         availableDecks={[deck]}
-        preferredDecks={[deck]}
+
         decksById={new Map([[deck.id, deck]])}
       />,
     )
@@ -341,7 +341,7 @@ describe('TranslationWorkspace', () => {
         translationFor={() => ''}
         searchCards={[card]}
         availableDecks={[deck]}
-        preferredDecks={[deck]}
+
         decksById={new Map([[deck.id, deck]])}
       />,
     )
@@ -349,6 +349,7 @@ describe('TranslationWorkspace', () => {
     const text = document.querySelector('.translation-workspace-text') as HTMLElement
     selectText(text, '行きました')
     fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    expect(screen.queryByText('texts.createCard')).toBeNull()
     fireEvent.click(screen.getByText('texts.lookupCards'))
 
     expect(screen.getByText('行く')).toBeTruthy()
@@ -358,27 +359,26 @@ describe('TranslationWorkspace', () => {
   it('создаёт карточку из выделенного слова', () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
     const card = makeCard({
-      id: 'go',
+      id: 'hai',
       deckId: 'deck-1',
-      front: '行く',
-      meaning: 'идти',
+      front: 'はい',
+      meaning: 'да',
     })
     store.data = makeData({ decks: [deck], cards: [card] })
 
     render(
       <TranslationWorkspace
         {...baseProps}
-        sentences={[{ start: 0, end: 6, text: '行きました。', paragraphStart: true }]}
+        sentences={[{ start: 0, end: 3, text: 'はい。', paragraphStart: true }]}
         translationFor={() => ''}
         searchCards={[card]}
         availableDecks={[deck]}
-        preferredDecks={[deck]}
         decksById={new Map([[deck.id, deck]])}
       />,
     )
 
     const text = document.querySelector('.translation-workspace-text') as HTMLElement
-    selectText(text, '行きました')
+    selectText(text, 'はい')
     fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
     fireEvent.click(screen.getByText('texts.createCard'))
     expect(screen.getByText('texts.createCardDeck')).toBeTruthy()
@@ -387,7 +387,37 @@ describe('TranslationWorkspace', () => {
 
     const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
     const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
-    expect(front.value).toBe('行く')
-    expect(note.value).toBe('行きました。')
+    expect(front.value).toBe('はい')
+    expect(note.value).toBe('はい。')
+  })
+
+  it('для одного кандзи предлагает только колоды кандзи', () => {
+    const kanaDeck = makeDeck({ id: 'kana', name: 'Кана', kind: 'kana' })
+    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Иероглифы', kind: 'kanji' })
+
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 2, text: '猫。', paragraphStart: true }]}
+        translationFor={() => ''}
+        availableDecks={[kanaDeck, kanjiDeck]}
+        decksById={
+          new Map([
+            [kanaDeck.id, kanaDeck],
+            [kanjiDeck.id, kanjiDeck],
+          ])
+        }
+      />,
+    )
+
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, '猫')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+
+    expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
   })
 })

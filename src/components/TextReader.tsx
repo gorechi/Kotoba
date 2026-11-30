@@ -17,6 +17,7 @@ import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
 import { splitSentences } from '../lib/sentences'
 import { setSentenceTranslation } from '../lib/texts'
 import { setTextGloss } from '../lib/glosses'
+import { classifyCardText, type CardTextKind } from '../lib/card-text'
 import { speakJa } from '../lib/tts'
 import { splitWords, type TextWord } from '../lib/words'
 import {
@@ -58,6 +59,10 @@ interface GlossMenuState {
   y: number
 }
 
+interface CardTarget extends TextSelection {
+  kind: CardTextKind
+}
+
 interface PopoverState {
   text: string
   start: number
@@ -87,7 +92,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     term: string
     value: string
   } | null>(null)
-  const [cardTarget, setCardTarget] = useState<TextSelection | null>(null)
+  const [cardTarget, setCardTarget] = useState<CardTarget | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
   const [cardForm, setCardForm] = useState<{
     deckId: string
@@ -129,9 +134,12 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     () => data.decks.filter((deck) => !isProtectedDeck(deck)),
     [data.decks],
   )
-  const preferredDecks = useMemo(
-    () => availableDecks.filter((deck) => deck.kind !== 'kanji'),
-    [availableDecks],
+  const cardDecks = useMemo(
+    () =>
+      cardTarget
+        ? availableDecks.filter((deck) => deck.kind === cardTarget.kind)
+        : [],
+    [availableDecks, cardTarget],
   )
 
   const automaticMarks = useMemo(
@@ -335,15 +343,22 @@ export function TextReader({ text, onBack }: TextReaderProps) {
 
   const openDeckPicker = () => {
     if (!selectionMenu) return
-    if (availableDecks.length === 0) {
+    const kind = classifyCardText(selectionMenu.text)
+    if (!kind) return
+    const decks = availableDecks.filter((deck) => deck.kind === kind)
+    if (decks.length === 0) {
       setError(t('texts.noCardDecks'))
       setSelectionMenu(null)
       return
     }
     const suggested = cardsMatchingText(selectionMenu.text, searchCards)[0]?.front
     setError(null)
-    setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
-    setCardTarget({ ...selectionMenu, text: suggested ?? selectionMenu.text })
+    setTargetDeckId(decks[0].id)
+    setCardTarget({
+      ...selectionMenu,
+      text: suggested ?? selectionMenu.text,
+      kind,
+    })
     setSelectionMenu(null)
   }
 
@@ -364,7 +379,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
 
   const startCardFromPopover = () => {
     if (!popover) return
-    if (availableDecks.length === 0) {
+    const kind = classifyCardText(popover.text)
+    if (!kind) return
+    const decks = availableDecks.filter((deck) => deck.kind === kind)
+    if (decks.length === 0) {
       setError(t('texts.noCardDecks'))
       setPopover(null)
       return
@@ -373,10 +391,11 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       .map((id) => cardsById.get(id)?.front)
       .find((front): front is string => Boolean(front))
     setError(null)
-    setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
+    setTargetDeckId(decks[0].id)
     setCardTarget({
       ...popover,
       text: known ?? popover.text,
+      kind,
     })
     setPopover(null)
   }
@@ -533,7 +552,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       }}
       searchCards={searchCards}
       availableDecks={availableDecks}
-      preferredDecks={preferredDecks}
       decksById={decksById}
       glosses={text.glosses ?? []}
       showGlosses={showGlosses}
@@ -547,6 +565,11 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         .map((id) => cardsById.get(id))
         .filter((card): card is Card => Boolean(card))
     : []
+
+  const selectionKind = selectionMenu
+    ? classifyCardText(selectionMenu.text)
+    : null
+  const popoverKind = popover ? classifyCardText(popover.text) : null
 
   return (
     <div className="page texts-page text-reader-page">
@@ -695,16 +718,20 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 <span>{t('contextMenu.copy')}</span>
                 <kbd>Ctrl+C</kbd>
               </button>
-              <div className="context-menu-separator" role="separator" />
-              <button
-                type="button"
-                role="menuitem"
-                className="context-menu-item"
-                onClick={openDeckPicker}
-              >
-                <span>{t('texts.createCard')}</span>
-                <Icon name="plus" size={14} />
-              </button>
+              {selectionKind && (
+                <>
+                  <div className="context-menu-separator" role="separator" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="context-menu-item"
+                    onClick={openDeckPicker}
+                  >
+                    <span>{t('texts.createCard')}</span>
+                    <Icon name="plus" size={14} />
+                  </button>
+                </>
+              )}
             </div>
           )}
 
@@ -787,16 +814,18 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 <p className="empty-note">{t('texts.noCardForWord')}</p>
               )}
 
-              <div className="text-popover-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-small"
-                  onClick={startCardFromPopover}
-                >
-                  <Icon name="plus" size={14} />
-                  {t('texts.createCard')}
-                </button>
-              </div>
+              {popoverKind && (
+                <div className="text-popover-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-small"
+                    onClick={startCardFromPopover}
+                  >
+                    <Icon name="plus" size={14} />
+                    {t('texts.createCard')}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </>,
@@ -849,7 +878,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               value={targetDeckId}
               onChange={(event) => setTargetDeckId(event.target.value)}
             >
-              {availableDecks.map((deck) => (
+              {cardDecks.map((deck) => (
                 <option key={deck.id} value={deck.id}>
                   {deckTitle(deck, t)}
                 </option>

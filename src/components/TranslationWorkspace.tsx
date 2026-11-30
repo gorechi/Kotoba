@@ -10,6 +10,7 @@ import type { TextSentence } from '../lib/sentences'
 import { useI18n } from '../lib/i18n-react'
 import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle } from '../lib/content'
+import { classifyCardText, type CardTextKind } from '../lib/card-text'
 import { cardsMatchingText } from '../lib/text-marks'
 import { CardForm } from './CardForm'
 import { GlossEditor } from './GlossEditor'
@@ -26,7 +27,6 @@ interface TranslationWorkspaceProps {
   onDraftChange: (sentence: TextSentence, value: string) => void
   searchCards: Card[]
   availableDecks: Deck[]
-  preferredDecks: Deck[]
   decksById: Map<string, Deck>
   glosses: TextGloss[]
   showGlosses: boolean
@@ -42,7 +42,6 @@ interface TranslationRowProps {
   onNext: () => void
   searchCards: Card[]
   availableDecks: Deck[]
-  preferredDecks: Deck[]
   decksById: Map<string, Deck>
   glosses: TextGloss[]
   showGlosses: boolean
@@ -70,7 +69,6 @@ function TranslationRow({
   onNext,
   searchCards,
   availableDecks,
-  preferredDecks,
   decksById,
   glosses,
   showGlosses,
@@ -80,9 +78,11 @@ function TranslationRow({
   const [value, setValue] = useState(translation)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [lookup, setLookup] = useState<LookupState | null>(null)
-  const [cardTarget, setCardTarget] = useState<{ word: string; front: string } | null>(
-    null,
-  )
+  const [cardTarget, setCardTarget] = useState<{
+    word: string
+    front: string
+    kind: CardTextKind
+  } | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
   const [cardForm, setCardForm] = useState<{ deckId: string; front: string } | null>(
     null,
@@ -228,7 +228,10 @@ function TranslationRow({
 
   const openCardPicker = () => {
     if (!menu) return
-    if (availableDecks.length === 0) {
+    const kind = classifyCardText(menu.text)
+    if (!kind) return
+    const decks = availableDecks.filter((deck) => deck.kind === kind)
+    if (decks.length === 0) {
       setCardError(t('texts.noCardDecks'))
       setMenu(null)
       return
@@ -236,8 +239,8 @@ function TranslationRow({
     const known = cardsMatchingText(menu.text, searchCards)[0]?.front
     setCardError(null)
     setCreatedCard(null)
-    setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
-    setCardTarget({ word: menu.text, front: known ?? menu.text })
+    setTargetDeckId(decks[0].id)
+    setCardTarget({ word: menu.text, front: known ?? menu.text, kind })
     setMenu(null)
   }
 
@@ -260,6 +263,10 @@ function TranslationRow({
   }
 
   const hasTools = Boolean(lookup || createdCard || cardTarget || cardError)
+  const cardDecks = cardTarget
+    ? availableDecks.filter((deck) => deck.kind === cardTarget.kind)
+    : []
+  const menuCardKind = menu && !menu.gloss ? classifyCardText(menu.text) : null
 
   return (
     <>
@@ -385,7 +392,7 @@ function TranslationRow({
                       value={targetDeckId}
                       onChange={(event) => setTargetDeckId(event.target.value)}
                     >
-                      {availableDecks.map((deck) => (
+                      {cardDecks.map((deck) => (
                         <option key={deck.id} value={deck.id}>
                           {deckTitle(deck, t)}
                         </option>
@@ -472,14 +479,16 @@ function TranslationRow({
                   <span>{t('texts.lookupCards')}</span>
                   <Icon name="search" size={14} />
                 </button>
-                <button
-                  type="button"
-                  className="context-menu-item"
-                  onClick={openCardPicker}
-                >
-                  <span>{t('texts.createCard')}</span>
-                  <Icon name="plus" size={14} />
-                </button>
+                {menuCardKind && (
+                  <button
+                    type="button"
+                    className="context-menu-item"
+                    onClick={openCardPicker}
+                  >
+                    <span>{t('texts.createCard')}</span>
+                    <Icon name="plus" size={14} />
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -536,7 +545,6 @@ export function TranslationWorkspace({
   onDraftChange,
   searchCards,
   availableDecks,
-  preferredDecks,
   decksById,
   glosses,
   showGlosses,
@@ -623,7 +631,6 @@ export function TranslationWorkspace({
               onNext={() => focusRow(index + 1)}
               searchCards={searchCards}
               availableDecks={availableDecks}
-              preferredDecks={preferredDecks}
               decksById={decksById}
               glosses={glosses}
               showGlosses={showGlosses}

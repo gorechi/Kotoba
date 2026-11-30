@@ -200,7 +200,7 @@ export function Texts() {
             <section className="texts-story" key={story.id}>
               <div className="texts-story-head">
                 <h3>{story.title}</h3>
-                <span className="badge badge-soft">{storyTexts.length}</span>
+                <span className="badge">{storyTexts.length}</span>
               </div>
               <div className="texts-grid">{storyTexts.map(renderCard)}</div>
             </section>
@@ -212,7 +212,7 @@ export function Texts() {
             <div className="texts-story-head">
               <h3>{t('texts.otherTexts')}</h3>
               {groups.other.length > 0 && (
-                <span className="badge badge-soft">{groups.other.length}</span>
+                <span className="badge">{groups.other.length}</span>
               )}
             </div>
             <div className="texts-grid">

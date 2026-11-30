@@ -62,13 +62,16 @@ const baseProps = {
   availableDecks: [],
   preferredDecks: [],
   decksById: new Map(),
+  glosses: [],
+  onSetGloss: () => {},
 }
 
 const selectText = (element: HTMLElement, text: string) => {
-  const node = element.firstChild as Text
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  const node = walker.nextNode() as Text
   const range = document.createRange()
   range.setStart(node, 0)
-  range.setEnd(node, text.length)
+  range.setEnd(node, Math.min(text.length, node.textContent.length))
   const selection = window.getSelection()
   selection?.removeAllRanges()
   selection?.addRange(range)
@@ -204,6 +207,78 @@ describe('TranslationWorkspace', () => {
     await vi.waitFor(() => {
       expect(screen.queryByText('texts.lookupCards')).toBeNull()
     })
+  })
+
+  it('подсвечивает все вхождения пометки', () => {
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[
+          { start: 0, end: 7, text: 'リョウとリョ。', paragraphStart: true },
+        ]}
+        glosses={[
+          { term: 'リョ', gloss: 'Рё' },
+          { term: 'リョウ', gloss: 'Рё-сан' },
+        ]}
+      />,
+    )
+
+    const glosses = [...document.querySelectorAll('.text-gloss')]
+    expect(glosses).toHaveLength(2)
+    expect(glosses.map((element) => element.textContent)).toEqual(['リョウ', 'リョ'])
+    expect(glosses.map((element) => element.getAttribute('title'))).toEqual([
+      'Рё-сан',
+      'Рё',
+    ])
+  })
+
+  it('добавляет пометку из выделенного фрагмента', () => {
+    const onSetGloss = vi.fn()
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 3, text: 'はい。', paragraphStart: true }]}
+        onSetGloss={onSetGloss}
+      />,
+    )
+
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, 'はい')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.glossAction'))
+
+    expect(screen.getByText('texts.glossTitle')).toBeTruthy()
+    const input = screen.getByLabelText('texts.glossLabel') as HTMLInputElement
+    expect(input.value).toBe('')
+
+    fireEvent.change(input, { target: { value: 'да' } })
+    fireEvent.click(screen.getByText('common.save'))
+
+    expect(onSetGloss).toHaveBeenCalledWith('はい', 'да')
+  })
+
+  it('показывает существующую пометку и удаляет её', () => {
+    const onSetGloss = vi.fn()
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 3, text: 'はい。', paragraphStart: true }]}
+        glosses={[{ term: 'はい', gloss: 'да' }]}
+        onSetGloss={onSetGloss}
+      />,
+    )
+
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, 'はい')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.glossAction'))
+
+    const input = screen.getByLabelText('texts.glossLabel') as HTMLInputElement
+    expect(input.value).toBe('да')
+
+    fireEvent.click(screen.getByText('texts.glossRemove'))
+
+    expect(onSetGloss).toHaveBeenCalledWith('はい', null)
   })
 
   it('находит карточку по изменённой форме', () => {

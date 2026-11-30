@@ -24,6 +24,7 @@ import type {
   StudySet,
   StudyTotals,
   TextDocument,
+  TextGloss,
   TextMark,
   TextStory,
   TextTranslation,
@@ -322,6 +323,7 @@ function normalizeText(
     ...(storyId ? { storyId } : {}),
     marks: normalizeTextMarks(raw.marks, body),
     translations: normalizeTextTranslations(raw.translations, body),
+    glosses: normalizeTextGlosses(raw.glosses),
     createdAt: num(raw.createdAt, Date.now()),
   }
 }
@@ -387,6 +389,22 @@ function normalizeTextTranslations(raw: unknown, body: string): TextTranslation[
     translations.push(item)
   }
   return translations
+}
+
+function normalizeTextGlosses(raw: unknown): TextGloss[] {
+  if (!Array.isArray(raw)) return []
+  const glosses: TextGloss[] = []
+  const seen = new Set<string>()
+
+  for (const item of raw.filter(isObj)) {
+    const term = str(item.term).trim()
+    const gloss = str(item.gloss).trim()
+    if (!term || !gloss || seen.has(term)) continue
+    seen.add(term)
+    glosses.push({ term, gloss })
+  }
+
+  return glosses
 }
 
 function normalizeStudySetOptions(raw: unknown): CustomStudyOptions {

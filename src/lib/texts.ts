@@ -39,6 +39,7 @@ export function createTextDocument(
     ...(meta.storyId ? { storyId: meta.storyId } : {}),
     marks,
     translations,
+    glosses: [],
     createdAt: now,
   }
 }
@@ -149,6 +150,9 @@ export function updateText(
       )
     : old.marks
   const translations = remapTranslations(old, cleanBody)
+  const glosses = bodyChanged
+    ? (old.glosses ?? []).filter((entry) => cleanBody.includes(entry.term))
+    : (old.glosses ?? [])
 
   const next: TextDocument = {
     ...old,
@@ -158,6 +162,7 @@ export function updateText(
     storyId: resolved.storyId,
     marks,
     translations,
+    glosses,
   }
 
   return {

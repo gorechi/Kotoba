@@ -149,6 +149,24 @@ describe('TextReader', () => {
     expect(link.getAttribute('href')).toBe('https://example.com')
   })
 
+  it('подсвечивает пометки в тексте и в режиме перевода', () => {
+    const base = createTextDocument('Текст', 'リョウとリョ。', 1)
+    const text = {
+      ...base,
+      glosses: [{ term: 'リョ', gloss: 'Рё' }],
+    }
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    expect(document.querySelectorAll('.text-gloss')).toHaveLength(2)
+
+    fireEvent.click(screen.getByText('texts.translationMode'))
+    const glosses = [...document.querySelectorAll('.text-gloss')]
+    expect(glosses).toHaveLength(2)
+    expect(glosses[0].getAttribute('title')).toBe('Рё')
+  })
+
   it('показывает копирование и создание карточки в меню по правому клику', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
     const text = createTextDocument('Текст', 'はい。', 1)

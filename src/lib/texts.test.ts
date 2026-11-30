@@ -146,6 +146,21 @@ describe('updateText', () => {
     ])
   })
 
+  it('удаляет пометки исчезнувших фрагментов при изменении тела', () => {
+    const text = {
+      ...createTextDocument('Текст', 'リョウとアキ。', 1),
+      glosses: [
+        { term: 'リョ', gloss: 'Рё' },
+        { term: 'アキ', gloss: 'Аки' },
+      ],
+    }
+    const data = makeData({ texts: [text] })
+
+    const next = updateText(data, text.id, { title: 'Текст', body: 'リョウ。' })
+
+    expect(next.texts[0].glosses).toEqual([{ term: 'リョ', gloss: 'Рё' }])
+  })
+
   it('теряет перевод только изменённого предложения', () => {
     const text = createTextDocument(
       'Текст',

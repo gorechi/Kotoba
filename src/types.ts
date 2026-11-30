@@ -244,6 +244,14 @@ export interface TextTranslation {
   text: string
 }
 
+/** Пояснение к повторяющемуся фрагменту текста. */
+export interface TextGloss {
+  /** Фрагмент текста в том виде, в каком он встречается в body. */
+  term: string
+  /** Перевод или значение фрагмента. */
+  gloss: string
+}
+
 export interface TextDocument {
   id: string
   title: string
@@ -254,6 +262,8 @@ export interface TextDocument {
   storyId?: string
   marks: TextMark[]
   translations: TextTranslation[]
+  /** Пометки к повторяющимся фрагментам текста. */
+  glosses: TextGloss[]
   createdAt: number
 }
 

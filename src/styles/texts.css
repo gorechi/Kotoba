@@ -621,6 +621,39 @@
   font-size: 10.5px;
 }
 
+.gloss-editor-term {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-family: var(--font-jp);
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.gloss-editor-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.gloss-editor-remove {
+  margin-right: auto;
+}
+
+.text-gloss {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--amber) 28%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: help;
+}
+
+.text-gloss:hover {
+  background: color-mix(in srgb, var(--amber) 42%, transparent);
+}
+
 .text-mark {
   display: inline;
   margin: 0;

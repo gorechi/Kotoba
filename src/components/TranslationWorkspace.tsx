@@ -5,13 +5,14 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import type { Card, Deck } from '../types'
+import type { Card, Deck, TextGloss } from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useI18n } from '../lib/i18n-react'
 import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { cardsMatchingText } from '../lib/text-marks'
 import { CardForm } from './CardForm'
+import { GlossText } from './GlossText'
 import { Icon } from './Icon'
 import { KanjiCardForm } from './KanjiCardForm'
 import { Modal } from './Modal'
@@ -26,6 +27,8 @@ interface TranslationWorkspaceProps {
   availableDecks: Deck[]
   preferredDecks: Deck[]
   decksById: Map<string, Deck>
+  glosses: TextGloss[]
+  onSetGloss: (term: string, gloss: string | null) => void
 }
 
 interface TranslationRowProps {
@@ -38,6 +41,8 @@ interface TranslationRowProps {
   availableDecks: Deck[]
   preferredDecks: Deck[]
   decksById: Map<string, Deck>
+  glosses: TextGloss[]
+  onSetGloss: (term: string, gloss: string | null) => void
 }
 
 interface LookupState {
@@ -61,6 +66,8 @@ function TranslationRow({
   availableDecks,
   preferredDecks,
   decksById,
+  glosses,
+  onSetGloss,
 }: TranslationRowProps) {
   const { t } = useI18n()
   const [value, setValue] = useState(translation)
@@ -75,9 +82,14 @@ function TranslationRow({
   )
   const [cardError, setCardError] = useState<string | null>(null)
   const [createdCard, setCreatedCard] = useState<string | null>(null)
+  const [glossEditor, setGlossEditor] = useState<{
+    term: string
+    value: string
+  } | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const glossInputRef = useRef<HTMLInputElement>(null)
   const draftRef = useRef(onDraftChange)
   const lastSavedRef = useRef(translation)
   const valueRef = useRef(value)
@@ -161,7 +173,7 @@ function TranslationRow({
     event.stopPropagation()
     setMenu({
       x: Math.min(window.innerWidth - 240, Math.max(8, event.clientX)),
-      y: Math.min(window.innerHeight - 100, Math.max(8, event.clientY)),
+      y: Math.min(window.innerHeight - 170, Math.max(8, event.clientY)),
       text,
     })
   }
@@ -170,6 +182,27 @@ function TranslationRow({
     if (!menu) return
     await writeClipboardText(menu.text)
     setMenu(null)
+  }
+
+  const openGlossEditor = () => {
+    if (!menu) return
+    const existing = glosses.find((entry) => entry.term === menu.text)?.gloss ?? ''
+    setGlossEditor({ term: menu.text, value: existing })
+    setMenu(null)
+  }
+
+  const saveGloss = () => {
+    if (!glossEditor) return
+    const value = glossEditor.value.trim()
+    if (!value) return
+    onSetGloss(glossEditor.term, value)
+    setGlossEditor(null)
+  }
+
+  const removeGloss = () => {
+    if (!glossEditor) return
+    onSetGloss(glossEditor.term, null)
+    setGlossEditor(null)
   }
 
   const runLookup = () => {
@@ -236,7 +269,7 @@ function TranslationRow({
             data-local-context-menu
             onContextMenu={handleContextMenu}
           >
-            {sentence.text}
+            <GlossText text={sentence.text} glosses={glosses} />
           </div>
         </div>
 
@@ -393,6 +426,14 @@ function TranslationRow({
             <button
               type="button"
               className="context-menu-item"
+              onClick={openGlossEditor}
+            >
+              <span>{t('texts.glossAction')}</span>
+              <Icon name="bookmark" size={14} />
+            </button>
+            <button
+              type="button"
+              className="context-menu-item"
               onClick={runLookup}
             >
               <span>{t('texts.lookupCards')}</span>
@@ -409,6 +450,68 @@ function TranslationRow({
           </div>
         ),
         document.body,
+      )}
+
+      {glossEditor && (
+        <Modal
+          title={t('texts.glossTitle')}
+          onClose={() => setGlossEditor(null)}
+          initialFocusRef={glossInputRef}
+          footer={
+            <>
+              {glosses.some((entry) => entry.term === glossEditor.term) && (
+                <button
+                  type="button"
+                  className="btn btn-danger-ghost gloss-editor-remove"
+                  onClick={removeGloss}
+                >
+                  {t('texts.glossRemove')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setGlossEditor(null)}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={saveGloss}
+                disabled={!glossEditor.value.trim()}
+              >
+                {t('common.save')}
+              </button>
+            </>
+          }
+        >
+          <div className="gloss-editor">
+            <p className="gloss-editor-term">{glossEditor.term}</p>
+            <div className="field">
+              <label htmlFor={`translation-gloss-${index}`}>
+                {t('texts.glossLabel')}
+              </label>
+              <input
+                id={`translation-gloss-${index}`}
+                ref={glossInputRef}
+                value={glossEditor.value}
+                onChange={(event) =>
+                  setGlossEditor({ ...glossEditor, value: event.target.value })
+                }
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    saveGloss()
+                  }
+                }}
+                placeholder={t('texts.glossPlaceholder')}
+              />
+            </div>
+            <p className="gloss-editor-hint">{t('texts.glossHint')}</p>
+          </div>
+        </Modal>
       )}
 
       {cardForm &&
@@ -445,6 +548,8 @@ export function TranslationWorkspace({
   availableDecks,
   preferredDecks,
   decksById,
+  glosses,
+  onSetGloss,
 }: TranslationWorkspaceProps) {
   const { t } = useI18n()
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -516,6 +621,8 @@ export function TranslationWorkspace({
               availableDecks={availableDecks}
               preferredDecks={preferredDecks}
               decksById={decksById}
+              glosses={glosses}
+              onSetGloss={onSetGloss}
             />
           ))}
         </div>

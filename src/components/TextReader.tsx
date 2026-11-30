@@ -16,6 +16,7 @@ import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
 import { splitSentences } from '../lib/sentences'
 import { setSentenceTranslation } from '../lib/texts'
+import { setTextGloss } from '../lib/glosses'
 import { speakJa } from '../lib/tts'
 import { splitWords, type TextWord } from '../lib/words'
 import {
@@ -27,6 +28,7 @@ import {
   sameMarks,
 } from '../lib/text-marks'
 import { CardForm } from './CardForm'
+import { GlossText } from './GlossText'
 import { Icon } from './Icon'
 import { KanjiCardForm } from './KanjiCardForm'
 import { Modal } from './Modal'
@@ -379,7 +381,9 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     })
   }
 
-  const renderPlain = (): ReactNode => text.body
+  const renderPlain = (): ReactNode => (
+    <GlossText text={text.body} glosses={text.glosses ?? []} />
+  )
 
   const renderWords = (start: number, end: number): ReactNode[] =>
     splitWords(text.body.slice(start, end)).map((word) => {
@@ -453,6 +457,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       availableDecks={availableDecks}
       preferredDecks={preferredDecks}
       decksById={decksById}
+      glosses={text.glosses ?? []}
+      onSetGloss={(term, gloss) => {
+        update((current) => setTextGloss(current, text.id, term, gloss))
+      }}
     />
   )
 

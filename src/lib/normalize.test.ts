@@ -374,6 +374,27 @@ describe('normalizeData: тексты', () => {
       { start: 3, end: 7, text: 'Нет.' },
     ])
   })
+
+  it('читает пометки и отбрасывает пустые и повторяющиеся', () => {
+    const data = normalizeData({
+      texts: [
+        {
+          id: 'text-1',
+          title: 'Текст',
+          body: 'リョウとアキ。',
+          glosses: [
+            { term: ' リョ ', gloss: ' Рё ' },
+            { term: 'リョ', gloss: 'Повтор' },
+            { term: 'アキ', gloss: '   ' },
+            { term: '', gloss: 'Пусто' },
+            'мусор',
+          ],
+        },
+      ],
+    })
+
+    expect(data.texts[0].glosses).toEqual([{ term: 'リョ', gloss: 'Рё' }])
+  })
 })
 
 describe('normalizeData: свои наборы', () => {

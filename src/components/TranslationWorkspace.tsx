@@ -604,7 +604,7 @@ export function TranslationWorkspace({
                   className="btn btn-primary btn-small"
                   onClick={() => setPreviewOpen(true)}
                 >
-                  <Icon name="eye" size={14} />
+                  <Icon name="expand" size={14} />
                   {t('texts.previewTranslation')}
                 </button>
               </div>

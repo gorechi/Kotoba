@@ -39,8 +39,8 @@ beforeEach(() => {
 })
 
 const sentences: TextSentence[] = [
-  { start: 0, end: 3, text: 'はい。' },
-  { start: 3, end: 7, text: 'いいえ。' },
+  { start: 0, end: 3, text: 'はい。', paragraphStart: true },
+  { start: 3, end: 7, text: 'いいえ。', paragraphStart: false },
 ]
 
 const translations: Record<string, string> = { '0-3': 'Да.' }
@@ -104,14 +104,43 @@ describe('TranslationWorkspace', () => {
     expect(document.activeElement).toBe(second)
   })
 
-  it('фокусирует первое непереведённое предложение', () => {
-    render(<TranslationWorkspace {...baseProps} />)
-
-    fireEvent.click(screen.getByText('texts.continueTranslation'))
-
-    expect(document.activeElement).toBe(
-      document.querySelector('[data-translation-index="1"]'),
+  it('открывает просмотр перевода с абзацами и многоточиями', () => {
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[
+          { start: 0, end: 3, text: 'はい。', paragraphStart: true },
+          { start: 3, end: 7, text: 'いいえ。', paragraphStart: false },
+          { start: 7, end: 13, text: 'さようなら。', paragraphStart: true },
+        ]}
+        translationFor={(sentence) =>
+          sentence.start === 0 ? 'Да.' : sentence.start === 7 ? 'Пока.' : ''
+        }
+      />,
     )
+
+    fireEvent.click(screen.getByText('texts.previewTranslation'))
+
+    expect(screen.getByText('texts.previewTranslationTitle')).toBeTruthy()
+    expect(
+      screen.getByText('Да. …', { selector: '.translation-preview p' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Пока.', { selector: '.translation-preview p' }),
+    ).toBeTruthy()
+  })
+
+  it('показывает многоточия вместо непереведённых предложений', () => {
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        translationFor={() => ''}
+      />,
+    )
+
+    fireEvent.click(screen.getByText('texts.previewTranslation'))
+
+    expect(screen.getByText('… …')).toBeTruthy()
   })
 
   it('ищет карточки по выделенному тексту', () => {
@@ -156,7 +185,7 @@ describe('TranslationWorkspace', () => {
     render(
       <TranslationWorkspace
         {...baseProps}
-        sentences={[{ start: 0, end: 6, text: '行きました。' }]}
+        sentences={[{ start: 0, end: 6, text: '行きました。', paragraphStart: true }]}
         translationFor={() => ''}
         searchCards={[card]}
         availableDecks={[deck]}
@@ -187,7 +216,7 @@ describe('TranslationWorkspace', () => {
     render(
       <TranslationWorkspace
         {...baseProps}
-        sentences={[{ start: 0, end: 6, text: '行きました。' }]}
+        sentences={[{ start: 0, end: 6, text: '行きました。', paragraphStart: true }]}
         translationFor={() => ''}
         searchCards={[card]}
         availableDecks={[deck]}

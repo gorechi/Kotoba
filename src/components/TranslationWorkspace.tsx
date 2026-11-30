@@ -13,6 +13,7 @@ import { cardsMatchingText } from '../lib/text-marks'
 import { CardForm } from './CardForm'
 import { Icon } from './Icon'
 import { KanjiCardForm } from './KanjiCardForm'
+import { Modal } from './Modal'
 import { Select } from './Select'
 import { SpeakButton } from './SpeakButton'
 
@@ -430,13 +431,11 @@ export function TranslationWorkspace({
   decksById,
 }: TranslationWorkspaceProps) {
   const { t } = useI18n()
+  const [previewOpen, setPreviewOpen] = useState(false)
   const workspaceRef = useRef<HTMLDivElement>(null)
   const translatedCount = sentences.filter((sentence) =>
     translationFor(sentence),
   ).length
-  const firstUntranslatedIndex = sentences.findIndex(
-    (sentence) => !translationFor(sentence),
-  )
   const percent = sentences.length
     ? Math.round((translatedCount / sentences.length) * 100)
     : 0
@@ -451,69 +450,109 @@ export function TranslationWorkspace({
   }
 
   return (
-    <div className="translation-workspace" ref={workspaceRef}>
-      <div className="translation-toolbar">
-        <div className="translation-progress">
-          <div className="translation-progress-head">
-            <span>
-              {t('texts.translationProgress', {
-                done: translatedCount,
-                total: sentences.length,
-              })}
-            </span>
-            {firstUntranslatedIndex >= 0 ? (
+    <>
+      <div className="translation-workspace" ref={workspaceRef}>
+        <div className="translation-toolbar">
+          <div className="translation-progress">
+            <div className="translation-progress-head">
+              <span>
+                {t('texts.translationProgress', {
+                  done: translatedCount,
+                  total: sentences.length,
+                })}
+              </span>
               <button
                 type="button"
                 className="btn btn-primary btn-small"
-                onClick={() => focusRow(firstUntranslatedIndex)}
+                onClick={() => setPreviewOpen(true)}
               >
-                <Icon name="pencil" size={14} />
-                {t('texts.continueTranslation')}
+                <Icon name="eye" size={14} />
+                {t('texts.previewTranslation')}
               </button>
-            ) : (
-              <span className="translation-complete">
-                {t('texts.translationDone')}
-              </span>
-            )}
+            </div>
+            <div
+              className="translation-progress-track"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              <span style={{ width: `${percent}%` }} />
+            </div>
           </div>
-          <div
-            className="translation-progress-track"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-          >
-            <span style={{ width: `${percent}%` }} />
-          </div>
+        </div>
+
+        <div className="translation-workspace-hints">
+          <p>{t('texts.workspaceShortcut')}</p>
+          <p>{t('texts.lookupHint')}</p>
+        </div>
+
+        <div className="translation-workspace-head" aria-hidden="true">
+          <span>{t('texts.original')}</span>
+          <span>{t('texts.translationLabel')}</span>
+        </div>
+
+        <div className="translation-workspace-list">
+          {sentences.map((sentence, index) => (
+            <TranslationRow
+              key={`${sentence.start}-${sentence.end}`}
+              sentence={sentence}
+              translation={translationFor(sentence)}
+              index={index}
+              onDraftChange={(value) => onDraftChange(sentence, value)}
+              onNext={() => focusRow(index + 1)}
+              searchCards={searchCards}
+              availableDecks={availableDecks}
+              preferredDecks={preferredDecks}
+              decksById={decksById}
+            />
+          ))}
         </div>
       </div>
 
-      <div className="translation-workspace-hints">
-        <p>{t('texts.workspaceShortcut')}</p>
-        <p>{t('texts.lookupHint')}</p>
-      </div>
-
-      <div className="translation-workspace-head" aria-hidden="true">
-        <span>{t('texts.original')}</span>
-        <span>{t('texts.translationLabel')}</span>
-      </div>
-
-      <div className="translation-workspace-list">
-        {sentences.map((sentence, index) => (
-          <TranslationRow
-            key={`${sentence.start}-${sentence.end}`}
-            sentence={sentence}
-            translation={translationFor(sentence)}
-            index={index}
-            onDraftChange={(value) => onDraftChange(sentence, value)}
-            onNext={() => focusRow(index + 1)}
-            searchCards={searchCards}
-            availableDecks={availableDecks}
-            preferredDecks={preferredDecks}
-            decksById={decksById}
-          />
-        ))}
-      </div>
-    </div>
+      {previewOpen && (
+        <Modal
+          title={t('texts.previewTranslationTitle')}
+          onClose={() => setPreviewOpen(false)}
+          wide
+          footer={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setPreviewOpen(false)}
+            >
+              {t('common.close')}
+            </button>
+          }
+        >
+          <div className="translation-preview">
+            {buildPreviewParagraphs(sentences, translationFor).map(
+              (paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ),
+            )}
+          </div>
+        </Modal>
+      )}
+    </>
   )
+}
+
+function buildPreviewParagraphs(
+  sentences: TextSentence[],
+  translationFor: (sentence: TextSentence) => string,
+): string[] {
+  const paragraphs: string[] = []
+  let current: string[] = []
+
+  for (const sentence of sentences) {
+    if (sentence.paragraphStart && current.length > 0) {
+      paragraphs.push(current.join(' '))
+      current = []
+    }
+    current.push(translationFor(sentence).trim() || '…')
+  }
+
+  if (current.length > 0) paragraphs.push(current.join(' '))
+  return paragraphs
 }

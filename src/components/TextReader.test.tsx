@@ -87,7 +87,7 @@ describe('TextReader', () => {
     expect(next).toBeTruthy()
   })
 
-  it('показывает прогресс и открывает первое непереведённое предложение', () => {
+  it('показывает прогресс и открывает просмотр перевода', () => {
     const text = createTextDocument('Текст', 'はい。いいえ。', 1, [], [
       { start: 0, end: 3, text: 'Да.' },
     ])
@@ -101,11 +101,9 @@ describe('TextReader', () => {
       document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow'),
     ).toBe('50')
 
-    fireEvent.click(screen.getByText('texts.continueTranslation'))
-    const second = document.querySelector(
-      '[data-translation-index="1"]',
-    ) as HTMLTextAreaElement
-    expect(document.activeElement).toBe(second)
+    fireEvent.click(screen.getByText('texts.previewTranslation'))
+    expect(screen.getByText('texts.previewTranslationTitle')).toBeTruthy()
+    expect(screen.getByText('Да. …')).toBeTruthy()
   })
 
   it('скрывает подчёркивания по настройке и переключает её', () => {

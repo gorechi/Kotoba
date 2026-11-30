@@ -153,6 +153,56 @@ describe('TextReader', () => {
     expect(updated).toBeTruthy()
   })
 
+  it('находит глагол в изменённой форме', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const card = makeCard({
+      id: 'go',
+      deckId: 'deck-1',
+      front: '行く',
+      meaning: 'идти',
+    })
+    const text = createTextDocument('Текст', '行きました。', 1)
+    store.data = makeData({ decks: [deck], cards: [card], texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    const mark = document.querySelector('.text-mark') as HTMLElement
+    expect(mark?.textContent).toBe('行きました')
+
+    fireEvent.click(mark)
+    expect(screen.getByText('идти')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('texts.createCard'))
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+    const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
+    expect(front.value).toBe('行く')
+  })
+
+  it('не показывает служебный обломок как отдельный глагол', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const suru = makeCard({
+      id: 'suru',
+      deckId: 'deck-1',
+      front: 'する',
+      meaning: 'делать',
+    })
+    const text = createTextDocument('Текст', '行きました。', 1)
+    store.data = makeData({ decks: [deck], cards: [suru], texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    const word = [...document.querySelectorAll('.text-word')].find(
+      (element) => element.textContent === 'した',
+    ) as HTMLElement
+    expect(word).toBeTruthy()
+
+    fireEvent.click(word)
+    expect(screen.queryByText('делать')).toBeNull()
+    expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
+  })
+
   it('открывает панель любого слова и создаёт из неё карточку', () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
     const card = makeCard({

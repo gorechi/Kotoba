@@ -12,7 +12,7 @@ import type { TextSentence } from '../lib/sentences'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
-import { cardsForTextSearch } from '../lib/text-marks'
+import { cardsForTextSearch, cardsMatchingText } from '../lib/text-marks'
 import { speakJa } from '../lib/tts'
 import { CardForm } from './CardForm'
 import { Icon } from './Icon'
@@ -210,7 +210,7 @@ export function TranslationForm({
 
   const runLookup = () => {
     if (!menu) return
-    const cards = searchCards.filter((card) => card.front.trim() === menu.text)
+    const cards = cardsMatchingText(menu.text, searchCards)
     setLookup({ query: menu.text, cards })
     setCreatedCard(null)
     setMenu(null)
@@ -223,10 +223,11 @@ export function TranslationForm({
       setMenu(null)
       return
     }
+    const known = cardsMatchingText(menu.text, searchCards)[0]?.front
     setCardError(null)
     setCreatedCard(null)
     setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
-    setCardTarget({ word: menu.text })
+    setCardTarget({ word: known ?? menu.text })
     setMenu(null)
   }
 

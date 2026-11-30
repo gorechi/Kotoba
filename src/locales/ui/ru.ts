@@ -1256,7 +1256,7 @@ export const messages: Record<string, string> = {
   "texts.translationShortcut": "Enter — сохранить и перейти к следующему · Shift+Enter — новая строка",
   "texts.workspaceShortcut": "Enter — следующее предложение · Shift+Enter — новая строка",
   "texts.autosaveHint": "Черновик сохраняется автоматически",
-  "texts.lookupHint": "Выделите слово и нажмите правую кнопку мыши, чтобы найти карточки.",
+  "texts.lookupHint": "Выделите слово или изменённую форму глагола и нажмите правую кнопку мыши, чтобы найти карточки.",
   "texts.speakSentence": "Озвучить предложение",
   "texts.speakWord": "Озвучить слово",
   "texts.previousSentence": "Предыдущее предложение",

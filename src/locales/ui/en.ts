@@ -1248,7 +1248,7 @@ export const messages: Record<string, string> = {
   "texts.translationShortcut": "Enter — save and go to the next sentence · Shift+Enter — new line",
   "texts.workspaceShortcut": "Enter — next sentence · Shift+Enter — new line",
   "texts.autosaveHint": "The draft is saved automatically",
-  "texts.lookupHint": "Select a word and right-click to look it up in your cards.",
+  "texts.lookupHint": "Select a word or an inflected verb form and right-click to look it up in your cards.",
   "texts.speakSentence": "Speak the sentence",
   "texts.speakWord": "Speak the word",
   "texts.previousSentence": "Previous sentence",

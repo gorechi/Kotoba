@@ -20,6 +20,8 @@ import { splitWords, type TextWord } from '../lib/words'
 import {
   buildTextMarks,
   cardsForTextSearch,
+  cardsMatchingText,
+  isAuxiliaryFragment,
   mergeTextMarks,
   sameMarks,
 } from '../lib/text-marks'
@@ -253,9 +255,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       setSelection(null)
       return
     }
+    const suggested = cardsMatchingText(selection.text, searchCards)[0]?.front
     setError(null)
     setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
-    setCardTarget(selection)
+    setCardTarget({ ...selection, text: suggested ?? selection.text })
     setSelection(null)
   }
 
@@ -281,14 +284,14 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       setPopover(null)
       return
     }
+    const known = popover.cardIds
+      .map((id) => cardsById.get(id)?.front)
+      .find((front): front is string => Boolean(front))
     setError(null)
     setTargetDeckId((preferredDecks[0] ?? availableDecks[0]).id)
     setCardTarget({
-      text: popover.text,
-      start: popover.start,
-      end: popover.end,
-      x: popover.x,
-      y: popover.y,
+      ...popover,
+      text: known ?? popover.text,
     })
     setPopover(null)
   }
@@ -336,9 +339,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
 
   const openWordPopover = (event: ReactMouseEvent, word: TextWord) => {
     const value = text.body.slice(word.start, word.end)
-    const cardIds = searchCards
-      .filter((card) => card.front.trim() === value)
-      .map((card) => card.id)
+    const cards = isAuxiliaryFragment(text.body, word.start, value)
+      ? searchCards.filter((card) => card.front.trim() === value)
+      : cardsMatchingText(value, searchCards)
+    const cardIds = cards.map((card) => card.id)
     setPopover({
       text: value,
       start: word.start,

@@ -290,6 +290,42 @@ describe('TranslationForm', () => {
     expect(onNavigate.mock.calls).toEqual([[-1], [1]])
   })
 
+  it('ищет карточки по изменённой форме', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
+    const card = makeCard({
+      id: 'go',
+      deckId: 'deck-1',
+      front: '行く',
+      meaning: 'идти',
+    })
+    store.data = makeData({ decks: [deck], cards: [card] })
+    render(
+      <TranslationForm
+        sentence={{ start: 0, end: 6, text: '行きました。' }}
+        translation=""
+        onDraftChange={noop}
+        onNavigate={noop}
+        onSave={noop}
+        onClose={noop}
+      />,
+    )
+
+    const sentence = document.querySelector('.translation-form-jp') as HTMLElement
+    const node = sentence.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 5)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+
+    fireEvent.contextMenu(sentence, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.lookupCards'))
+
+    expect(screen.getByText('行く')).toBeTruthy()
+    expect(screen.getByText('идти')).toBeTruthy()
+  })
+
   it('создаёт карточку из выделенного слова с предложением в заметке', () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
     store.data = makeData({ decks: [deck], cards: [] })

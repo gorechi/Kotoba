@@ -1244,7 +1244,7 @@ export const messages: Record<string, string> = {
   "texts.translationShortcut": "Enter — guardar e ir a la siguiente oración · Shift+Enter — nueva línea",
   "texts.workspaceShortcut": "Enter — siguiente oración · Shift+Enter — nueva línea",
   "texts.autosaveHint": "El borrador se guarda automáticamente",
-  "texts.lookupHint": "Selecciona una palabra y haz clic derecho para buscarla en tus tarjetas.",
+  "texts.lookupHint": "Selecciona una palabra o una forma verbal conjugada y haz clic derecho para buscarla en tus tarjetas.",
   "texts.speakSentence": "Escuchar la oración",
   "texts.speakWord": "Escuchar la palabra",
   "texts.previousSentence": "Oración anterior",

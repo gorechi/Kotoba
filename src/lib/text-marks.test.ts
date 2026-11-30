@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildTextMarks,
   cardsForTextSearch,
+  cardsMatchingText,
   mergeTextMarks,
   sameMarks,
 } from './text-marks'
@@ -74,6 +75,86 @@ describe('buildTextMarks', () => {
     expect(buildTextMarks('男の子がいる', cards)).toEqual([
       { start: 0, end: 3, cardIds: ['boy'] },
     ])
+  })
+
+  it('находит глагол и прилагательное в изменённой форме', () => {
+    const go = makeCard({ id: 'go', front: '行く' })
+    const eat = makeCard({ id: 'eat', front: '食べる' })
+    const high = makeCard({ id: 'high', front: '高い' })
+
+    expect(buildTextMarks('行きました', [go])).toEqual([
+      { start: 0, end: 5, cardIds: ['go'] },
+    ])
+    expect(buildTextMarks('食べています', [eat])).toEqual([
+      { start: 0, end: 6, cardIds: ['eat'] },
+    ])
+    expect(buildTextMarks('高かった', [high])).toEqual([
+      { start: 0, end: 4, cardIds: ['high'] },
+    ])
+    expect(buildTextMarks('食べてしまった', [eat])).toEqual([
+      { start: 0, end: 7, cardIds: ['eat'] },
+    ])
+
+    const good = makeCard({ id: 'good', front: 'いい' })
+    expect(buildTextMarks('よかった', [good])).toEqual([
+      { start: 0, end: 4, cardIds: ['good'] },
+    ])
+  })
+
+  it('деинфлектирует два глагола подряд', () => {
+    const go = makeCard({ id: 'go', front: '行く' })
+    const come = makeCard({ id: 'come', front: '来る' })
+
+    expect(buildTextMarks('行って来ます', [go, come])).toEqual([
+      { start: 0, end: 3, cardIds: ['go'] },
+      { start: 3, end: 6, cardIds: ['come'] },
+    ])
+  })
+
+  it('не путает существительные с похожими глаголами', () => {
+    expect(buildTextMarks('銀行', [makeCard({ front: '行く' })])).toEqual([])
+    expect(buildTextMarks('食べ物', [makeCard({ front: '食べる' })])).toEqual([])
+    expect(buildTextMarks('切手', [makeCard({ front: '切る' })])).toEqual([])
+    expect(buildTextMarks('行く', [makeCard({ front: '行い' })])).toEqual([])
+  })
+
+  it('не начинает разбор со служебных обломков внутри слова', () => {
+    const suru = makeCard({ id: 'suru', front: 'する' })
+
+    expect(buildTextMarks('行きました', [suru])).toEqual([])
+    expect(buildTextMarks('学生でした', [suru])).toEqual([])
+    expect(buildTextMarks('何をした', [suru])).toEqual([
+      { start: 2, end: 4, cardIds: ['suru'] },
+    ])
+  })
+
+  it('точное совпадение важнее деинфлексии', () => {
+    const student = makeCard({ id: 'student', front: '学生' })
+
+    expect(buildTextMarks('学生でした', [student])).toEqual([
+      { start: 0, end: 2, cardIds: ['student'] },
+    ])
+  })
+
+  it('ищет карточки по изменённой форме для панели слова', () => {
+    const go = makeCard({ id: 'go', front: '行く' })
+    const exact = makeCard({ id: 'exact', front: 'はい' })
+
+    expect(cardsMatchingText('行きました', [go]).map((card) => card.id)).toEqual([
+      'go',
+    ])
+    expect(cardsMatchingText('行きました。', [go]).map((card) => card.id)).toEqual([
+      'go',
+    ])
+    expect(cardsMatchingText('はい', [exact]).map((card) => card.id)).toEqual([
+      'exact',
+    ])
+    expect(cardsMatchingText('はい。', [exact]).map((card) => card.id)).toEqual([
+      'exact',
+    ])
+    expect(cardsMatchingText('食べ物', [makeCard({ front: '食べる' })])).toEqual(
+      [],
+    )
   })
 })
 

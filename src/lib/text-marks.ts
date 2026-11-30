@@ -1,9 +1,102 @@
 import type { Card, Deck, TextMark } from '../types'
-import { wordBoundaries } from './words'
+import { deinflect, isInflectable } from './deinflect'
+import { splitWords, wordBoundaries } from './words'
 
 interface Candidate {
   front: string
   cardIds: string[]
+}
+
+/** Максимальная длина формы, которую пробуем деинфлектировать. */
+const MAX_SPAN = 16
+
+/** Символы, через которые форма точно не продолжается. */
+const STOP_CHARS = new Set([
+  '。',
+  '、',
+  '！',
+  '？',
+  '!',
+  '?',
+  '…',
+  '.',
+  ',',
+  '「',
+  '」',
+  '『',
+  '』',
+  '（',
+  '）',
+  '(',
+  ')',
+  ' ',
+  '\n',
+  '\r',
+  '\t',
+])
+
+/** Частицы, после которых служебный глагол может начинать новое слово. */
+const PARTICLES = new Set(['は', 'が', 'を', 'に', 'と', 'も', 'の', 'へ', 'や', 'か', 'ね', 'よ'])
+
+/**
+ * Обломки спряжения, с которых не надо начинать новый разбор, если перед
+ * ними стоит часть другого слова: иначе «した» внутри «行きました» станет
+ * отдельным глаголом «する».
+ */
+const AUXILIARY_STARTS = new Set([
+  'た',
+  'て',
+  'で',
+  'だ',
+  'ま',
+  'まし',
+  'ました',
+  'ます',
+  'ませ',
+  'ません',
+  'し',
+  'した',
+  'して',
+  'き',
+  'きまし',
+  'きます',
+  'くれ',
+  'ください',
+  'しまう',
+  'しまった',
+  'しまって',
+  'いる',
+  'いた',
+  'いて',
+  'います',
+  'いません',
+  'いました',
+  'おく',
+  'おいた',
+  'おいて',
+  'みる',
+  'みた',
+  'みて',
+  'ある',
+  'あった',
+  'あって',
+  'ながら',
+  'たい',
+  'そう',
+  'すぎる',
+  'すぎた',
+  'すぎて',
+])
+
+/** Служебный обломок внутри другого слова, с которого нельзя начинать разбор. */
+export function isAuxiliaryFragment(
+  body: string,
+  start: number,
+  word: string,
+): boolean {
+  if (!AUXILIARY_STARTS.has(word) || start <= 0) return false
+  const previous = body[start - 1]
+  return !PARTICLES.has(previous) && !STOP_CHARS.has(previous)
 }
 
 /** Карточки, которые участвуют в связывании текста. Стандартные азбуки не считаем. */
@@ -17,8 +110,8 @@ export function cardsForTextSearch(cards: Card[], decks: Deck[]): Card[] {
 }
 
 /**
- * Ищет в тексте точные совпадения с написанием карточек.
- * Сначала побеждает более длинная фраза, затем — все карточки с тем же написанием.
+ * Ищет в тексте карточки: сначала точные совпадения по границам слов,
+ * затем изменённые формы глаголов и прилагательных.
  */
 export function buildTextMarks(body: string, cards: Card[]): TextMark[] {
   if (!body) return []
@@ -48,36 +141,123 @@ export function buildTextMarks(body: string, cards: Card[]): TextMark[] {
     candidates.sort((a, b) => b.front.length - a.front.length)
   }
 
-  const marks: TextMark[] = []
   const boundaries = wordBoundaries(body)
-  let index = 0
-  while (index < body.length) {
-    // Карточка должна начинаться и заканчиваться на границе слова.
-    // Иначе 水 внутри 水曜日 выглядит как совпадение, хотя это другое слово.
-    if (boundaries && !boundaries.has(index)) {
-      index += 1
-      continue
-    }
-    const candidates = byFirst.get(body[index])
-    if (candidates) {
-      const match = candidates.find(
-        (item) =>
-          body.startsWith(item.front, index) &&
-          (!boundaries || boundaries.has(index + item.front.length)),
-      )
-      if (match) {
-        marks.push({
-          start: index,
-          end: index + match.front.length,
-          cardIds: [...match.cardIds],
-        })
-        index += match.front.length
-        continue
+  const words = splitWords(body)
+  const starts = words.map((word) => word.start)
+  const wordAt = new Map(words.map((word) => [word.start, word.text]))
+  const wordStarts = new Set(
+    words.filter((word) => word.wordLike).map((word) => word.start),
+  )
+  const deinflectCache = new Map<string, string[]>()
+
+  const canStartDeinflection = (start: number): boolean => {
+    if (!wordStarts.has(start)) return false
+    const word = wordAt.get(start)
+    return !word || !isAuxiliaryFragment(body, start, word)
+  }
+
+  const exactAt = (start: number): Candidate | undefined => {
+    const candidates = byFirst.get(body[start])
+    if (!candidates) return undefined
+    return candidates.find(
+      (item) =>
+        body.startsWith(item.front, start) &&
+        (!boundaries || boundaries.has(start + item.front.length)),
+    )
+  }
+
+  const deinflectedAt = (
+    start: number,
+  ): { end: number; cardIds: string[] } | null => {
+    const limit = Math.min(body.length, start + MAX_SPAN)
+    let stop = limit
+    for (let index = start; index < limit; index += 1) {
+      if (STOP_CHARS.has(body[index])) {
+        stop = index
+        break
       }
     }
-    index += 1
+
+    for (let end = stop; end > start + 1; end -= 1) {
+      const surface = body.slice(start, end)
+      if (!isInflectable(surface)) continue
+
+      let forms = deinflectCache.get(surface)
+      if (!forms) {
+        forms = deinflect(surface)
+        deinflectCache.set(surface, forms)
+      }
+
+      const cardIds: string[] = []
+      for (const form of forms) {
+        const ids = grouped.get(form)
+        if (!ids) continue
+        for (const id of ids) {
+          if (!cardIds.includes(id)) cardIds.push(id)
+        }
+      }
+      if (cardIds.length > 0) return { end, cardIds }
+    }
+    return null
+  }
+
+  const marks: TextMark[] = []
+  let lastEnd = 0
+  for (const start of starts) {
+    if (start < lastEnd) continue
+
+    const exact = exactAt(start)
+    if (exact) {
+      marks.push({
+        start,
+        end: start + exact.front.length,
+        cardIds: [...exact.cardIds],
+      })
+      lastEnd = start + exact.front.length
+      continue
+    }
+
+    const inflected = canStartDeinflection(start) ? deinflectedAt(start) : null
+    if (inflected) {
+      marks.push({ start, end: inflected.end, cardIds: inflected.cardIds })
+      lastEnd = inflected.end
+    }
   }
   return marks
+}
+
+/**
+ * Карточки, подходящие к выделенному тексту: точное написание или
+ * словарная форма после обратного спряжения.
+ */
+export function cardsMatchingText(text: string, cards: Card[]): Card[] {
+  const value = text.trim()
+  if (!value) return []
+
+  const clean = value
+    .replace(/^[\s「『（(]+/u, '')
+    .replace(/[\s。、！？!?…」』）)]+$/u, '')
+  const variants = clean && clean !== value ? [value, clean] : [value]
+
+  for (const variant of variants) {
+    const exact = cards.filter((card) => card.front.trim() === variant)
+    if (exact.length > 0) return exact
+  }
+
+  const forms = new Set<string>()
+  let hasInflected = false
+  for (const variant of variants) {
+    for (const form of deinflect(variant)) {
+      forms.add(form)
+      if (form !== variant) hasInflected = true
+    }
+  }
+  if (!hasInflected) return []
+
+  return cards.filter((card) => {
+    const front = card.front.trim()
+    return !variants.includes(front) && forms.has(front)
+  })
 }
 
 function overlaps(a: TextMark, b: TextMark): boolean {

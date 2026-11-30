@@ -140,6 +140,41 @@ describe('TextReader', () => {
     expect(link.getAttribute('href')).toBe('https://example.com')
   })
 
+  it('не показывает кнопку карточки при правом клике по выделению', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const range = document.createRange()
+    range.selectNodeContents(article)
+    range.getBoundingClientRect = () =>
+      ({
+        left: 10,
+        top: 10,
+        right: 60,
+        bottom: 30,
+        width: 50,
+        height: 20,
+        x: 10,
+        y: 10,
+        toJSON: () => ({}),
+      }) as DOMRect
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+
+    fireEvent.mouseUp(article, { button: 2 })
+    expect(screen.queryByText('texts.createCard')).toBeNull()
+
+    fireEvent.mouseUp(article, { button: 0 })
+    expect(screen.getByText('texts.createCard')).toBeTruthy()
+
+    fireEvent.contextMenu(article)
+    expect(screen.queryByText('texts.createCard')).toBeNull()
+  })
+
   it('находит глагол в изменённой форме', () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
     const card = makeCard({

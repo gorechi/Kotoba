@@ -244,6 +244,11 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     })
   }
 
+  const handleMouseUp = (event: ReactMouseEvent<HTMLElement>) => {
+    if (event.button !== 0) return
+    handleSelection()
+  }
+
   const openDeckPicker = () => {
     if (!selection) return
     if (availableDecks.length === 0) {
@@ -557,9 +562,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               cardMode && !showMarks ? ' hide-marks' : ''
             }`}
             ref={readerRef}
-            onMouseUp={handleSelection}
+            onMouseUp={handleMouseUp}
             onKeyUp={handleSelection}
             onClick={handleReaderClick}
+            onContextMenu={() => setSelection(null)}
           >
             {cardMode ? renderMarked() : renderPlain()}
           </article>

@@ -1267,6 +1267,7 @@ export const messages: Record<string, string> = {
   "texts.lookupResults": "Карточки для «{word}»",
   "texts.lookupEmpty": "Ничего не найдено",
   "texts.glossAction": "Добавить пометку",
+  "texts.glossEdit": "Изменить пометку",
   "texts.glossTitle": "Пометка",
   "texts.glossLabel": "Перевод или значение",
   "texts.glossPlaceholder": "Например: имя",

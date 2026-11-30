@@ -23,6 +23,7 @@ export function GlossText({ text, glosses }: GlossTextProps) {
       <span
         key={`${match.start}-${match.term}`}
         className="text-gloss"
+        data-gloss-term={match.term}
         title={match.gloss}
       >
         {text.slice(match.start, match.end)}

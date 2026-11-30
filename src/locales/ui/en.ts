@@ -1259,6 +1259,7 @@ export const messages: Record<string, string> = {
   "texts.lookupResults": "Cards for “{word}”",
   "texts.lookupEmpty": "Nothing found",
   "texts.glossAction": "Add note",
+  "texts.glossEdit": "Edit note",
   "texts.glossTitle": "Note",
   "texts.glossLabel": "Translation or meaning",
   "texts.glossPlaceholder": "For example: name",

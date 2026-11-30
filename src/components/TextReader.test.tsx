@@ -202,6 +202,28 @@ describe('TextReader', () => {
     expect(updated.texts[0].glosses).toEqual([{ term: 'はい', gloss: 'да' }])
   })
 
+  it('удаляет пометку из меню по правому клику в режиме текста', () => {
+    const base = createTextDocument('Текст', 'はい。', 1)
+    const text = {
+      ...base,
+      glosses: [{ term: 'はい', gloss: 'да' }],
+    }
+    store.data = makeData({ texts: [text] })
+    store.update.mockClear()
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const gloss = document.querySelector('.text-gloss') as HTMLElement
+    fireEvent.contextMenu(gloss, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.glossRemove'))
+
+    const updated = store.update.mock.calls
+      .map(([fn]) => fn(store.data))
+      .find((data: ReturnType<typeof makeData>) => data.texts[0].glosses.length === 0)
+
+    expect(updated).toBeTruthy()
+  })
+
   it('показывает ссылку на источник текста', () => {
     const text = createTextDocument('Текст', 'はい。', 1, [], [], {
       source: 'https://example.com',

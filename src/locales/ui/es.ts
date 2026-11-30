@@ -1255,6 +1255,7 @@ export const messages: Record<string, string> = {
   "texts.lookupResults": "Tarjetas para «{word}»",
   "texts.lookupEmpty": "No se encontró nada",
   "texts.glossAction": "Añadir nota",
+  "texts.glossEdit": "Editar nota",
   "texts.glossTitle": "Nota",
   "texts.glossLabel": "Traducción o significado",
   "texts.glossPlaceholder": "Por ejemplo: nombre",

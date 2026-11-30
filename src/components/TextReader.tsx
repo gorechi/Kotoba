@@ -28,6 +28,7 @@ import {
   sameMarks,
 } from '../lib/text-marks'
 import { CardForm } from './CardForm'
+import { GlossEditor } from './GlossEditor'
 import { GlossText } from './GlossText'
 import { Icon } from './Icon'
 import { KanjiCardForm } from './KanjiCardForm'
@@ -47,6 +48,12 @@ interface TextSelection {
 }
 
 interface SelectionMenuState extends TextSelection {
+  x: number
+  y: number
+}
+
+interface GlossMenuState {
+  term: string
   x: number
   y: number
 }
@@ -75,6 +82,11 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [mode, setMode] = useState<'text' | 'cards' | 'translation'>('text')
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const [selectionMenu, setSelectionMenu] = useState<SelectionMenuState | null>(null)
+  const [glossMenu, setGlossMenu] = useState<GlossMenuState | null>(null)
+  const [glossEditor, setGlossEditor] = useState<{
+    term: string
+    value: string
+  } | null>(null)
   const [cardTarget, setCardTarget] = useState<TextSelection | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
   const [cardForm, setCardForm] = useState<{
@@ -89,6 +101,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const readerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
   const selectionMenuRef = useRef<HTMLDivElement>(null)
+  const glossMenuRef = useRef<HTMLDivElement>(null)
 
   const dateFormat = useMemo(
     () => new Intl.DateTimeFormat(locale.intl, { dateStyle: 'medium' }),
@@ -197,15 +210,23 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   }, [popover])
 
   useEffect(() => {
-    if (!selectionMenu) return
+    if (!selectionMenu && !glossMenu) return
     const onDown = (event: PointerEvent) => {
       if (selectionMenuRef.current?.contains(event.target as Node)) return
+      if (glossMenuRef.current?.contains(event.target as Node)) return
       setSelectionMenu(null)
+      setGlossMenu(null)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectionMenu(null)
+      if (event.key === 'Escape') {
+        setSelectionMenu(null)
+        setGlossMenu(null)
+      }
     }
-    const onScroll = () => setSelectionMenu(null)
+    const onScroll = () => {
+      setSelectionMenu(null)
+      setGlossMenu(null)
+    }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
     window.addEventListener('scroll', onScroll, true)
@@ -216,12 +237,13 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onScroll)
     }
-  }, [selectionMenu])
+  }, [selectionMenu, glossMenu])
 
   useEffect(() => {
     const close = () => {
       setPopover(null)
       setSelectionMenu(null)
+      setGlossMenu(null)
     }
     window.addEventListener('scroll', close, true)
     window.addEventListener('resize', close)
@@ -248,7 +270,35 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     return { text: selectedText, start, end }
   }
 
+  const setGloss = (term: string, gloss: string | null) => {
+    update((current) => {
+      const next = setTextGloss(current, text.id, term, gloss)
+      if (!gloss) return next
+      return {
+        ...next,
+        settings: {
+          ...next.settings,
+          textGlossMarks: true,
+        },
+      }
+    })
+  }
+
   const handleContextMenu = (event: ReactMouseEvent<HTMLElement>) => {
+    const gloss = (event.target as HTMLElement).closest<HTMLElement>('.text-gloss')
+    const glossTerm = gloss?.dataset.glossTerm
+    if (glossTerm) {
+      event.preventDefault()
+      event.stopPropagation()
+      setSelectionMenu(null)
+      setGlossMenu({
+        term: glossTerm,
+        x: Math.min(window.innerWidth - 220, Math.max(8, event.clientX)),
+        y: Math.min(window.innerHeight - 140, Math.max(8, event.clientY)),
+      })
+      return
+    }
+
     const selected = readSelection()
     if (!selected) {
       setSelectionMenu(null)
@@ -261,6 +311,20 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       x: Math.min(window.innerWidth - 220, Math.max(8, event.clientX)),
       y: Math.min(window.innerHeight - 120, Math.max(8, event.clientY)),
     })
+  }
+
+  const editGloss = () => {
+    if (!glossMenu) return
+    const existing =
+      (text.glosses ?? []).find((entry) => entry.term === glossMenu.term)?.gloss ?? ''
+    setGlossEditor({ term: glossMenu.term, value: existing })
+    setGlossMenu(null)
+  }
+
+  const removeGloss = () => {
+    if (!glossMenu) return
+    setGloss(glossMenu.term, null)
+    setGlossMenu(null)
   }
 
   const copySelection = async () => {
@@ -474,19 +538,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       glosses={text.glosses ?? []}
       showGlosses={showGlosses}
       onToggleGlosses={toggleGlosses}
-      onSetGloss={(term, gloss) => {
-        update((current) => {
-          const next = setTextGloss(current, text.id, term, gloss)
-          if (!gloss) return next
-          return {
-            ...next,
-            settings: {
-              ...next.settings,
-              textGlossMarks: true,
-            },
-          }
-        })
-      }}
+      onSetGloss={setGloss}
     />
   )
 
@@ -656,6 +708,37 @@ export function TextReader({ text, onBack }: TextReaderProps) {
             </div>
           )}
 
+          {glossMenu && (
+            <div
+              ref={glossMenuRef}
+              className="context-menu"
+              role="menu"
+              aria-label={t('texts.glossTitle')}
+              style={{ left: glossMenu.x, top: glossMenu.y }}
+              onContextMenu={(event) => event.preventDefault()}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="context-menu-item"
+                onClick={editGloss}
+              >
+                <span>{t('texts.glossEdit')}</span>
+                <Icon name="pencil" size={14} />
+              </button>
+              <div className="context-menu-separator" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="context-menu-item"
+                onClick={removeGloss}
+              >
+                <span>{t('texts.glossRemove')}</span>
+                <Icon name="trash" size={14} />
+              </button>
+            </div>
+          )}
+
           {popover && (
             <div
               ref={popoverRef}
@@ -718,6 +801,25 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           )}
         </>,
         document.body,
+      )}
+
+      {glossEditor && (
+        <GlossEditor
+          term={glossEditor.term}
+          initialValue={glossEditor.value}
+          canRemove={(text.glosses ?? []).some(
+            (entry) => entry.term === glossEditor.term,
+          )}
+          onSave={(value) => {
+            setGloss(glossEditor.term, value)
+            setGlossEditor(null)
+          }}
+          onRemove={() => {
+            setGloss(glossEditor.term, null)
+            setGlossEditor(null)
+          }}
+          onClose={() => setGlossEditor(null)}
+        />
       )}
 
       {cardTarget && (

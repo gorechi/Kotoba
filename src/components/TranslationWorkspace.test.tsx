@@ -254,6 +254,27 @@ describe('TranslationWorkspace', () => {
     expect(onToggleGlosses).toHaveBeenCalled()
   })
 
+  it('открывает действия пометки по правому клику на подсветку', () => {
+    const onSetGloss = vi.fn()
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 3, text: 'はい。', paragraphStart: true }]}
+        glosses={[{ term: 'はい', gloss: 'да' }]}
+        onSetGloss={onSetGloss}
+      />,
+    )
+
+    const gloss = document.querySelector('.text-gloss') as HTMLElement
+    fireEvent.contextMenu(gloss, { clientX: 20, clientY: 20 })
+
+    expect(screen.getByText('texts.glossEdit')).toBeTruthy()
+    expect(screen.getByText('texts.glossRemove')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('texts.glossRemove'))
+    expect(onSetGloss).toHaveBeenCalledWith('はい', null)
+  })
+
   it('добавляет пометку из выделенного фрагмента', () => {
     const onSetGloss = vi.fn()
     render(

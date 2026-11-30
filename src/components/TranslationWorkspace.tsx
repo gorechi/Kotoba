@@ -12,6 +12,7 @@ import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { cardsMatchingText } from '../lib/text-marks'
 import { CardForm } from './CardForm'
+import { GlossEditor } from './GlossEditor'
 import { GlossText } from './GlossText'
 import { Icon } from './Icon'
 import { KanjiCardForm } from './KanjiCardForm'
@@ -57,6 +58,8 @@ interface MenuState {
   x: number
   y: number
   text: string
+  /** Меню открыто по правому клику на подсвеченную пометку. */
+  gloss?: boolean
 }
 
 function TranslationRow({
@@ -93,7 +96,6 @@ function TranslationRow({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  const glossInputRef = useRef<HTMLInputElement>(null)
   const draftRef = useRef(onDraftChange)
   const lastSavedRef = useRef(translation)
   const valueRef = useRef(value)
@@ -157,6 +159,20 @@ function TranslationRow({
   }
 
   const handleContextMenu = (event: ReactMouseEvent) => {
+    const gloss = (event.target as HTMLElement).closest<HTMLElement>('.text-gloss')
+    const glossTerm = gloss?.dataset.glossTerm
+    if (glossTerm) {
+      event.preventDefault()
+      event.stopPropagation()
+      setMenu({
+        x: Math.min(window.innerWidth - 240, Math.max(8, event.clientX)),
+        y: Math.min(window.innerHeight - 140, Math.max(8, event.clientY)),
+        text: glossTerm,
+        gloss: true,
+      })
+      return
+    }
+
     const container = textRef.current
     const selected = window.getSelection()
     if (!container || !selected || selected.isCollapsed || selected.rangeCount === 0) {
@@ -195,18 +211,9 @@ function TranslationRow({
     setMenu(null)
   }
 
-  const saveGloss = () => {
-    if (!glossEditor) return
-    const value = glossEditor.value.trim()
-    if (!value) return
-    onSetGloss(glossEditor.term, value)
-    setGlossEditor(null)
-  }
-
-  const removeGloss = () => {
-    if (!glossEditor) return
-    onSetGloss(glossEditor.term, null)
-    setGlossEditor(null)
+  const removeGloss = (term: string) => {
+    onSetGloss(term, null)
+    setMenu(null)
   }
 
   const runLookup = () => {
@@ -418,104 +425,83 @@ function TranslationRow({
             className="context-menu translation-lookup-menu"
             style={{ left: menu.x, top: menu.y }}
           >
-            <button
-              type="button"
-              className="context-menu-item"
-              onClick={() => void copySelection()}
-            >
-              <span>{t('contextMenu.copy')}</span>
-              <kbd>Ctrl+C</kbd>
-            </button>
-            <div className="context-menu-separator" role="separator" />
-            <button
-              type="button"
-              className="context-menu-item"
-              onClick={openGlossEditor}
-            >
-              <span>{t('texts.glossAction')}</span>
-              <Icon name="bookmark" size={14} />
-            </button>
-            <button
-              type="button"
-              className="context-menu-item"
-              onClick={runLookup}
-            >
-              <span>{t('texts.lookupCards')}</span>
-              <Icon name="search" size={14} />
-            </button>
-            <button
-              type="button"
-              className="context-menu-item"
-              onClick={openCardPicker}
-            >
-              <span>{t('texts.createCard')}</span>
-              <Icon name="plus" size={14} />
-            </button>
+            {menu.gloss ? (
+              <>
+                <button
+                  type="button"
+                  className="context-menu-item"
+                  onClick={openGlossEditor}
+                >
+                  <span>{t('texts.glossEdit')}</span>
+                  <Icon name="pencil" size={14} />
+                </button>
+                <div className="context-menu-separator" role="separator" />
+                <button
+                  type="button"
+                  className="context-menu-item"
+                  onClick={() => removeGloss(menu.text)}
+                >
+                  <span>{t('texts.glossRemove')}</span>
+                  <Icon name="trash" size={14} />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="context-menu-item"
+                  onClick={() => void copySelection()}
+                >
+                  <span>{t('contextMenu.copy')}</span>
+                  <kbd>Ctrl+C</kbd>
+                </button>
+                <div className="context-menu-separator" role="separator" />
+                <button
+                  type="button"
+                  className="context-menu-item"
+                  onClick={openGlossEditor}
+                >
+                  <span>{t('texts.glossAction')}</span>
+                  <Icon name="bookmark" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="context-menu-item"
+                  onClick={runLookup}
+                >
+                  <span>{t('texts.lookupCards')}</span>
+                  <Icon name="search" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="context-menu-item"
+                  onClick={openCardPicker}
+                >
+                  <span>{t('texts.createCard')}</span>
+                  <Icon name="plus" size={14} />
+                </button>
+              </>
+            )}
           </div>
         ),
         document.body,
       )}
 
       {glossEditor && (
-        <Modal
-          title={t('texts.glossTitle')}
+        <GlossEditor
+          term={glossEditor.term}
+          initialValue={glossEditor.value}
+          canRemove={glosses.some((entry) => entry.term === glossEditor.term)}
+          onSave={(value) => {
+            onSetGloss(glossEditor.term, value)
+            setGlossEditor(null)
+          }}
+          onRemove={() => {
+            onSetGloss(glossEditor.term, null)
+            setGlossEditor(null)
+          }}
           onClose={() => setGlossEditor(null)}
-          initialFocusRef={glossInputRef}
-          footer={
-            <>
-              {glosses.some((entry) => entry.term === glossEditor.term) && (
-                <button
-                  type="button"
-                  className="btn btn-danger-ghost gloss-editor-remove"
-                  onClick={removeGloss}
-                >
-                  {t('texts.glossRemove')}
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setGlossEditor(null)}
-              >
-                {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={saveGloss}
-                disabled={!glossEditor.value.trim()}
-              >
-                {t('common.save')}
-              </button>
-            </>
-          }
-        >
-          <div className="gloss-editor">
-            <p className="gloss-editor-term">{glossEditor.term}</p>
-            <div className="field">
-              <label htmlFor={`translation-gloss-${index}`}>
-                {t('texts.glossLabel')}
-              </label>
-              <input
-                id={`translation-gloss-${index}`}
-                ref={glossInputRef}
-                value={glossEditor.value}
-                onChange={(event) =>
-                  setGlossEditor({ ...glossEditor, value: event.target.value })
-                }
-                onKeyDown={(event) => {
-                  if (event.nativeEvent.isComposing) return
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    saveGloss()
-                  }
-                }}
-                placeholder={t('texts.glossPlaceholder')}
-              />
-            </div>
-            <p className="gloss-editor-hint">{t('texts.glossHint')}</p>
-          </div>
-        </Modal>
+        />
       )}
 
       {cardForm &&

@@ -103,11 +103,7 @@ export function Texts() {
       : isStoryFilter
         ? groups.visibleStories.filter((story) => story.id === storyFilter)
         : []
-  const showOther =
-    (storyFilter === 'all' || storyFilter === 'none') &&
-    (groups.other.length > 0 ||
-      groups.visibleStories.length === 0 ||
-      storyFilter === 'none')
+  const showOther = storyFilter === 'all' || storyFilter === 'none'
 
   const renderCard = (text: TextDocument) => (
     <article className="text-card" key={text.id}>

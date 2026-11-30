@@ -190,6 +190,29 @@ describe('Texts', () => {
     ).toBeLessThan(document.body.innerHTML.indexOf('Без истории'))
   })
 
+  it('показывает «Прочие тексты» с созданием при фильтре «Все»', () => {
+    const story = { id: 'story-1', title: 'История', createdAt: 1 }
+    store.data = {
+      texts: [
+        createTextDocument('В истории', 'はい。', 3, [], [], {
+          storyId: 'story-1',
+        }),
+      ],
+      stories: [story],
+      cards: [],
+      decks: [],
+      trash: [],
+      settings: { trashRetentionDays: 10 },
+    }
+
+    render(<Texts />)
+
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'texts.otherTexts' }),
+    ).toBeTruthy()
+    expect(screen.getByText('texts.newCardTitle')).toBeTruthy()
+  })
+
   it('фильтрует тексты по истории', () => {
     const story = { id: 'story-1', title: 'История', createdAt: 1 }
     store.data = {

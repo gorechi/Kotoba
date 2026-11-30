@@ -157,6 +157,17 @@ button {
   background-clip: content-box;
 }
 
+/* В текстовых полях курсор над полосой прокрутки не должен становиться
+   текстовым: это сбивает с толку. */
+input::-webkit-scrollbar,
+input::-webkit-scrollbar-track,
+input::-webkit-scrollbar-thumb,
+textarea::-webkit-scrollbar,
+textarea::-webkit-scrollbar-track,
+textarea::-webkit-scrollbar-thumb {
+  cursor: default;
+}
+
 .app {
   height: 100vh;
   display: flex;

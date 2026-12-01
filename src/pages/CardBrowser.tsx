@@ -7,15 +7,11 @@ import {
   deckTitle,
   isProtectedDeck,
 } from '../lib/content'
-import {
-  CARD_TEMPLATES,
-  cardTemplateDescription,
-  cardTemplateName,
-} from '../lib/card-templates'
+import { CARD_TEMPLATES, cardTemplateName } from '../lib/card-templates'
 import { freshSrs, knownSrs } from '../lib/srs'
 import { trashCards } from '../lib/trash'
 import { Icon } from '../components/Icon'
-import { ConfirmDialog, Modal } from '../components/Modal'
+import { ConfirmDialog } from '../components/Modal'
 import { CardPreview } from '../components/CardPreview'
 import { DeckForm } from '../components/DeckForm'
 import { Select } from '../components/Select'
@@ -79,8 +75,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
   const [tagDraft, setTagDraft] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [creatingDeck, setCreatingDeck] = useState<CardTemplate | null>(null)
-  const [templateDialogOpen, setTemplateDialogOpen] = useState(false)
-  const [bulkTemplate, setBulkTemplate] = useState<CardTemplate>('word')
   const [draggingIds, setDraggingIds] = useState<string[]>([])
   const [dragOverDeck, setDragOverDeck] = useState<string | null>(null)
   const openedFocusRef = useRef<string | null>(null)
@@ -286,23 +280,16 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     setSelected(new Set())
   }
 
-  const openTemplateDialog = () => {
-    if (selectionHasProtected || selectedCards.length === 0) return
-    setBulkTemplate(selectedCards[0].template)
-    setTemplateDialogOpen(true)
-  }
-
-  const applyBulkTemplate = () => {
+  const applyBulkTemplate = (template: CardTemplate) => {
     if (selectionHasProtected || selected.size === 0) return
     const count = selected.size
     update((current) => ({
       ...current,
       cards: current.cards.map((card) =>
-        selected.has(card.id) ? { ...card, template: bulkTemplate } : card,
+        selected.has(card.id) ? { ...card, template } : card,
       ),
     }))
     trackWork()
-    setTemplateDialogOpen(false)
     setNotice(t('browser.noticeTemplateChanged', { n: count }))
   }
 
@@ -592,15 +579,26 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
                     </Select>
                   </div>
 
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-small"
-                    onClick={openTemplateDialog}
-                    disabled={selectionHasProtected}
-                  >
-                    <Icon name="sliders" size={14} />
-                    {t('browser.chooseTemplate')}
-                  </button>
+                  <div className="browser-bulk-select">
+                    <Select
+                      aria-label={t('browser.templateSelect')}
+                      value=""
+                      disabled={selectionHasProtected}
+                      onChange={(event) => {
+                        const value = event.target.value as CardTemplate
+                        if (value) applyBulkTemplate(value)
+                      }}
+                    >
+                      <option value="" disabled>
+                        {t('browser.templateSelect')}
+                      </option>
+                      {CARD_TEMPLATES.map((template) => (
+                        <option key={template} value={template}>
+                          {cardTemplateName(t, template)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
 
                   <div className="browser-tag-add">
                     <input
@@ -826,51 +824,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
           onClose={() => setPendingDelete(false)}
           onConfirm={deleteSelected}
         />
-      )}
-
-      {templateDialogOpen && (
-        <Modal
-          title={t('browser.templateTitle')}
-          subtitle={t('browser.templateSubtitle', { n: selected.size })}
-          onClose={() => setTemplateDialogOpen(false)}
-          footer={
-            <>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setTemplateDialogOpen(false)}
-              >
-                {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={applyBulkTemplate}
-              >
-                {t('browser.templateApply')}
-              </button>
-            </>
-          }
-        >
-          <div className="field">
-            <label htmlFor="bulk-card-template">{t('browser.template')}</label>
-            <Select
-              id="bulk-card-template"
-              value={bulkTemplate}
-              onChange={(event) =>
-                setBulkTemplate(event.target.value as CardTemplate)
-              }
-            >
-              {CARD_TEMPLATES.map((template) => (
-                <option key={template} value={template}>
-                  {cardTemplateName(t, template)}
-                </option>
-              ))}
-            </Select>
-            <p className="field-hint">{cardTemplateDescription(t, bulkTemplate)}</p>
-            <p className="field-hint">{t('browser.templateHint')}</p>
-          </div>
-        </Modal>
       )}
 
       {creatingDeck && (

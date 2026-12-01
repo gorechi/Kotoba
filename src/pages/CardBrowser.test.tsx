@@ -42,11 +42,8 @@ describe('CardBrowser', () => {
 
     fireEvent.click(screen.getByLabelText('ねこ'))
     fireEvent.click(screen.getByLabelText('いぬ'))
-    fireEvent.click(screen.getByText('browser.chooseTemplate'))
-
-    fireEvent.click(screen.getByLabelText('browser.template'))
+    fireEvent.click(screen.getByLabelText('browser.templateSelect'))
     fireEvent.click(screen.getByRole('option', { name: 'kana' }))
-    fireEvent.click(screen.getByText('browser.templateApply'))
 
     const update = store.update.mock.calls[0][0] as (current: unknown) => {
       cards: { template: string }[]

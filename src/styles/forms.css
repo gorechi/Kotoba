@@ -720,8 +720,21 @@
   margin-top: 2px;
 }
 
+.verb-class-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
 .verb-class-row .field {
+  flex: 0 0 280px;
   max-width: 280px;
+}
+
+.verb-class-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-bottom: 2px;
 }
 
 .verb-form-grid {
@@ -827,5 +840,15 @@
   .verb-form-grid,
   .verb-forms-grid {
     grid-template-columns: 1fr;
+  }
+
+  .verb-class-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .verb-class-hint {
+    padding-bottom: 0;
   }
 }

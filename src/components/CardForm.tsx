@@ -17,11 +17,7 @@ import type {
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardExampleTranslation, cardMeaning, deckTitle } from '../lib/content'
-import {
-  CARD_TEMPLATES,
-  cardTemplateDescription,
-  cardTemplateName,
-} from '../lib/card-templates'
+import { CARD_TEMPLATES, cardTemplateName } from '../lib/card-templates'
 import {
   VERB_CLASSES,
   VERB_CLASS_LABEL_KEYS,
@@ -527,8 +523,6 @@ export function CardForm({
                 </option>
               ))}
             </Select>
-            <p className="field-hint">{cardTemplateDescription(t, template)}</p>
-            <p className="field-hint">{t('cardForm.templateHint')}</p>
           </div>
 
           <div className="form-row">
@@ -559,7 +553,6 @@ export function CardForm({
                   maxLength={80}
                   autoFocus
                   inputRef={frontRef}
-                  tip={t('cardForm.frontTip')}
                 />
               )}
             </div>
@@ -641,8 +634,10 @@ export function CardForm({
                       </option>
                     ))}
                   </Select>
-                  <p className="field-hint">{t('verbForm.classHint')}</p>
                 </div>
+                <p className="field-hint verb-class-hint">
+                  {t('verbForm.classHint')}
+                </p>
               </div>
 
               {front.trim() ? (

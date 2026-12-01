@@ -11,6 +11,8 @@ import type {
   CardExample,
   CardReading,
   CardTemplate,
+  VerbClass,
+  VerbFormKey,
 } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
@@ -20,6 +22,14 @@ import {
   cardTemplateDescription,
   cardTemplateName,
 } from '../lib/card-templates'
+import {
+  VERB_CLASSES,
+  VERB_CLASS_LABEL_KEYS,
+  VERB_FORMS,
+  detectVerbClass,
+  generateVerbForms,
+  verbFormOverrides,
+} from '../lib/verb-forms'
 import { freshSrs } from '../lib/srs'
 import { detectKanaScript } from '../lib/kana-script'
 import { guessKanaMode, suggestReading, type KanaMode } from '../lib/romaji'
@@ -94,6 +104,19 @@ export function CardForm({
   const [frontMode, setFrontMode] = useState<KanaMode>(() =>
     guessKanaMode(startFront, 'hiragana'),
   )
+  const initialVerbClass =
+    card?.verbClass ?? detectVerbClass(startFront, card?.reading ?? '')
+  const initialGenerated = generateVerbForms(
+    startFront,
+    initialVerbClass,
+    card?.reading ?? '',
+  )
+  const [verbClass, setVerbClass] = useState<VerbClass>(initialVerbClass)
+  const [verbValues, setVerbValues] = useState<Record<VerbFormKey, string>>({
+    ...initialGenerated,
+    ...(card?.verbForms ?? {}),
+  })
+  const [verbClassManual, setVerbClassManual] = useState(false)
   const [readings, setReadings] = useState<CardReading[]>(() =>
     card?.readings.length ? card.readings : [emptyReading()],
   )
@@ -112,9 +135,11 @@ export function CardForm({
     keepOpen: boolean
   } | null>(null)
   const frontRef = useRef<HTMLInputElement>(null)
+  const lastVerbSourceRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (isKanji) return
+    if (card && front === card.front) return
     const cleanFront = front.trim()
     if (!cleanFront) {
       setReading('')
@@ -125,11 +150,62 @@ export function CardForm({
     } else {
       setReading(suggestReading(cleanFront))
     }
-  }, [front, defaultTranscription, isKanji])
+  }, [front, defaultTranscription, isKanji, card])
+
+  useEffect(() => {
+    if (template !== 'verb' || verbClassManual) return
+    const source = `${front.trim()}\u0000${reading.trim()}`
+    if (lastVerbSourceRef.current === source) return
+    if (lastVerbSourceRef.current === null) {
+      lastVerbSourceRef.current = source
+      const sameFront = front.trim() === (card?.front ?? '').trim()
+      const initialClass =
+        sameFront && card?.verbClass
+          ? card.verbClass
+          : detectVerbClass(front, reading)
+      setVerbClass(initialClass)
+      const generated = generateVerbForms(front, initialClass, reading)
+      const overrides = sameFront ? (card?.verbForms ?? {}) : {}
+      setVerbValues({ ...generated, ...overrides })
+      return
+    }
+    lastVerbSourceRef.current = source
+    const nextClass = detectVerbClass(front, reading)
+    setVerbClass(nextClass)
+    setVerbValues(generateVerbForms(front, nextClass, reading))
+  }, [front, reading, template, verbClassManual])
+
+  const changeTemplate = (value: CardTemplate) => {
+    setTemplate(value)
+    if (value === 'verb') {
+      lastVerbSourceRef.current = null
+      setVerbClassManual(false)
+    }
+  }
 
   const changeFront = (value: string) => {
     setFront(value)
     setError('')
+    if (template === 'verb') setVerbClassManual(false)
+  }
+
+  const changeReading = (value: string) => {
+    setReading(value)
+    if (template === 'verb') setVerbClassManual(false)
+  }
+
+  const changeVerbClass = (value: VerbClass) => {
+    setVerbClassManual(true)
+    setVerbClass(value)
+    setVerbValues(generateVerbForms(front, value, reading))
+  }
+
+  const changeVerbForm = (key: VerbFormKey, value: string) => {
+    setVerbValues((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const resetVerbForms = () => {
+    setVerbValues(generateVerbForms(front, verbClass, reading))
   }
 
   const transcriptionFor = (kana: string) =>
@@ -236,6 +312,20 @@ export function CardForm({
     })
     const savedReadings = isKanji ? cleanReadings : (card?.readings ?? [])
     const savedExamples = isKanji ? nextExamples : (card?.examples ?? [])
+    const generatedVerbForms =
+      template === 'verb'
+        ? generateVerbForms(cleanFront, verbClass, cleanReading)
+        : null
+    const computedVerbOverrides = generatedVerbForms
+      ? verbFormOverrides(generatedVerbForms, verbValues)
+      : undefined
+    const savedVerbClass = template === 'verb' ? verbClass : card?.verbClass
+    const savedVerbForms =
+      template === 'verb'
+        ? computedVerbOverrides && Object.keys(computedVerbOverrides).length
+          ? computedVerbOverrides
+          : undefined
+        : card?.verbForms
 
     const createdCard: Card | null = card
       ? null
@@ -243,6 +333,8 @@ export function CardForm({
           id: uid('card'),
           deckId,
           template,
+          verbClass: savedVerbClass,
+          verbForms: savedVerbForms,
           front: cleanFront,
           reading: cleanReading,
           meaning: nextMeaning,
@@ -268,6 +360,8 @@ export function CardForm({
               ? {
                   ...item,
                   template,
+                  verbClass: savedVerbClass,
+                  verbForms: savedVerbForms,
                   front: cleanFront,
                   reading: cleanReading,
                   meaning: nextMeaning,
@@ -305,6 +399,8 @@ export function CardForm({
     setFrequency('')
     setError('')
     resetRows()
+    setVerbValues(generateVerbForms('', verbClass, ''))
+    setVerbClassManual(false)
     window.requestAnimationFrame(() => frontRef.current?.focus())
   }
 
@@ -422,7 +518,7 @@ export function CardForm({
               id="card-template"
               value={template}
               onChange={(event) =>
-                setTemplate(event.target.value as CardTemplate)
+                changeTemplate(event.target.value as CardTemplate)
               }
             >
               {CARD_TEMPLATES.map((item) => (
@@ -473,7 +569,7 @@ export function CardForm({
                 <input
                   id="card-reading"
                   value={reading}
-                  onChange={(event) => setReading(event.target.value)}
+                  onChange={(event) => changeReading(event.target.value)}
                   placeholder={
                     defaultTranscription === 'cyrillic'
                       ? t('cardForm.readingPlaceholderCyrillic')
@@ -509,6 +605,72 @@ export function CardForm({
                 maxLength={160}
               />
             </div>
+          )}
+
+          {template === 'verb' && (
+            <section className="verb-block">
+              <div className="verb-block-head">
+                <div>
+                  <h3>{t('verbForm.title')}</h3>
+                  <p className="field-hint">{t('verbForm.hint')}</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  onClick={resetVerbForms}
+                  disabled={!front.trim()}
+                >
+                  <Icon name="rotate" size={14} />
+                  {t('verbForm.reset')}
+                </button>
+              </div>
+
+              <div className="verb-class-row">
+                <div className="field">
+                  <label htmlFor="verb-class">{t('verbForm.class')}</label>
+                  <Select
+                    id="verb-class"
+                    value={verbClass}
+                    onChange={(event) =>
+                      changeVerbClass(event.target.value as VerbClass)
+                    }
+                  >
+                    {VERB_CLASSES.map((item) => (
+                      <option key={item} value={item}>
+                        {t(VERB_CLASS_LABEL_KEYS[item])}
+                      </option>
+                    ))}
+                  </Select>
+                  <p className="field-hint">{t('verbForm.classHint')}</p>
+                </div>
+              </div>
+
+              {front.trim() ? (
+                <div className="verb-form-grid">
+                  {VERB_FORMS.filter((form) => form.key !== 'dictionary').map(
+                    (form) => {
+                      const inputId = `verb-form-${form.key}`
+                      return (
+                        <div className="field" key={form.key}>
+                          <label htmlFor={inputId}>{t(form.labelKey)}</label>
+                          <input
+                            id={inputId}
+                            className="jp-input"
+                            value={verbValues[form.key]}
+                            onChange={(event) =>
+                              changeVerbForm(form.key, event.target.value)
+                            }
+                            spellCheck={false}
+                          />
+                        </div>
+                      )
+                    },
+                  )}
+                </div>
+              ) : (
+                <p className="empty-note">{t('verbForm.empty')}</p>
+              )}
+            </section>
           )}
 
           <div className="form-row">

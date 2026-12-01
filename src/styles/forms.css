@@ -693,3 +693,139 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.verb-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.verb-block-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.verb-block-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.verb-block-head .field-hint {
+  margin-top: 2px;
+}
+
+.verb-class-row .field {
+  max-width: 280px;
+}
+
+.verb-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.verb-form-grid .field {
+  gap: 4px;
+}
+
+.verb-form-grid input {
+  font-family: var(--font-jp);
+}
+
+.verb-forms {
+  width: 100%;
+  max-width: 560px;
+  align-self: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.verb-forms-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.verb-forms-title {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.verb-forms-class {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.verb-forms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+}
+
+.verb-form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.verb-form-item span {
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+.verb-form-item strong {
+  color: var(--text);
+  font-family: var(--font-jp);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.verb-forms--compact {
+  max-width: 460px;
+  margin-top: 10px;
+  padding-top: 9px;
+}
+
+.verb-forms--compact .verb-forms-grid {
+  gap: 4px 8px;
+}
+
+.verb-forms--compact .verb-form-item {
+  padding: 3px 6px;
+}
+
+.verb-forms--compact .verb-form-item span {
+  font-size: 8.5px;
+}
+
+.verb-forms--compact .verb-form-item strong {
+  font-size: 12.5px;
+}
+
+@media (max-width: 720px) {
+  .verb-form-grid,
+  .verb-forms-grid {
+    grid-template-columns: 1fr;
+  }
+}

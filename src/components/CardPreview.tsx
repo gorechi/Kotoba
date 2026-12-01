@@ -8,6 +8,7 @@ import { speakJa } from '../lib/tts'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { SpeakButton } from './SpeakButton'
+import { VerbFormsView } from './VerbFormsView'
 
 interface CardPreviewProps {
   card: Card
@@ -91,6 +92,8 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
             <strong>{formatDate(card.createdAt)}</strong>
           </div>
         </div>
+
+        <VerbFormsView card={card} />
 
         {card.note && (
           <div className="browser-preview-section">

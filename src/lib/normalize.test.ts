@@ -533,6 +533,25 @@ describe('normalizeData: шаблоны карточек', () => {
       data.cards.find((card) => card.id === 'word-card')?.template,
     ).toBe('word')
   })
+
+  it('сохраняет класс и ручные формы глагола', () => {
+    const data = normalizeData({
+      decks: [{ id: 'verbs', name: 'Глаголы', defaultTemplate: 'verb' }],
+      cards: [
+        {
+          id: 'verb-card',
+          deckId: 'verbs',
+          front: '行く',
+          template: 'verb',
+          verbClass: 'godan',
+          verbForms: { te: '行って', bad: 'мусор' },
+        },
+      ],
+    })
+
+    expect(data.cards[0].verbClass).toBe('godan')
+    expect(data.cards[0].verbForms).toEqual({ te: '行って' })
+  })
 })
 
 describe('normalizeData: свои наборы', () => {

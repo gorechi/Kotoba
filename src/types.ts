@@ -3,6 +3,30 @@ export type Theme = 'light' | 'dark' | 'system'
 export type CardGroup = 'basic' | 'voiced' | 'custom'
 /** Шаблон карточки: как устроены её лицо и оборот. */
 export type CardTemplate = 'kana' | 'kanji' | 'word' | 'verb' | 'adjective'
+
+/** Класс японского глагола. */
+export type VerbClass = 'godan' | 'ichidan' | 'suru' | 'kuru'
+
+/** Основные формы глагола. */
+export type VerbFormKey =
+  | 'dictionary'
+  | 'masu'
+  | 'masen'
+  | 'mashita'
+  | 'masenDeshita'
+  | 'te'
+  | 'ta'
+  | 'nai'
+  | 'nakatta'
+  | 'potential'
+  | 'passive'
+  | 'causative'
+  | 'causativePassive'
+  | 'volitional'
+  | 'conditional'
+  | 'imperative'
+  | 'tai'
+  | 'progressive'
 /** Режим сеанса: чтение (японский → ответ) или письмо (перевод → японский). */
 export type StudyMode = 'reading' | 'writing'
 
@@ -82,6 +106,10 @@ export interface Card {
   deckId: string
   /** Шаблон карточки. Может отличаться от шаблона колоды по умолчанию. */
   template: CardTemplate
+  /** Класс глагола для шаблона «Глагол». */
+  verbClass?: VerbClass
+  /** Ручные правки сгенерированных форм глагола. */
+  verbForms?: Partial<Record<VerbFormKey, string>>
   /** Японское слово или знак. */
   front: string
   /** Чтение (ромадзи или кана). */

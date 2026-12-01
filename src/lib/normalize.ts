@@ -30,6 +30,8 @@ import type {
   Theme,
   TrashEntry,
   TtsAutoplay,
+  VerbClass,
+  VerbFormKey,
   WritingDifficulty,
   CardTemplate,
 } from '../types'
@@ -37,6 +39,7 @@ import { freshSrs } from './srs'
 import { uid } from './utils'
 import { detectKanaScript } from './kana-script'
 import { isCardTemplate, legacyDeckTemplate } from './card-templates'
+import { VERB_CLASSES, VERB_FORMS } from './verb-forms'
 import { normalizeDuplicateAction } from './duplicate-action'
 import { DEFAULT_TRASH_RETENTION_DAYS, MAX_TRASH_RETENTION_DAYS, pruneTrash } from './trash'
 import { createBaseSeedData, createSeedData } from '../data/seed'
@@ -208,6 +211,22 @@ function normalizeExamples(raw: unknown): CardExample[] {
   return result
 }
 
+function normalizeVerbClass(raw: unknown): VerbClass | undefined {
+  return VERB_CLASSES.includes(raw as VerbClass) ? (raw as VerbClass) : undefined
+}
+
+function normalizeVerbForms(
+  raw: unknown,
+): Partial<Record<VerbFormKey, string>> | undefined {
+  if (!isObj(raw)) return undefined
+  const forms: Partial<Record<VerbFormKey, string>> = {}
+  for (const { key } of VERB_FORMS) {
+    const value = str(raw[key]).trim()
+    if (value) forms[key] = value
+  }
+  return Object.keys(forms).length ? forms : undefined
+}
+
 function normalizeCard(
   raw: unknown,
   templateByDeck?: Map<string, CardTemplate>,
@@ -243,6 +262,8 @@ function normalizeCard(
     id: raw.id,
     deckId: raw.deckId,
     template,
+    verbClass: normalizeVerbClass(raw.verbClass),
+    verbForms: normalizeVerbForms(raw.verbForms),
     front: raw.front,
     reading: str(raw.reading),
     meaning: str(raw.meaning),

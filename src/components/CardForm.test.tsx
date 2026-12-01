@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CardForm } from './CardForm'
+import { makeCard } from '../test/factories'
 
 const { store } = vi.hoisted(() => ({
   store: {
@@ -96,5 +97,87 @@ describe('CardForm', () => {
     }
     const next = update(store.data)
     expect(next.cards[0].template).toBe('kanji')
+  })
+
+  it('генерирует и сохраняет формы глагола', () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '行く' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'идти' },
+    })
+
+    expect((screen.getByLabelText('verbForm.te') as HTMLInputElement).value).toBe(
+      '行って',
+    )
+    expect((screen.getByLabelText('verbForm.ta') as HTMLInputElement).value).toBe(
+      '行った',
+    )
+
+    fireEvent.change(screen.getByLabelText('verbForm.te'), {
+      target: { value: '行って（вручную）' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: {
+        template: string
+        verbClass: string
+        verbForms: Record<string, string>
+      }[]
+    }
+    const next = update(store.data)
+    expect(next.cards[0]).toMatchObject({
+      template: 'verb',
+      verbClass: 'godan',
+      verbForms: { te: '行って（вручную）' },
+    })
+  })
+
+  it('определяет класс по чтению для кандзи-глагола', () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '見る' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.reading'), {
+      target: { value: 'miru' },
+    })
+
+    expect(screen.getByLabelText('verbForm.class').textContent).toContain(
+      'verbForm.classIchidan',
+    )
+    expect((screen.getByLabelText('verbForm.te') as HTMLInputElement).value).toBe(
+      '見て',
+    )
+  })
+
+  it('сохраняет чтение и выбранный класс при редактировании', () => {
+    const card = makeCard({
+      front: '見る',
+      reading: 'miru',
+      template: 'verb',
+      verbClass: 'godan',
+    })
+
+    render(
+      <CardForm deckId="deck-1" card={card} onClose={() => {}} />,
+    )
+
+    expect((screen.getByLabelText('cardForm.reading') as HTMLInputElement).value).toBe(
+      'miru',
+    )
+    expect(screen.getByLabelText('verbForm.class').textContent).toContain(
+      'verbForm.classGodan',
+    )
+    expect((screen.getByLabelText('verbForm.te') as HTMLInputElement).value).toBe(
+      '見って',
+    )
   })
 })

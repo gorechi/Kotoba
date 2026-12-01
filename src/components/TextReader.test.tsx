@@ -425,4 +425,46 @@ describe('TextReader', () => {
     expect(front.value).toBe('いいえ')
     expect(note.value).toBe('いいえ。')
   })
+
+  it('предлагает создать карточку для слова без карточек даже при смешанном написании', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
+    const text = createTextDocument('Текст', '食べる。', 1)
+    store.data = makeData({ decks: [deck], texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    const word = [...document.querySelectorAll('.text-word')].find(
+      (element) => element.textContent === '食べる',
+    ) as HTMLElement
+    expect(word).toBeTruthy()
+
+    fireEvent.click(word, { clientX: 100, clientY: 100 })
+    expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
+    fireEvent.click(screen.getByText('texts.createCard'))
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    expect(screen.getByLabelText('cardForm.template').textContent).toContain('word')
+  })
+
+  it('не предлагает создать вторую карточку, если карточки уже есть', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
+    const card = makeCard({
+      id: 'card-1',
+      deckId: 'deck-1',
+      front: 'はい',
+      meaning: 'да',
+    })
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({ decks: [deck], cards: [card], texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    const mark = document.querySelector('.text-mark') as HTMLElement
+    fireEvent.click(mark)
+
+    expect(screen.getByText('да')).toBeTruthy()
+    expect(screen.queryByText('texts.createCard')).toBeNull()
+  })
 })

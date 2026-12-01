@@ -384,8 +384,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
 
   const startCardFromPopover = () => {
     if (!popover) return
-    const template = classifyCardText(popover.text)
-    if (!template) return
+    const template = classifyCardText(popover.text) ?? 'word'
     if (availableDecks.length === 0) {
       setError(t('texts.noCardDecks'))
       setPopover(null)
@@ -573,7 +572,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const selectionKind = selectionMenu
     ? classifyCardText(selectionMenu.text)
     : null
-  const popoverKind = popover ? classifyCardText(popover.text) : null
 
   return (
     <div className="page texts-page text-reader-page">
@@ -818,7 +816,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 <p className="empty-note">{t('texts.noCardForWord')}</p>
               )}
 
-              {popoverKind && (
+              {popoverCards.length === 0 && (
                 <div className="text-popover-actions">
                   <button
                     type="button"

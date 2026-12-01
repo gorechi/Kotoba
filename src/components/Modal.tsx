@@ -161,7 +161,9 @@ export function Modal({
         {side ? (
           <>
             <div className="modal-main">{content}</div>
-            <div className="modal-side">{side}</div>
+            <div className="modal-side">
+              <div className="modal-side-scroll">{side}</div>
+            </div>
           </>
         ) : (
           content

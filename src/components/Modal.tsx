@@ -10,6 +10,8 @@ interface ModalProps {
   children: ReactNode
   footer?: ReactNode
   wide?: boolean
+  /** Правая колонка на всю высоту окна. */
+  side?: ReactNode
   /** Дополнительный класс для конкретного окна. */
   className?: string
   /** Куда поставить начальный фокус вместо самого диалога. */
@@ -44,6 +46,7 @@ export function Modal({
   children,
   footer,
   wide,
+  side,
   className,
   initialFocusRef,
 }: ModalProps) {
@@ -121,6 +124,22 @@ export function Modal({
     }
   }
 
+  const content = (
+    <>
+      <div className="modal-head">
+        <div>
+          <h2 id={titleId}>{title}</h2>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
+        <button className="icon-btn" onClick={onClose} aria-label={t('modal.close')}>
+          <Icon name="x" size={18} />
+        </button>
+      </div>
+      <div className="modal-body">{children}</div>
+      {footer && <div className="modal-foot">{footer}</div>}
+    </>
+  )
+
   return createPortal(
     <div
       className="modal-backdrop"
@@ -131,25 +150,22 @@ export function Modal({
       <div
         ref={dialogRef}
         className={`modal${wide ? ' modal-wide' : ''}${
-          className ? ` ${className}` : ''
-        }`}
+          side ? ' modal-split' : ''
+        }${className ? ` ${className}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        <div className="modal-head">
-          <div>
-            <h2 id={titleId}>{title}</h2>
-            {subtitle && <p>{subtitle}</p>}
-          </div>
-          <button className="icon-btn" onClick={onClose} aria-label={t('modal.close')}>
-            <Icon name="x" size={18} />
-          </button>
-        </div>
-        <div className="modal-body">{children}</div>
-        {footer && <div className="modal-foot">{footer}</div>}
+        {side ? (
+          <>
+            <div className="modal-main">{content}</div>
+            <div className="modal-side">{side}</div>
+          </>
+        ) : (
+          content
+        )}
       </div>
     </div>,
     document.body,

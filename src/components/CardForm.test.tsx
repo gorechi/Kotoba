@@ -180,4 +180,27 @@ describe('CardForm', () => {
       '見って',
     )
   })
+
+  it('выносит формы глагола в боковую колонку', () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '行く' },
+    })
+
+    const side = document.querySelector('.modal-side')
+    expect(side?.querySelector('.verb-panel')).toBeTruthy()
+    expect(side?.querySelector('#verb-form-te')).toBeTruthy()
+    expect(document.querySelector('#card-form .verb-panel')).toBeNull()
+  })
+
+  it('не показывает боковую колонку для других шаблонов', () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+    )
+
+    expect(document.querySelector('.modal-side')).toBeNull()
+  })
 })

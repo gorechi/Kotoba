@@ -440,12 +440,77 @@ export function CardForm({
     save(false)
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault()
       save(!card)
     }
   }
+
+  const verbPanel =
+    template === 'verb' ? (
+      <div className="verb-panel" onKeyDown={handleKeyDown}>
+        <div className="verb-panel-head">
+          <div>
+            <h3>{t('verbForm.title')}</h3>
+            <p className="field-hint">{t('verbForm.hint')}</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={resetVerbForms}
+            disabled={!front.trim()}
+          >
+            <Icon name="rotate" size={14} />
+            {t('verbForm.reset')}
+          </button>
+        </div>
+
+        <div className="field">
+          <label htmlFor="verb-class">{t('verbForm.class')}</label>
+          <Select
+            id="verb-class"
+            value={verbClass}
+            onChange={(event) =>
+              changeVerbClass(event.target.value as VerbClass)
+            }
+          >
+            {VERB_CLASSES.map((item) => (
+              <option key={item} value={item}>
+                {t(VERB_CLASS_LABEL_KEYS[item])}
+              </option>
+            ))}
+          </Select>
+          <p className="field-hint">{t('verbForm.classHint')}</p>
+        </div>
+
+        {front.trim() ? (
+          <div className="verb-form-grid">
+            {VERB_FORMS.filter((form) => form.key !== 'dictionary').map(
+              (form) => {
+                const inputId = `verb-form-${form.key}`
+                return (
+                  <div className="field" key={form.key}>
+                    <label htmlFor={inputId}>{t(form.labelKey)}</label>
+                    <input
+                      id={inputId}
+                      className="jp-input"
+                      value={verbValues[form.key]}
+                      onChange={(event) =>
+                        changeVerbForm(form.key, event.target.value)
+                      }
+                      spellCheck={false}
+                    />
+                  </div>
+                )
+              },
+            )}
+          </div>
+        ) : (
+          <p className="empty-note">{t('verbForm.empty')}</p>
+        )}
+      </div>
+    ) : undefined
 
   const previewAnswer = (
     isKanji
@@ -472,6 +537,7 @@ export function CardForm({
         }
         onClose={onClose}
         wide
+        side={verbPanel}
         footer={
           <>
             <button type="button" className="btn btn-ghost" onClick={onClose}>
@@ -598,74 +664,6 @@ export function CardForm({
                 maxLength={160}
               />
             </div>
-          )}
-
-          {template === 'verb' && (
-            <section className="verb-block">
-              <div className="verb-block-head">
-                <div>
-                  <h3>{t('verbForm.title')}</h3>
-                  <p className="field-hint">{t('verbForm.hint')}</p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-small"
-                  onClick={resetVerbForms}
-                  disabled={!front.trim()}
-                >
-                  <Icon name="rotate" size={14} />
-                  {t('verbForm.reset')}
-                </button>
-              </div>
-
-              <div className="verb-class-row">
-                <div className="field">
-                  <label htmlFor="verb-class">{t('verbForm.class')}</label>
-                  <Select
-                    id="verb-class"
-                    value={verbClass}
-                    onChange={(event) =>
-                      changeVerbClass(event.target.value as VerbClass)
-                    }
-                  >
-                    {VERB_CLASSES.map((item) => (
-                      <option key={item} value={item}>
-                        {t(VERB_CLASS_LABEL_KEYS[item])}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <p className="field-hint verb-class-hint">
-                  {t('verbForm.classHint')}
-                </p>
-              </div>
-
-              {front.trim() ? (
-                <div className="verb-form-grid">
-                  {VERB_FORMS.filter((form) => form.key !== 'dictionary').map(
-                    (form) => {
-                      const inputId = `verb-form-${form.key}`
-                      return (
-                        <div className="field" key={form.key}>
-                          <label htmlFor={inputId}>{t(form.labelKey)}</label>
-                          <input
-                            id={inputId}
-                            className="jp-input"
-                            value={verbValues[form.key]}
-                            onChange={(event) =>
-                              changeVerbForm(form.key, event.target.value)
-                            }
-                            spellCheck={false}
-                          />
-                        </div>
-                      )
-                    },
-                  )}
-                </div>
-              ) : (
-                <p className="empty-note">{t('verbForm.empty')}</p>
-              )}
-            </section>
           )}
 
           <div className="form-row">

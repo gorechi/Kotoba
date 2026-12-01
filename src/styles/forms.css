@@ -30,6 +30,33 @@
   width: min(640px, 100%);
 }
 
+/* Окно с боковой колонкой: форма слева, связанный блок справа. */
+.modal-split {
+  width: min(1040px, 100%);
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.modal-split .modal-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.modal-side {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 400px;
+  width: 400px;
+  min-height: 0;
+  padding: 22px 22px 20px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
 .modal-head {
   display: flex;
   align-items: flex-start;
@@ -694,47 +721,31 @@
   white-space: nowrap;
 }
 
-.verb-block {
+.verb-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 4px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  gap: 14px;
 }
 
-.verb-block-head {
+.verb-panel-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
-.verb-block-head h3 {
+.verb-panel-head h3 {
   margin: 0;
   font-size: 13px;
   font-weight: 650;
 }
 
-.verb-block-head .field-hint {
+.verb-panel-head .field-hint {
   margin-top: 2px;
 }
 
-.verb-class-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 16px;
-}
-
-.verb-class-row .field {
-  flex: 0 0 280px;
-  max-width: 280px;
-}
-
-.verb-class-hint {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding-bottom: 2px;
+.verb-panel .verb-form-grid {
+  grid-template-columns: 1fr;
 }
 
 .verb-form-grid {
@@ -836,19 +847,29 @@
   font-size: 12.5px;
 }
 
+@media (max-width: 980px) {
+  .modal-split {
+    width: min(640px, 100%);
+    flex-direction: column;
+  }
+
+  .modal-side {
+    flex: 0 0 auto;
+    width: 100%;
+    max-height: 46vh;
+    padding: 18px 24px 20px;
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .modal-side .verb-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 720px) {
-  .verb-form-grid,
+  .modal-side .verb-form-grid,
   .verb-forms-grid {
     grid-template-columns: 1fr;
-  }
-
-  .verb-class-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
-
-  .verb-class-hint {
-    padding-bottom: 0;
   }
 }

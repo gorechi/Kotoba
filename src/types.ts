@@ -213,6 +213,8 @@ export interface Settings {
   textUnderlines: boolean
   /** Показывать пометки к фрагментам текста. */
   textGlossMarks: boolean
+  /** Служебная версия миграции шаблонов карточек. */
+  cardTemplateMigration: number
   /** Частота автоматических резервных копий. */
   autoBackup: AutoBackupFrequency
   /** Своя папка для автоматических копий; null — стандартная папка приложения. */

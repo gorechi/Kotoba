@@ -42,6 +42,7 @@ export function legacyDeckTemplate(
   builtin: boolean,
 ): CardTemplate {
   if (kind === 'kanji') return 'kanji'
-  if (kind === 'kana' && builtin) return 'kana'
+  if (kind === 'kana') return 'kana'
+  if (builtin) return 'kana'
   return 'word'
 }

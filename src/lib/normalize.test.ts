@@ -426,17 +426,112 @@ describe('normalizeData: шаблоны карточек', () => {
       'kana',
     )
     expect(data.decks.find((deck) => deck.id === 'custom')?.defaultTemplate).toBe(
-      'word',
+      'kana',
     )
     expect(data.decks.find((deck) => deck.id === 'kanji')?.defaultTemplate).toBe(
       'kanji',
     )
     expect(data.cards.find((card) => card.id === 'hira-card')?.template).toBe('kana')
-    expect(data.cards.find((card) => card.id === 'word-card')?.template).toBe('word')
+    expect(data.cards.find((card) => card.id === 'word-card')?.template).toBe('kana')
     expect(data.cards.find((card) => card.id === 'kanji-card')?.template).toBe('kanji')
     expect(data.cards.find((card) => card.id === 'explicit-card')?.template).toBe(
       'verb',
     )
+  })
+
+  it('возвращает старым колодам каны шаблон каны после ошибочной миграции', () => {
+    const cutoff = Date.parse('2026-12-02T00:00:00+03:00')
+    const data = normalizeData({
+      settings: { trashRetentionDays: 10 },
+      decks: [
+        {
+          id: 'old',
+          name: 'Старая',
+          builtin: false,
+          defaultTemplate: 'word',
+          createdAt: 1,
+        },
+        {
+          id: 'new',
+          name: 'Новая',
+          builtin: false,
+          defaultTemplate: 'word',
+          createdAt: cutoff + 60_000,
+        },
+      ],
+      cards: [
+        {
+          id: 'old-card',
+          deckId: 'old',
+          template: 'word',
+          front: 'ねこ',
+          createdAt: 1,
+        },
+        {
+          id: 'new-card',
+          deckId: 'new',
+          template: 'word',
+          front: 'いぬ',
+          createdAt: cutoff + 60_000,
+        },
+      ],
+      trash: [
+        {
+          id: 'trash-card',
+          kind: 'card',
+          deletedAt: Date.now(),
+          card: {
+            id: 'trash-card',
+            deckId: 'old',
+            template: 'word',
+            front: 'とり',
+            createdAt: 1,
+          },
+        },
+      ],
+    })
+
+    expect(data.settings.cardTemplateMigration).toBe(1)
+    expect(data.decks.find((deck) => deck.id === 'old')?.defaultTemplate).toBe(
+      'kana',
+    )
+    expect(data.decks.find((deck) => deck.id === 'new')?.defaultTemplate).toBe(
+      'word',
+    )
+    expect(data.cards.find((card) => card.id === 'old-card')?.template).toBe('kana')
+    expect(data.cards.find((card) => card.id === 'new-card')?.template).toBe('word')
+    expect(data.trash[0].kind === 'card' && data.trash[0].card.template).toBe('kana')
+  })
+
+  it('не повторяет миграцию после первого запуска', () => {
+    const data = normalizeData({
+      settings: { cardTemplateMigration: 1 },
+      decks: [
+        {
+          id: 'word-deck',
+          name: 'Слова',
+          builtin: false,
+          defaultTemplate: 'word',
+          createdAt: 1,
+        },
+      ],
+      cards: [
+        {
+          id: 'word-card',
+          deckId: 'word-deck',
+          template: 'word',
+          front: 'ねこ',
+          createdAt: 1,
+        },
+      ],
+    })
+
+    expect(
+      data.decks.find((deck) => deck.id === 'word-deck')?.defaultTemplate,
+    ).toBe('word')
+    expect(
+      data.cards.find((card) => card.id === 'word-card')?.template,
+    ).toBe('word')
   })
 })
 

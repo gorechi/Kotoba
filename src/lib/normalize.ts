@@ -51,6 +51,11 @@ const DAILY_GOAL_TYPES: DailyGoalType[] = ['reviews', 'minutes']
 const DECK_ORDERS: DeckOrder[] = ['order', 'random', 'frequency', 'jlpt']
 const DECK_STUDY_MODES: DeckStudyMode[] = ['global', 'reading', 'writing']
 const SESSION_ORDERS: SessionOrder[] = ['random', 'deck', 'new-first', 'reviews-first']
+/**
+ * Временная сборка шаблонов ошибочно записала `word` старым колодам каны.
+ * Колоды и карточки, созданные до этого момента, нужно вернуть к кане.
+ */
+const CARD_TEMPLATE_REPAIR_CUTOFF = Date.parse('2026-12-02T00:00:00+03:00')
 const CUSTOM_STUDY_STATUSES: CustomStudyStatus[] = [
   'all',
   'overdue',
@@ -577,6 +582,7 @@ function normalizeSettings(raw: unknown): Settings {
     tourDone: true,
     textUnderlines: true,
     textGlossMarks: true,
+    cardTemplateMigration: 0,
     autoBackup: 'daily',
     backupFolder: null,
     trashRetentionDays: DEFAULT_TRASH_RETENTION_DAYS,
@@ -639,6 +645,7 @@ function normalizeSettings(raw: unknown): Settings {
     tourDone: raw.tourDone !== false,
     textUnderlines: raw.textUnderlines !== false,
     textGlossMarks: raw.textGlossMarks !== false,
+    cardTemplateMigration: raw.cardTemplateMigration === 1 ? 1 : 0,
     autoBackup: AUTO_BACKUP_FREQUENCIES.includes(raw.autoBackup as AutoBackupFrequency)
       ? (raw.autoBackup as AutoBackupFrequency)
       : base.autoBackup,
@@ -763,23 +770,57 @@ export function normalizeData(raw: unknown): AppData {
   const mergedTemplateByDeck = new Map(
     mergedDecks.map((deck) => [deck.id, deck.defaultTemplate] as const),
   )
+  const trash = normalizeTrash(
+    raw.trash,
+    settings.trashRetentionDays,
+    storyIds,
+    mergedTemplateByDeck,
+  )
+
+  let repairedDecks = mergedDecks
+  let repairedCards = mergedCards
+  let repairedTrash = trash
+  let repairedSettings = settings
+  if (settings.cardTemplateMigration < 1) {
+    const legacyDeckIds = new Set(
+      mergedDecks
+        .filter(
+          (deck) =>
+            !deck.builtin &&
+            deck.defaultTemplate === 'word' &&
+            deck.createdAt < CARD_TEMPLATE_REPAIR_CUTOFF,
+        )
+        .map((deck) => deck.id),
+    )
+    repairedDecks = mergedDecks.map((deck) =>
+      legacyDeckIds.has(deck.id) ? { ...deck, defaultTemplate: 'kana' } : deck,
+    )
+    repairedCards = mergedCards.map((card) =>
+      card.template === 'word' && legacyDeckIds.has(card.deckId)
+        ? { ...card, template: 'kana' }
+        : card,
+    )
+    repairedTrash = trash.map((entry) =>
+      entry.kind === 'card' &&
+      entry.card.template === 'word' &&
+      entry.card.createdAt < CARD_TEMPLATE_REPAIR_CUTOFF
+        ? { ...entry, card: { ...entry.card, template: 'kana' } }
+        : entry,
+    )
+    repairedSettings = { ...settings, cardTemplateMigration: 1 }
+  }
 
   return {
     version: 2,
-    decks: mergedDecks,
-    cards: mergedCards,
+    decks: repairedDecks,
+    cards: repairedCards,
     texts: normalizeTexts(raw.texts, storyIds),
     stories,
     studySets: normalizeStudySets(raw.studySets),
     installedPacks: [...new Set(strArray(raw.installedPacks))],
-    trash: normalizeTrash(
-      raw.trash,
-      settings.trashRetentionDays,
-      storyIds,
-      mergedTemplateByDeck,
-    ),
+    trash: repairedTrash,
     history: normalizeHistory(raw.history),
-    settings,
+    settings: repairedSettings,
     createdAt: num(raw.createdAt, Date.now()),
   }
 }

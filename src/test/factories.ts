@@ -98,6 +98,7 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
     tourDone: true,
     textUnderlines: true,
     textGlossMarks: true,
+    cardTemplateMigration: 1,
     autoBackup: 'daily',
     backupFolder: null,
     trashRetentionDays: 10,

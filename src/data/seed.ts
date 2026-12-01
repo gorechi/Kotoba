@@ -81,6 +81,7 @@ export function createBaseSeedData(now = Date.now()) {
       tourDone: false,
       textUnderlines: true,
       textGlossMarks: true,
+      cardTemplateMigration: 1,
       autoBackup: 'daily' as const,
       backupFolder: null,
       trashRetentionDays: 10,

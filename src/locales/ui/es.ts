@@ -897,7 +897,7 @@ export const messages: Record<string, string> = {
   "deckForm.nameError": "Ponle un nombre al mazo",
   "deckForm.subtitle": "Crea un mazo y elige la plantilla para las tarjetas nuevas.",
   "deckForm.template": "Plantilla por defecto",
-  "deckForm.templateHint": "Puedes cambiarla en cada tarjeta.",
+  "deckForm.templateHint": "Solo afecta a las tarjetas nuevas. Las existentes conservan su plantilla.",
   "deckForm.namePlaceholder": "Por ejemplo: Comida, Verbos, N5",
   "cardTemplate.kana.name": "Kana",
   "cardTemplate.kana.description": "Signos individuales de hiragana y katakana.",

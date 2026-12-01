@@ -431,9 +431,8 @@ export function CardForm({
                 </option>
               ))}
             </Select>
-            <p className="field-hint">
-              {cardTemplateDescription(t, template) || t('cardForm.templateHint')}
-            </p>
+            <p className="field-hint">{cardTemplateDescription(t, template)}</p>
+            <p className="field-hint">{t('cardForm.templateHint')}</p>
           </div>
 
           <div className="form-row">

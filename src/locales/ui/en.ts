@@ -899,7 +899,7 @@ export const messages: Record<string, string> = {
   "deckForm.nameError": "Give the deck a name",
   "deckForm.subtitle": "Create a deck and choose the template for new cards.",
   "deckForm.template": "Default template",
-  "deckForm.templateHint": "You can change it on each card.",
+  "deckForm.templateHint": "This affects new cards only. Existing cards keep their template.",
   "deckForm.namePlaceholder": "For example: Food, Verbs, N5",
   "cardTemplate.kana.name": "Kana",
   "cardTemplate.kana.description": "Individual hiragana and katakana signs.",

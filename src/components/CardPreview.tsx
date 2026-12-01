@@ -1,6 +1,7 @@
 import type { Card, Deck } from '../types'
 import { useI18n } from '../lib/i18n-react'
 import { cardExampleTranslation, cardMeaning, cardSpeakText, deckTitle } from '../lib/content'
+import { cardTemplateName } from '../lib/card-templates'
 import { STATUS_LABEL_KEY, cardStatus } from '../lib/card-browser'
 import { dueLabel, formatDate } from '../lib/utils'
 import { speakJa } from '../lib/tts'
@@ -45,6 +46,10 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
         </div>
 
         <div className="browser-preview-grid">
+          <div>
+            <span>{t('cardForm.template')}</span>
+            <strong>{cardTemplateName(t, card.template)}</strong>
+          </div>
           <div>
             <span>{t('browser.reading')}</span>
             <strong>{card.reading || t('browser.noValue')}</strong>

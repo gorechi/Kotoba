@@ -476,6 +476,14 @@
   white-space: nowrap;
 }
 
+.browser-row-template {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .browser-row-deck {
   display: inline-flex;
   align-items: center;

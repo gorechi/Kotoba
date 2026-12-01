@@ -168,9 +168,9 @@ export function DeckForm({
             ))}
           </Select>
           <p className="field-hint">
-            {cardTemplateDescription(t, defaultTemplate) ||
-              t('deckForm.templateHint')}
+            {cardTemplateDescription(t, defaultTemplate)}
           </p>
+          <p className="field-hint">{t('deckForm.templateHint')}</p>
         </div>
 
         <div className="field">

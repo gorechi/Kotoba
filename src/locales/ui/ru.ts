@@ -905,7 +905,7 @@ export const messages: Record<string, string> = {
   "deckForm.nameError": "Придумай название колоды",
   "deckForm.subtitle": "Создай колоду и выбери шаблон для новых карточек.",
   "deckForm.template": "Шаблон по умолчанию",
-  "deckForm.templateHint": "Его можно сменить у каждой карточки.",
+  "deckForm.templateHint": "Изменится только для новых карточек. У существующих шаблон останется прежним.",
   "deckForm.namePlaceholder": "Например: Еда, Глаголы, N5",
   "cardTemplate.kana.name": "Кана",
   "cardTemplate.kana.description": "Отдельные знаки хираганы и катаканы.",

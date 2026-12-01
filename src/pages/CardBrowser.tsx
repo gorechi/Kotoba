@@ -7,6 +7,7 @@ import {
   deckTitle,
   isProtectedDeck,
 } from '../lib/content'
+import { cardTemplateName } from '../lib/card-templates'
 import { freshSrs, knownSrs } from '../lib/srs'
 import { trashCards } from '../lib/trash'
 import { Icon } from '../components/Icon'
@@ -704,6 +705,9 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
                           )}
                         </div>
                         <div className="browser-row-meta">
+                          <span className="browser-row-template">
+                            {cardTemplateName(t, card.template)}
+                          </span>
                           {card.reading && <span>{card.reading}</span>}
                           {cardMeaning(card, t) && <span>{cardMeaning(card, t)}</span>}
                           {deck && (

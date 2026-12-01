@@ -11,6 +11,7 @@ import {
   deckTitle,
   isProtectedDeck,
 } from '../lib/content'
+import { cardTemplateName } from '../lib/card-templates'
 import { speakJa } from '../lib/tts'
 import { DeckCard } from '../components/DeckCard'
 import { DeckForm } from '../components/DeckForm'
@@ -466,6 +467,9 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
                 </div>
                 <div className="row-info">
                   <div className="row-main">
+                    <span className="row-template">
+                      {cardTemplateName(t, card.template)}
+                    </span>
                     {(cardIsKanji
                       ? [
                           cardMeaning(card, t),

@@ -10,7 +10,6 @@ import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
 import { FitText } from './FitText'
 import { Icon } from './Icon'
 import { CardForm } from './CardForm'
-import { KanjiCardForm } from './KanjiCardForm'
 import { SpeakButton } from './SpeakButton'
 import { useSessionShortcuts } from './session/useSessionShortcuts'
 
@@ -96,7 +95,6 @@ export function Session({
 
   const current = finished ? undefined : queue[pos]
   const card = current ? data.cards.find((item) => item.id === current.cardId) : undefined
-  const cardDeck = card ? data.decks.find((item) => item.id === card.deckId) : undefined
   const meaningText = card ? cardMeaning(card, t) : ''
   // Поле мнемоники есть у всех карточек, не только у встроенной каны.
   const canUseMnemonic = Boolean(card)
@@ -111,7 +109,7 @@ export function Session({
         ? deckTitle(deck, t)
         : t('session.deckFallback')
   const total = Math.max(1, queue.length)
-  const isKanji = cardDeck?.kind === 'kanji'
+  const isKanji = card?.template === 'kanji'
   const isWriting = mode === 'writing'
   const writingDifficulty = data.settings.writingDifficulty
   const hasMeaning = Boolean(meaningText)
@@ -382,8 +380,7 @@ export function Session({
   const mistakeRows = mistakes.flatMap((entry) => {
     const card = data.cards.find((item) => item.id === entry.cardId)
     if (!card) return []
-    const deck = data.decks.find((item) => item.id === card.deckId)
-    return [{ card, count: entry.count, isKanji: deck?.kind === 'kanji' }]
+    return [{ card, count: entry.count, isKanji: card.template === 'kanji' }]
   })
 
   const practiceMistakes = () => {
@@ -902,17 +899,13 @@ export function Session({
         </div>
       )}
 
-      {editingCard &&
-        card &&
-        (isKanji ? (
-          <KanjiCardForm
-            deckId={card.deckId}
-            card={card}
-            onClose={() => setEditingCard(false)}
-          />
-        ) : (
-          <CardForm deckId={card.deckId} card={card} onClose={() => setEditingCard(false)} />
-        ))}
+      {editingCard && card && (
+        <CardForm
+          deckId={card.deckId}
+          card={card}
+          onClose={() => setEditingCard(false)}
+        />
+      )}
 
       {suspendedNotice && (
         <div className="session-notice" role="status">

@@ -9,7 +9,7 @@ const { update } = vi.hoisted(() => ({ update: vi.fn() }))
 vi.mock('../state/store', () => ({
   useStore: () => ({
     data: {
-      decks: [{ id: 'deck-1', name: 'Колода', builtin: false, kind: 'kana' }],
+      decks: [{ id: 'deck-1', name: 'Колода', builtin: false, defaultTemplate: 'word' }],
     },
     update,
   }),

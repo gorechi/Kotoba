@@ -156,7 +156,7 @@ describe('TranslationWorkspace', () => {
   })
 
   it('ищет карточки по выделенному тексту', () => {
-    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'card-1',
       deckId: 'deck-1',
@@ -325,7 +325,7 @@ describe('TranslationWorkspace', () => {
   })
 
   it('находит карточку по изменённой форме', () => {
-    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'go',
       deckId: 'deck-1',
@@ -357,7 +357,7 @@ describe('TranslationWorkspace', () => {
   })
 
   it('создаёт карточку из выделенного слова', () => {
-    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'hai',
       deckId: 'deck-1',
@@ -391,9 +391,9 @@ describe('TranslationWorkspace', () => {
     expect(note.value).toBe('はい。')
   })
 
-  it('для одного кандзи предлагает только колоды кандзи', () => {
-    const kanaDeck = makeDeck({ id: 'kana', name: 'Кана', kind: 'kana' })
-    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Иероглифы', kind: 'kanji' })
+  it('для одного кандзи выбирает шаблон кандзи и колоду кандзи по умолчанию', () => {
+    const kanaDeck = makeDeck({ id: 'kana', name: 'Кана', defaultTemplate: 'kana' })
+    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Иероглифы', defaultTemplate: 'kanji' })
 
     render(
       <TranslationWorkspace
@@ -415,9 +415,18 @@ describe('TranslationWorkspace', () => {
     fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
     fireEvent.click(screen.getByText('texts.createCard'))
 
-    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    const deckTrigger = screen.getByLabelText('texts.createCardDeck')
+    expect(deckTrigger.textContent).toContain('Иероглифы')
+    fireEvent.click(deckTrigger)
 
     expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
-    expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
+    expect(screen.getByRole('option', { name: 'Кана' })).toBeTruthy()
+
+    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    expect(
+      screen.getByLabelText('cardForm.template').textContent,
+    ).toContain('kanji')
   })
 })

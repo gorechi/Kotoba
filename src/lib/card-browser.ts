@@ -1,4 +1,4 @@
-import type { Card } from '../types'
+import type { Card, CardTemplate } from '../types'
 import type { Translate } from './i18n'
 import { cardExampleTranslation, cardMeaning } from './content'
 
@@ -12,7 +12,7 @@ export type SortKey =
   | 'lapses-desc'
 
 export type StatusKey = 'all' | 'new' | 'learning' | 'due' | 'learned' | 'suspended'
-export type TypeFilter = 'all' | 'kana' | 'kanji'
+export type TypeFilter = 'all' | CardTemplate
 type CardStatus = 'new' | 'learning' | 'due' | 'learned'
 
 export const MAX_TAGS_COLLAPSED = 8

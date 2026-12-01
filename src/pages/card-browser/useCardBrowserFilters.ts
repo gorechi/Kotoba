@@ -56,7 +56,7 @@ export function useCardBrowserFilters(
       const deck = deckMap.get(card.deckId)
       if (!deck) return false
       if (deckFilter !== 'all' && card.deckId !== deckFilter) return false
-      if (typeFilter !== 'all' && deck.kind !== typeFilter) return false
+      if (typeFilter !== 'all' && card.template !== typeFilter) return false
       if (statusFilter === 'suspended') {
         if (!card.suspended) return false
       } else if (statusFilter === 'new') {

@@ -928,7 +928,7 @@ export function createN4KanjiDeck(now = Date.now()): Deck {
     description: '',
     accent: '#6C5AA8',
     builtin: true,
-    kind: 'kanji',
+    defaultTemplate: 'kanji',
     createdAt: now,
   }
 }
@@ -939,6 +939,7 @@ export function createN4KanjiCards(now = Date.now()): Card[] {
     return {
       id: `${N4_KANJI_DECK_ID}-${number}`,
       deckId: N4_KANJI_DECK_ID,
+      template: 'kanji',
       front: entry.kanji,
       reading: '',
       meaning: '',

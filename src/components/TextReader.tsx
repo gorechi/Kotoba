@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import type { Card, TextDocument, TextMark } from '../types'
+import type { Card, CardTemplate, TextDocument, TextMark } from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
@@ -17,7 +17,7 @@ import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
 import { splitSentences } from '../lib/sentences'
 import { setSentenceTranslation } from '../lib/texts'
 import { setTextGloss } from '../lib/glosses'
-import { classifyCardText, type CardTextKind } from '../lib/card-text'
+import { classifyCardText } from '../lib/card-text'
 import { speakJa } from '../lib/tts'
 import { splitWords, type TextWord } from '../lib/words'
 import {
@@ -32,7 +32,6 @@ import { CardForm } from './CardForm'
 import { GlossEditor } from './GlossEditor'
 import { GlossText } from './GlossText'
 import { Icon } from './Icon'
-import { KanjiCardForm } from './KanjiCardForm'
 import { Modal } from './Modal'
 import { Select } from './Select'
 import { TranslationWorkspace } from './TranslationWorkspace'
@@ -60,7 +59,7 @@ interface GlossMenuState {
 }
 
 interface CardTarget extends TextSelection {
-  kind: CardTextKind
+  template: CardTemplate
 }
 
 interface PopoverState {
@@ -98,6 +97,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     deckId: string
     front: string
     note?: string
+    template: CardTemplate
   } | null>(null)
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
@@ -134,13 +134,18 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     () => data.decks.filter((deck) => !isProtectedDeck(deck)),
     [data.decks],
   )
-  const cardDecks = useMemo(
-    () =>
-      cardTarget
-        ? availableDecks.filter((deck) => deck.kind === cardTarget.kind)
-        : [],
-    [availableDecks, cardTarget],
-  )
+  const cardDecks = useMemo(() => {
+    if (!cardTarget) return []
+    return [...availableDecks].sort(
+      (a, b) =>
+        Number(b.defaultTemplate === cardTarget.template) -
+        Number(a.defaultTemplate === cardTarget.template),
+    )
+  }, [availableDecks, cardTarget])
+
+  const deckForTemplate = (template: CardTemplate) =>
+    availableDecks.find((deck) => deck.defaultTemplate === template) ??
+    availableDecks[0]
 
   const automaticMarks = useMemo(
     () => buildTextMarks(text.body, searchCards),
@@ -343,21 +348,20 @@ export function TextReader({ text, onBack }: TextReaderProps) {
 
   const openDeckPicker = () => {
     if (!selectionMenu) return
-    const kind = classifyCardText(selectionMenu.text)
-    if (!kind) return
-    const decks = availableDecks.filter((deck) => deck.kind === kind)
-    if (decks.length === 0) {
+    const template = classifyCardText(selectionMenu.text)
+    if (!template) return
+    if (availableDecks.length === 0) {
       setError(t('texts.noCardDecks'))
       setSelectionMenu(null)
       return
     }
     const suggested = cardsMatchingText(selectionMenu.text, searchCards)[0]?.front
     setError(null)
-    setTargetDeckId(decks[0].id)
+    setTargetDeckId(deckForTemplate(template).id)
     setCardTarget({
       ...selectionMenu,
       text: suggested ?? selectionMenu.text,
-      kind,
+      template,
     })
     setSelectionMenu(null)
   }
@@ -372,6 +376,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       deckId: targetDeckId,
       front: cardTarget.text,
       note: sentenceAt(cardTarget.start)?.text,
+      template: cardTarget.template,
     })
     setCardTarget(null)
     window.getSelection()?.removeAllRanges()
@@ -379,10 +384,9 @@ export function TextReader({ text, onBack }: TextReaderProps) {
 
   const startCardFromPopover = () => {
     if (!popover) return
-    const kind = classifyCardText(popover.text)
-    if (!kind) return
-    const decks = availableDecks.filter((deck) => deck.kind === kind)
-    if (decks.length === 0) {
+    const template = classifyCardText(popover.text)
+    if (!template) return
+    if (availableDecks.length === 0) {
       setError(t('texts.noCardDecks'))
       setPopover(null)
       return
@@ -391,11 +395,11 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       .map((id) => cardsById.get(id)?.front)
       .find((front): front is string => Boolean(front))
     setError(null)
-    setTargetDeckId(decks[0].id)
+    setTargetDeckId(deckForTemplate(template).id)
     setCardTarget({
       ...popover,
       text: known ?? popover.text,
-      kind,
+      template,
     })
     setPopover(null)
   }
@@ -888,28 +892,16 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         </Modal>
       )}
 
-      {cardForm &&
-        (() => {
-          const deck = data.decks.find((item) => item.id === cardForm.deckId)
-          if (!deck) return null
-          return deck.kind === 'kanji' ? (
-            <KanjiCardForm
-              deckId={cardForm.deckId}
-              initialFront={cardForm.front}
-              initialNote={cardForm.note}
-              onSaved={handleCardSaved}
-              onClose={closeCardForm}
-            />
-          ) : (
-            <CardForm
-              deckId={cardForm.deckId}
-              initialFront={cardForm.front}
-              initialNote={cardForm.note}
-              onSaved={handleCardSaved}
-              onClose={closeCardForm}
-            />
-          )
-        })()}
+      {cardForm && (
+        <CardForm
+          deckId={cardForm.deckId}
+          initialFront={cardForm.front}
+          initialNote={cardForm.note}
+          initialTemplate={cardForm.template}
+          onSaved={handleCardSaved}
+          onClose={closeCardForm}
+        />
+      )}
     </div>
   )
 }

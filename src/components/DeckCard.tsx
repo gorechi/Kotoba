@@ -3,6 +3,7 @@ import type { Deck } from '../types'
 import type { DeckStat } from '../lib/stats'
 import { useI18n } from '../lib/i18n-react'
 import { deckDescription, deckTitle, isProtectedDeck } from '../lib/content'
+import { cardTemplateName } from '../lib/card-templates'
 import { Icon } from './Icon'
 
 interface DeckCardProps {
@@ -16,7 +17,7 @@ interface DeckCardProps {
 
 export function DeckCard({ deck, stat, newCount, dueCount, onOpen, onStudy }: DeckCardProps) {
   const { t } = useI18n()
-  const isKanji = deck.kind === 'kanji'
+  const isKanji = deck.defaultTemplate === 'kanji'
   const protectedDeck = isProtectedDeck(deck)
   const due = dueCount ?? stat.due
   const nothingToStudy = due === 0 && newCount === 0
@@ -57,6 +58,9 @@ export function DeckCard({ deck, stat, newCount, dueCount, onOpen, onStudy }: De
       <div className="deck-head">
         <span className="deck-jp">{deck.nameJp || (isKanji ? '漢字' : '言葉')}</span>
         <div className="deck-badges">
+          <span className="badge badge-muted">
+            {cardTemplateName(t, deck.defaultTemplate)}
+          </span>
           {due > 0 && <span className="badge">{t('deckCard.dueBadge', { n: due })}</span>}
           {newCount > 0 && (
             <span className="badge badge-soft">{t('deckCard.newBadge', { n: newCount })}</span>

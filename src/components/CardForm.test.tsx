@@ -1,23 +1,23 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CardForm } from './CardForm'
 
-vi.mock('../state/store', () => {
-  const data = {
-    decks: [],
-    cards: [],
-    settings: { defaultTranscription: 'romaji' },
-  }
+const { store } = vi.hoisted(() => ({
+  store: {
+    data: {
+      decks: [],
+      cards: [],
+      settings: { defaultTranscription: 'romaji', duplicateAction: 'ask' },
+    },
+    update: vi.fn(),
+    trackWork: vi.fn(),
+  },
+}))
 
-  return {
-    useStore: () => ({
-      data,
-      update: vi.fn(),
-      trackWork: vi.fn(),
-    }),
-  }
-})
+vi.mock('../state/store', () => ({
+  useStore: () => store,
+}))
 
 vi.mock('../lib/i18n-react', () => ({
   useI18n: () => ({ t: (key: string) => key }),
@@ -27,7 +27,10 @@ vi.mock('./FitText', () => ({
   FitText: () => null,
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  store.update.mockClear()
+})
 
 describe('CardForm', () => {
   it('помечает обязательное поле и не подписывает остальные «необязательно»', () => {
@@ -53,5 +56,45 @@ describe('CardForm', () => {
     const dialog = screen.getByRole('dialog')
     expect(dialog.querySelector('select')).toBeNull()
     expect(dialog.querySelector('#card-jlpt')?.closest('.select')).toBeTruthy()
+  })
+
+  it('показывает выбранный шаблон и его поля', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        onClose={() => {}}
+      />,
+    )
+
+    expect(screen.getByLabelText('cardForm.template')).toBeTruthy()
+    expect(screen.getByText('kanjiForm.readings')).toBeTruthy()
+    expect(
+      document.querySelector('#card-front')?.classList.contains('jp-input'),
+    ).toBe(true)
+  })
+
+  it('сохраняет шаблон новой карточки', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('kanjiForm.kanji'), {
+      target: { value: '水' },
+    })
+    fireEvent.change(screen.getByLabelText('kanjiForm.meaning'), {
+      target: { value: 'вода' },
+    })
+    fireEvent.click(screen.getByText('kanjiForm.add'))
+
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: { template: string }[]
+    }
+    const next = update(store.data)
+    expect(next.cards[0].template).toBe('kanji')
   })
 })

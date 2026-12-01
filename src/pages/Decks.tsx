@@ -17,7 +17,6 @@ import { DeckForm } from '../components/DeckForm'
 import { DeckSettingsForm } from '../components/DeckSettingsForm'
 import { MergeDecksDialog } from '../components/MergeDecksDialog'
 import { CardForm } from '../components/CardForm'
-import { KanjiCardForm } from '../components/KanjiCardForm'
 import { CardPreview } from '../components/CardPreview'
 import { ConfirmDialog } from '../components/Modal'
 import { FitText } from '../components/FitText'
@@ -48,7 +47,7 @@ export function Decks({ onNavigate, onStudy }: DecksProps) {
   const [creating, setCreating] = useState(false)
   const now = Date.now()
   const decks = data.decks
-    .filter((deck) => deck.kind !== 'kanji')
+    .filter((deck) => deck.defaultTemplate !== 'kanji')
     .sort((a, b) => Number(b.builtin) - Number(a.builtin) || a.createdAt - b.createdAt)
 
   return (
@@ -158,7 +157,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
     )
   }
 
-  const isKanji = deck.kind === 'kanji'
+  const isKanji = deck.defaultTemplate === 'kanji'
   const protectedDeck = isProtectedDeck(deck)
   const title = deckTitle(deck, t)
   const listRoute: Route = isKanji ? { name: 'kanji' } : { name: 'decks' }
@@ -444,6 +443,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
                 ? 'badge'
                 : 'badge badge-muted'
             const note = cardNote(card, deck, t)
+            const cardIsKanji = card.template === 'kanji'
             return (
               <div className="card-row" key={card.id}>
                 <div className="row-front">
@@ -466,7 +466,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
                 </div>
                 <div className="row-info">
                   <div className="row-main">
-                    {(isKanji
+                    {(cardIsKanji
                       ? [
                           cardMeaning(card, t),
                           card.readings
@@ -479,7 +479,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
                       .filter(Boolean)
                       .join('  ·  ') || '—'}
                   </div>
-                  {isKanji && card.examples[0] && (
+                  {cardIsKanji && card.examples[0] && (
                     <div className="row-note">
                       {[
                         card.examples[0].text,
@@ -489,7 +489,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
                         .join(' — ')}
                     </div>
                   )}
-                  {!isKanji && note && <div className="row-note">{note}</div>}
+                  {!cardIsKanji && note && <div className="row-note">{note}</div>}
                   {card.tags.length > 0 && (
                     <div className="row-tags">
                       {card.tags.map((tag) => (
@@ -541,26 +541,20 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
         </p>
       )}
 
-      {adding &&
-        (isKanji ? (
-          <KanjiCardForm deckId={deck.id} onClose={() => setAdding(false)} />
-        ) : (
-          <CardForm deckId={deck.id} onClose={() => setAdding(false)} />
-        ))}
-      {editingCard &&
-        (isKanji ? (
-          <KanjiCardForm
-            deckId={deck.id}
-            card={editingCard}
-            onClose={() => setEditingCard(null)}
-          />
-        ) : (
-          <CardForm
-            deckId={deck.id}
-            card={editingCard}
-            onClose={() => setEditingCard(null)}
-          />
-        ))}
+      {adding && (
+        <CardForm
+          deckId={deck.id}
+          initialTemplate={deck.defaultTemplate}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      {editingCard && (
+        <CardForm
+          deckId={deck.id}
+          card={editingCard}
+          onClose={() => setEditingCard(null)}
+        />
+      )}
       {editingDeck && <DeckForm deck={deck} onClose={() => setEditingDeck(false)} />}
 
       {previewCard && (

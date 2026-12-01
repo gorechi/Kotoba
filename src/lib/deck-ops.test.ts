@@ -101,18 +101,28 @@ describe('mergeDecks', () => {
     expect(mergeDecks(data, 'deck-1', 'deck-1').merged).toBe(false)
   })
 
-  it('отказывается объединять колоды разных типов', () => {
+  it('объединяет колоды с разными шаблонами', () => {
     const data = makeData({
-      decks: [makeDeck({ id: 'kana', kind: 'kana' }), makeDeck({ id: 'kanji', kind: 'kanji' })],
+      decks: [
+        makeDeck({ id: 'kana', defaultTemplate: 'kana' }),
+        makeDeck({ id: 'kanji', defaultTemplate: 'kanji' }),
+      ],
+      cards: [makeCard({ id: 'card-1', deckId: 'kana', template: 'kana' })],
     })
-    expect(mergeDecks(data, 'kana', 'kanji').merged).toBe(false)
+
+    const result = mergeDecks(data, 'kana', 'kanji')
+
+    expect(result.merged).toBe(true)
+    expect(result.cards).toBe(1)
+    expect(result.data.cards[0].deckId).toBe('kanji')
+    expect(result.data.decks.some((deck) => deck.id === 'kana')).toBe(false)
   })
 
   it('не трогает защищённые встроенные азбуки', () => {
     const data = makeData({
       decks: [
-        makeDeck({ id: 'builtin', builtin: true, kind: 'kana' }),
-        makeDeck({ id: 'custom', kind: 'kana' }),
+        makeDeck({ id: 'builtin', builtin: true, defaultTemplate: 'kana' }),
+        makeDeck({ id: 'custom', defaultTemplate: 'word' }),
       ],
     })
     expect(mergeDecks(data, 'builtin', 'custom').merged).toBe(false)

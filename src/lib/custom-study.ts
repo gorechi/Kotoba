@@ -115,7 +115,7 @@ export function buildCustomStudyQueue(
     const deck = deckMap.get(card.deckId)
     if (!deck) return false
     if (options.deckId !== 'all' && card.deckId !== options.deckId) return false
-    if (options.kind !== 'all' && deck.kind !== options.kind) return false
+    if (options.kind !== 'all' && card.template !== options.kind) return false
     if (options.script && options.kind !== 'kanji') {
       const script = card.script ?? detectKanaScript(card.front)
       if (script !== options.script) return false

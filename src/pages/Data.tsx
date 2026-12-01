@@ -53,8 +53,8 @@ export function Data() {
       </div>
 
       <div className="data-content">
-        {tab === 'kana' && <CsvImport key="kana" kind="kana" />}
-        {tab === 'kanji' && <CsvImport key="kanji" kind="kanji" />}
+        {tab === 'kana' && <CsvImport key="kana" initialTemplate="kana" />}
+        {tab === 'kanji' && <CsvImport key="kanji" initialTemplate="kanji" />}
         {tab === 'backup' && (
           <div className="data-stack">
             <DeckTransferPanel />

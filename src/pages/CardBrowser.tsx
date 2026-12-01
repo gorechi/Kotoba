@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import type { Card, Deck, DeckKind } from '../types'
+import type { Card, CardTemplate, Deck } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import {
@@ -73,7 +73,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
   const [pendingDelete, setPendingDelete] = useState(false)
   const [tagDraft, setTagDraft] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
-  const [creatingDeck, setCreatingDeck] = useState<DeckKind | null>(null)
+  const [creatingDeck, setCreatingDeck] = useState<CardTemplate | null>(null)
   const [draggingIds, setDraggingIds] = useState<string[]>([])
   const [dragOverDeck, setDragOverDeck] = useState<string | null>(null)
   const openedFocusRef = useRef<string | null>(null)
@@ -112,25 +112,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     selectedCards.length > 0 && selectedCards.every((card) => card.suspended)
   const selectionHasProtected = selectedCards.some((card) => isProtectedCard(card))
 
-  const selectedKinds = new Set<DeckKind>()
-  for (const card of selectedCards) {
-    const deck = deckMap.get(card.deckId)
-    if (deck) selectedKinds.add(deck.kind)
-  }
-  const selectedKind = selectedKinds.size === 1 ? [...selectedKinds][0] : null
-  const moveTargetDecks = selectedKind
-    ? movableDecks.filter((deck) => deck.kind === selectedKind)
-    : []
-
-  const draggingCards = draggingIds.length
-    ? data.cards.filter((card) => draggingIds.includes(card.id))
-    : []
-  const draggingKinds = new Set<DeckKind>()
-  for (const card of draggingCards) {
-    const deck = deckMap.get(card.deckId)
-    if (deck) draggingKinds.add(deck.kind)
-  }
-  const draggingKind = draggingKinds.size === 1 ? [...draggingKinds][0] : null
+  const moveTargetDecks = movableDecks
 
   const toggleSelect = (id: string) => {
     setSelected((current) => {
@@ -171,17 +153,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
       data.cards.filter((card) => isProtectedCard(card)).map((card) => card.id),
     )
     if (ids.some((id) => protectedIds.has(id))) return
-
-    const sourceKinds = new Set<DeckKind>()
-    for (const card of data.cards) {
-      if (!idSet.has(card.id)) continue
-      const deck = deckMap.get(card.deckId)
-      if (deck) sourceKinds.add(deck.kind)
-    }
-    if (sourceKinds.size !== 1 || !sourceKinds.has(targetDeck.kind)) {
-      setNotice(t('browser.noticeWrongDeckKind'))
-      return
-    }
 
     const moved = data.cards.filter(
       (card) => idSet.has(card.id) && card.deckId !== targetDeckId,
@@ -321,18 +292,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
   const handleDragStart = (event: DragEvent<HTMLDivElement>, card: Card) => {
     if (selectionHasProtected || isProtectedCard(card)) return
     const ids = selected.has(card.id) ? [...selected] : [card.id]
-    const idSet = new Set(ids)
-    const kinds = new Set<DeckKind>()
-    for (const item of data.cards) {
-      if (!idSet.has(item.id)) continue
-      const deck = deckMap.get(item.deckId)
-      if (deck) kinds.add(deck.kind)
-    }
-    if (kinds.size > 1) {
-      event.preventDefault()
-      setNotice(t('browser.noticeMixedKinds'))
-      return
-    }
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData('text/plain', ids.join(','))
     setDraggingIds(ids)
@@ -388,11 +347,8 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
 
           {data.decks.map((deck) => {
             const protectedDeck = isProtectedDeck(deck)
-            const dropEnabled =
-              !protectedDeck && draggingKind !== null && deck.kind === draggingKind
-            const dropDisabled = draggingIds.length > 0 && !dropEnabled
-            const wrongKind =
-              draggingIds.length > 0 && draggingKind !== null && deck.kind !== draggingKind
+            const dropEnabled = !protectedDeck && draggingIds.length > 0
+            const dropDisabled = draggingIds.length > 0 && protectedDeck
             return (
               <button
                 type="button"
@@ -404,11 +360,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
                 }`}
                 data-deck-id={deck.id}
                 title={
-                  protectedDeck
-                    ? t('browser.protectedDeck')
-                    : wrongKind
-                      ? t('browser.dropWrongKind')
-                      : undefined
+                  protectedDeck ? t('browser.protectedDeck') : undefined
                 }
                 onClick={() => setDeckFilter(deck.id)}
                 onDragOver={
@@ -481,6 +433,9 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
                   <option value="all">{t('browser.allTypes')}</option>
                   <option value="kana">{t('browser.typeKana')}</option>
                   <option value="kanji">{t('browser.typeKanji')}</option>
+                  <option value="word">{t('browser.typeWord')}</option>
+                  <option value="verb">{t('browser.typeVerb')}</option>
+                  <option value="adjective">{t('browser.typeAdjective')}</option>
                 </Select>
               </label>
 
@@ -586,18 +541,11 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
                     <Select
                       aria-label={t('browser.moveTo')}
                       value=""
-                      disabled={selectionHasProtected || selectedKind === null}
-                      title={
-                        !selectionHasProtected &&
-                        selectedKind === null &&
-                        selectedCards.length > 1
-                          ? t('browser.noticeMixedKinds')
-                          : undefined
-                      }
+                      disabled={selectionHasProtected || selectedCards.length === 0}
                       onChange={(event) => {
                         const value = event.target.value
                         if (value === '__new__') {
-                          if (selectedKind) setCreatingDeck(selectedKind)
+                          setCreatingDeck(selectedCards[0]?.template ?? 'word')
                           return
                         }
                         if (value) moveCards([...selected], value)
@@ -606,7 +554,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
                       <option value="" disabled>
                         {t('browser.moveTo')}
                       </option>
-                      {selectedKind && (
+                      {selectedCards.length > 0 && (
                         <option value="__new__">{t('browser.moveToNew')}</option>
                       )}
                       {moveTargetDecks.map((deck) => (
@@ -842,7 +790,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
 
       {creatingDeck && (
         <DeckForm
-          kind={creatingDeck}
+          template={creatingDeck}
           onClose={() => setCreatingDeck(null)}
           onCreated={moveSelectedToNewDeck}
         />

@@ -28,7 +28,6 @@ export function mergeDecks(
   const source = current.decks.find((deck) => deck.id === sourceId)
   const target = current.decks.find((deck) => deck.id === targetId)
   if (!source || !target) return { data: current, merged: false, cards: 0 }
-  if (source.kind !== target.kind) return { data: current, merged: false, cards: 0 }
   if (isProtectedDeck(source) || isProtectedDeck(target)) {
     return { data: current, merged: false, cards: 0 }
   }

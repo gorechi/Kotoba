@@ -11,10 +11,10 @@ import { makeCard, makeDeck } from '../test/factories'
 describe('cardsForTextSearch', () => {
   it('исключает стандартные хирагану и катакану, но оставляет кандзи и свои колоды', () => {
     const decks = [
-      makeDeck({ id: 'hiragana', builtin: true, kind: 'kana' }),
-      makeDeck({ id: 'katakana', builtin: true, kind: 'kana' }),
-      makeDeck({ id: 'kanji', builtin: true, kind: 'kanji' }),
-      makeDeck({ id: 'custom', builtin: false, kind: 'kana' }),
+      makeDeck({ id: 'hiragana', builtin: true, defaultTemplate: 'kana' }),
+      makeDeck({ id: 'katakana', builtin: true, defaultTemplate: 'kana' }),
+      makeDeck({ id: 'kanji', builtin: true, defaultTemplate: 'kanji' }),
+      makeDeck({ id: 'custom', builtin: false, defaultTemplate: 'word' }),
     ]
     const cards = [
       makeCard({ id: 'hira', deckId: 'hiragana' }),

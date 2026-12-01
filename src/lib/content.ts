@@ -22,7 +22,7 @@ for (const group of [HIRAGANA_BASIC, HIRAGANA_VOICED, KATAKANA_BASIC, KATAKANA_V
 
 /** Защищены от редактирования только встроенные азбуки. */
 export function isProtectedDeck(deck: Deck): boolean {
-  return deck.builtin && deck.kind === 'kana'
+  return deck.builtin && deck.defaultTemplate === 'kana'
 }
 
 function builtinKanjiKey(card: Card): { pack: 'n5' | 'n4'; number: string } | null {
@@ -115,7 +115,7 @@ function kanaNote(kana: string, t: Translate): string {
  * у пользовательских карточек показывается сохранённый текст.
  */
 export function cardNote(card: Card, deck: Deck | undefined, t: Translate): string {
-  if (deck?.builtin && deck.kind === 'kana') {
+  if (deck?.builtin && deck.defaultTemplate === 'kana') {
     return kanaNote(card.front, t)
   }
   return card.note

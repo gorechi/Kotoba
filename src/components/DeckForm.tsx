@@ -1,29 +1,46 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
-import type { Deck, DeckKind } from '../types'
+import type { CardTemplate, Deck } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { DEFAULT_DECK_ACCENT, DECK_ACCENTS } from '../lib/deck-accents'
 import { deckDescription, deckTitle } from '../lib/content'
+import {
+  CARD_TEMPLATES,
+  cardTemplateDescription,
+  cardTemplateName,
+} from '../lib/card-templates'
 import { finalizeKanaInput } from '../lib/cyrillic-input'
 import { guessKanaMode, type KanaMode } from '../lib/romaji'
 import { uid } from '../lib/utils'
 import { KanaInput } from './KanaInput'
 import { Modal } from './Modal'
+import { Select } from './Select'
 
 interface DeckFormProps {
   deck?: Deck
-  /** Тип создаваемой колоды. При редактировании берётся из deck. */
-  kind?: DeckKind
+  /** Шаблон по умолчанию для новой колоды. */
+  template?: CardTemplate
   onClose: () => void
   /** Вызывается после создания новой колоды. */
   onCreated?: (deck: Deck) => void
 }
 
-export function DeckForm({ deck, kind = 'kana', onClose, onCreated }: DeckFormProps) {
+function templateWatermark(template: CardTemplate): string {
+  if (template === 'kanji') return '漢'
+  if (template === 'kana') return 'あ'
+  if (template === 'verb') return '動'
+  if (template === 'adjective') return '形'
+  return '言'
+}
+
+export function DeckForm({
+  deck,
+  template = 'word',
+  onClose,
+  onCreated,
+}: DeckFormProps) {
   const { update, trackWork } = useStore()
   const { t } = useI18n()
-  const deckKind: DeckKind = deck?.kind ?? kind
-  const isKanji = deckKind === 'kanji'
   const [name, setName] = useState(() => (deck ? deckTitle(deck, t) : ''))
   const [nameJp, setNameJp] = useState(deck?.nameJp ?? '')
   const [nameJpMode, setNameJpMode] = useState<KanaMode>(() => guessKanaMode(deck?.nameJp, 'hiragana'))
@@ -31,6 +48,9 @@ export function DeckForm({ deck, kind = 'kana', onClose, onCreated }: DeckFormPr
     deck ? deckDescription(deck, t) : '',
   )
   const [accent, setAccent] = useState(deck?.accent ?? DEFAULT_DECK_ACCENT)
+  const [defaultTemplate, setDefaultTemplate] = useState<CardTemplate>(
+    deck?.defaultTemplate ?? template,
+  )
   const [error, setError] = useState('')
 
   const submit = (event: FormEvent) => {
@@ -53,7 +73,7 @@ export function DeckForm({ deck, kind = 'kana', onClose, onCreated }: DeckFormPr
           description: trimmedDescription,
           accent,
           builtin: false,
-          kind: deckKind,
+          defaultTemplate,
           createdAt: Date.now(),
         }
 
@@ -69,6 +89,7 @@ export function DeckForm({ deck, kind = 'kana', onClose, onCreated }: DeckFormPr
                   nameJp: cleanNameJp,
                   description: trimmedDescription,
                   accent,
+                  defaultTemplate,
                 }
               : item,
           ),
@@ -87,22 +108,8 @@ export function DeckForm({ deck, kind = 'kana', onClose, onCreated }: DeckFormPr
 
   return (
     <Modal
-      title={
-        deck
-          ? isKanji
-            ? t('deckForm.editKanji')
-            : t('deckForm.edit')
-          : isKanji
-            ? t('deckForm.newKanji')
-            : t('deckForm.new')
-      }
-      subtitle={
-        deck
-          ? undefined
-          : isKanji
-            ? t('deckForm.subtitleKanji')
-            : t('deckForm.subtitleKana')
-      }
+      title={deck ? t('deckForm.edit') : t('deckForm.new')}
+      subtitle={deck ? undefined : t('deckForm.subtitle')}
       onClose={onClose}
       footer={
         <>
@@ -118,13 +125,15 @@ export function DeckForm({ deck, kind = 'kana', onClose, onCreated }: DeckFormPr
       <form id="deck-form" className="form" onSubmit={submit}>
         <div className="deck-form-preview" style={{ '--accent': accent } as CSSProperties}>
           <span className="deck-form-watermark" aria-hidden="true">
-            {(nameJp.trim() || name.trim() || (isKanji ? '漢' : '言')).slice(0, 1)}
+            {(nameJp.trim() || name.trim() || templateWatermark(defaultTemplate)).slice(0, 1)}
           </span>
           <span className="deck-form-preview-copy">
-            <strong>
-              {name.trim() || (isKanji ? t('deckForm.previewNewKanji') : t('deckForm.previewNew'))}
-            </strong>
-            <span>{nameJp.trim() || (isKanji ? '漢字' : t('deckForm.previewCustom'))}</span>
+            <strong>{name.trim() || t('deckForm.previewNew')}</strong>
+            <span>
+              {nameJp.trim() ||
+                cardTemplateName(t, defaultTemplate) ||
+                t('deckForm.previewCustom')}
+            </span>
           </span>
         </div>
 
@@ -137,10 +146,31 @@ export function DeckForm({ deck, kind = 'kana', onClose, onCreated }: DeckFormPr
               setName(event.target.value)
               setError('')
             }}
-            placeholder={isKanji ? t('deckForm.namePlaceholderKanji') : t('deckForm.namePlaceholderKana')}
+            placeholder={t('deckForm.namePlaceholder')}
             autoFocus
             maxLength={60}
           />
+        </div>
+
+        <div className="field">
+          <label htmlFor="deck-template">{t('deckForm.template')}</label>
+          <Select
+            id="deck-template"
+            value={defaultTemplate}
+            onChange={(event) =>
+              setDefaultTemplate(event.target.value as CardTemplate)
+            }
+          >
+            {CARD_TEMPLATES.map((item) => (
+              <option key={item} value={item}>
+                {cardTemplateName(t, item)}
+              </option>
+            ))}
+          </Select>
+          <p className="field-hint">
+            {cardTemplateDescription(t, defaultTemplate) ||
+              t('deckForm.templateHint')}
+          </p>
         </div>
 
         <div className="field">

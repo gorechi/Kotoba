@@ -20,7 +20,7 @@ export function KanjiDecks({ onNavigate, onStudy }: KanjiDecksProps) {
   const [creating, setCreating] = useState(false)
   const now = Date.now()
   const decks = data.decks
-    .filter((deck) => deck.kind === 'kanji')
+    .filter((deck) => deck.defaultTemplate === 'kanji')
     .sort((a, b) => a.createdAt - b.createdAt)
 
   return (
@@ -78,7 +78,7 @@ export function KanjiDecks({ onNavigate, onStudy }: KanjiDecksProps) {
         </button>
       </div>
 
-      {creating && <DeckForm kind="kanji" onClose={() => setCreating(false)} />}
+      {creating && <DeckForm template="kanji" onClose={() => setCreating(false)} />}
     </div>
   )
 }

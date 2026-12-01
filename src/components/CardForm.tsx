@@ -1,16 +1,35 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { Card } from '../types'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
+import type {
+  Card,
+  CardExample,
+  CardReading,
+  CardTemplate,
+} from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
-import { deckTitle } from '../lib/content'
+import { cardExampleTranslation, cardMeaning, deckTitle } from '../lib/content'
+import {
+  CARD_TEMPLATES,
+  cardTemplateDescription,
+  cardTemplateName,
+} from '../lib/card-templates'
 import { freshSrs } from '../lib/srs'
 import { detectKanaScript } from '../lib/kana-script'
 import { guessKanaMode, suggestReading, type KanaMode } from '../lib/romaji'
-import { finalizeKanaInput } from '../lib/cyrillic-input'
+import { convertKanaInput, finalizeKanaInput } from '../lib/cyrillic-input'
 import { toCyrillic } from '../lib/cyrillic'
 import { findDuplicateCards, duplicateOutcome } from '../lib/duplicates'
 import { uid } from '../lib/utils'
+import { toRomaji } from 'wanakana'
 import { FitText } from './FitText'
+import { Icon } from './Icon'
 import { KanaInput } from './KanaInput'
 import { Select } from './Select'
 import { TagInput } from './TagInput'
@@ -22,15 +41,27 @@ interface CardFormProps {
   card?: Card | null
   initialFront?: string
   initialNote?: string
+  /** Шаблон новой карточки. Для существующей берётся из card. */
+  initialTemplate?: CardTemplate
   onSaved?: (card: Card) => void
   onClose: () => void
 }
 
+function emptyReading(): CardReading {
+  return { id: uid('reading'), kana: '', transcription: '' }
+}
+
+function emptyExample(): CardExample {
+  return { id: uid('example'), text: '', transcription: '', translation: '' }
+}
+
+/** Общая форма карточки: поля зависят от выбранного шаблона. */
 export function CardForm({
   deckId,
   card,
   initialFront,
   initialNote,
+  initialTemplate,
   onSaved,
   onClose,
 }: CardFormProps) {
@@ -41,22 +72,38 @@ export function CardForm({
   const deckTags = useMemo(() => {
     const set = new Set<string>()
     data.cards
-      .filter((c) => c.deckId === deckId)
-      .forEach((c) => c.tags.forEach((tag) => set.add(tag)))
+      .filter((item) => item.deckId === deckId)
+      .forEach((item) => item.tags.forEach((tag) => set.add(tag)))
     return [...set].sort()
   }, [data.cards, deckId])
 
   const startFront = card?.front ?? initialFront ?? ''
+  const [template, setTemplate] = useState<CardTemplate>(
+    card?.template ?? initialTemplate ?? deck?.defaultTemplate ?? 'word',
+  )
+  const isKanji = template === 'kanji'
   const [front, setFront] = useState(startFront)
   const [reading, setReading] = useState(card?.reading ?? '')
-  const [meaning, setMeaning] = useState(card?.meaning ?? '')
+  const [meaning, setMeaning] = useState(() => (card ? cardMeaning(card, t) : ''))
   const [note, setNote] = useState(card?.note ?? initialNote ?? '')
   const [jlpt, setJlpt] = useState(card?.jlpt ?? 0)
   const [frequency, setFrequency] = useState(
     card?.frequency ? String(card.frequency) : '',
   )
   const [tags, setTags] = useState<string[]>(card?.tags ?? [])
-  const [frontMode, setFrontMode] = useState<KanaMode>(() => guessKanaMode(startFront, 'hiragana'))
+  const [frontMode, setFrontMode] = useState<KanaMode>(() =>
+    guessKanaMode(startFront, 'hiragana'),
+  )
+  const [readings, setReadings] = useState<CardReading[]>(() =>
+    card?.readings.length ? card.readings : [emptyReading()],
+  )
+  const [examples, setExamples] = useState<CardExample[]>(() => {
+    if (!card?.examples.length) return [emptyExample()]
+    return card.examples.map((item) => ({
+      ...item,
+      translation: cardExampleTranslation(card, item, t),
+    }))
+  })
   const [error, setError] = useState('')
   const [duplicateDialog, setDuplicateDialog] = useState<{
     mode: 'ask' | 'deny'
@@ -66,53 +113,147 @@ export function CardForm({
   } | null>(null)
   const frontRef = useRef<HTMLInputElement>(null)
 
-  // Автогенерация чтения при изменении поля «Слово или знак»
   useEffect(() => {
+    if (isKanji) return
     const cleanFront = front.trim()
     if (!cleanFront) {
       setReading('')
       return
     }
-
     if (defaultTranscription === 'cyrillic') {
       setReading(toCyrillic(cleanFront))
     } else {
       setReading(suggestReading(cleanFront))
     }
-  }, [front, defaultTranscription])
+  }, [front, defaultTranscription, isKanji])
 
   const changeFront = (value: string) => {
     setFront(value)
     setError('')
   }
 
-  const changeReading = (value: string) => {
-    setReading(value)
+  const transcriptionFor = (kana: string) =>
+    defaultTranscription === 'cyrillic'
+      ? toCyrillic(kana)
+      : toRomaji(kana).toLowerCase()
+
+  const updateReading = (id: string, patch: Partial<CardReading>) => {
+    setReadings((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    )
+  }
+
+  const changeReadingKana = (id: string, value: string) => {
+    const kana = convertKanaInput(value, guessKanaMode(value, 'hiragana'))
+    updateReading(id, { kana, transcription: transcriptionFor(kana) })
+  }
+
+  const updateExample = (id: string, patch: Partial<CardExample>) => {
+    setExamples((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    )
+  }
+
+  const changeExampleText = (id: string, value: string) => {
+    const text = convertKanaInput(value, guessKanaMode(value, 'hiragana'))
+    updateExample(id, { text })
+  }
+
+  const addReading = () => setReadings((prev) => [...prev, emptyReading()])
+  const removeReading = (id: string) => {
+    setReadings((prev) =>
+      prev.length > 1 ? prev.filter((item) => item.id !== id) : [emptyReading()],
+    )
+  }
+
+  const addExample = () => setExamples((prev) => [...prev, emptyExample()])
+  const removeExample = (id: string) => {
+    setExamples((prev) =>
+      prev.length > 1 ? prev.filter((item) => item.id !== id) : [emptyExample()],
+    )
+  }
+
+  const resetRows = () => {
+    setReadings([emptyReading()])
+    setExamples([emptyExample()])
+  }
+
+  const cleanRows = () => {
+    const cleanReadings = readings
+      .map((item) => ({
+        ...item,
+        kana: finalizeKanaInput(
+          item.kana,
+          guessKanaMode(item.kana, 'hiragana'),
+        ).trim(),
+        transcription: item.transcription.trim(),
+      }))
+      .filter((item) => item.kana || item.transcription)
+    const cleanExamples = examples
+      .map((item) => ({
+        ...item,
+        text: finalizeKanaInput(
+          item.text,
+          guessKanaMode(item.text, 'hiragana'),
+        ).trim(),
+        transcription: item.transcription.trim(),
+        translation: item.translation.trim(),
+      }))
+      .filter((item) => item.text || item.transcription || item.translation)
+    return { cleanReadings, cleanExamples }
   }
 
   const commit = (cleanFront: string, keepOpen: boolean) => {
     const cleanReading = reading.trim()
+    const { cleanReadings, cleanExamples } = cleanRows()
     const parsedFrequency = Math.round(Number(frequency))
     const maxOrder = data.cards.reduce(
       (max, item) => (item.deckId === deckId ? Math.max(max, item.order) : max),
       0,
     )
+    const frontChanged = Boolean(card && cleanFront !== card.front)
+    const localizedMeaning = card ? cardMeaning(card, t) : ''
+    const nextMeaning =
+      card && !frontChanged && !card.meaning.trim() && meaning.trim() === localizedMeaning
+        ? ''
+        : meaning.trim()
+    const nextExamples = cleanExamples.map((item) => {
+      const original = card?.examples.find((example) => example.id === item.id)
+      if (!card || !original) return item
+      const localized = cardExampleTranslation(card, original, t)
+      const exampleChanged =
+        original.text.trim() !== item.text ||
+        original.transcription.trim() !== item.transcription
+      return {
+        ...item,
+        translation:
+          !exampleChanged &&
+          !original.translation.trim() &&
+          item.translation === localized
+            ? ''
+            : item.translation,
+      }
+    })
+    const savedReadings = isKanji ? cleanReadings : (card?.readings ?? [])
+    const savedExamples = isKanji ? nextExamples : (card?.examples ?? [])
+
     const createdCard: Card | null = card
       ? null
       : {
           id: uid('card'),
           deckId,
+          template,
           front: cleanFront,
           reading: cleanReading,
-          meaning: meaning.trim(),
+          meaning: nextMeaning,
           note: note.trim(),
           mnemonic: '',
           tags,
           script: detectKanaScript(cleanFront) ?? undefined,
           jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
           frequency: parsedFrequency > 0 ? parsedFrequency : undefined,
-          readings: [],
-          examples: [],
+          readings: savedReadings,
+          examples: savedExamples,
           group: 'custom',
           order: maxOrder + 1,
           srs: freshSrs(),
@@ -126,14 +267,17 @@ export function CardForm({
             item.id === card.id
               ? {
                   ...item,
+                  template,
                   front: cleanFront,
                   reading: cleanReading,
-                  meaning: meaning.trim(),
+                  meaning: nextMeaning,
                   note: note.trim(),
                   tags,
                   script: detectKanaScript(cleanFront) ?? undefined,
                   jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
                   frequency: parsedFrequency > 0 ? parsedFrequency : undefined,
+                  readings: savedReadings,
+                  examples: savedExamples,
                 }
               : item,
           ),
@@ -160,16 +304,25 @@ export function CardForm({
     setJlpt(0)
     setFrequency('')
     setError('')
+    resetRows()
     window.requestAnimationFrame(() => frontRef.current?.focus())
   }
 
   const save = (keepOpen: boolean) => {
-    const cleanFront = finalizeKanaInput(front, frontMode).trim()
+    const cleanFront = isKanji
+      ? front.trim()
+      : finalizeKanaInput(front, frontMode).trim()
     if (!cleanFront) {
       setError(t('cardForm.frontError'))
       frontRef.current?.focus()
       return
     }
+    const { cleanReadings } = cleanRows()
+    if (isKanji && !meaning.trim() && cleanReadings.length === 0) {
+      setError(t('kanjiForm.contentError'))
+      return
+    }
+
     if (card) {
       commit(cleanFront, keepOpen)
       return
@@ -202,149 +355,347 @@ export function CardForm({
     }
   }
 
+  const previewAnswer = (
+    isKanji
+      ? [meaning.trim(), readings[0]?.kana.trim()]
+      : [reading.trim(), meaning.trim()]
+  )
+    .filter(Boolean)
+    .join(' · ')
+
   return (
     <>
       <Modal
-      title={card ? t('cardForm.edit') : t('cardForm.new')}
-      subtitle={deck ? t('cardForm.subtitle', { name: deckTitle(deck, t) }) : undefined}
-      onClose={onClose}
-      wide
-      footer={
-        <>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          {!card && (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              title="Ctrl+Enter"
-              onClick={() => save(true)}
-            >
-              {t('cardForm.addMore')}
+        title={
+          card
+            ? t(isKanji ? 'kanjiForm.edit' : 'cardForm.edit')
+            : t(isKanji ? 'kanjiForm.new' : 'cardForm.new')
+        }
+        subtitle={
+          deck
+            ? t(isKanji ? 'kanjiForm.subtitle' : 'cardForm.subtitle', {
+                name: deckTitle(deck, t),
+              })
+            : undefined
+        }
+        onClose={onClose}
+        wide
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={onClose}>
+              {t('common.cancel')}
             </button>
-          )}
-          <button type="submit" form="card-form" className="btn btn-primary">
-            {card ? t('common.save') : t('cardForm.add')}
-          </button>
-        </>
-      }
-    >
-      <form id="card-form" className="form" onSubmit={submit} onKeyDown={handleKeyDown}>
-        <div className="card-preview">
-          <FitText
-            className="card-preview-jp"
-            text={front.trim() || 'あ'}
-            maxFontSize={56}
-            minFontSize={14}
-          />
-          <span className="card-preview-answer">
-            {[reading.trim(), meaning.trim()].filter(Boolean).join(' · ') ||
-              t('cardForm.previewPlaceholder')}
-          </span>
-        </div>
-
-        <div className="form-row">
-          <div className="field is-required">
-            <label htmlFor="card-front">{t('cardForm.front')}</label>
-            <KanaInput
-              id="card-front"
-              value={front}
-              onChange={changeFront}
-              mode={frontMode}
-              onModeChange={setFrontMode}
-              placeholder={t('cardForm.frontPlaceholder')}
-              maxLength={80}
-              autoFocus
-              inputRef={frontRef}
-              tip={t('cardForm.frontTip')}
+            {!card && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                title="Ctrl+Enter"
+                onClick={() => save(true)}
+              >
+                {t(isKanji ? 'kanjiForm.addMore' : 'cardForm.addMore')}
+              </button>
+            )}
+            <button type="submit" form="card-form" className="btn btn-primary">
+              {card
+                ? t('common.save')
+                : t(isKanji ? 'kanjiForm.add' : 'cardForm.add')}
+            </button>
+          </>
+        }
+      >
+        <form id="card-form" className="form" onSubmit={submit} onKeyDown={handleKeyDown}>
+          <div className="card-preview">
+            <FitText
+              className="card-preview-jp"
+              text={front.trim() || (isKanji ? '水' : 'あ')}
+              maxFontSize={56}
+              minFontSize={14}
             />
+            <span className="card-preview-answer">
+              {previewAnswer || t('cardForm.previewPlaceholder')}
+            </span>
           </div>
-          <div className="field">
-            <label htmlFor="card-reading">{t('cardForm.reading')}</label>
-            <input
-              id="card-reading"
-              value={reading}
-              onChange={(event) => changeReading(event.target.value)}
-              placeholder={
-                defaultTranscription === 'cyrillic'
-                  ? t('cardForm.readingPlaceholderCyrillic')
-                  : t('cardForm.readingPlaceholderRomaji')
-              }
-              maxLength={120}
-              spellCheck={false}
-            />
-          </div>
-        </div>
 
-        <div className="field">
-          <label htmlFor="card-meaning">{t('cardForm.meaning')}</label>
-          <input
-            id="card-meaning"
-            value={meaning}
-            onChange={(event) => setMeaning(event.target.value)}
-            placeholder={t('cardForm.meaningPlaceholder')}
-            maxLength={160}
-          />
-        </div>
-
-        <div className="form-row">
           <div className="field">
-            <label htmlFor="card-jlpt">{t('cardForm.jlpt')}</label>
+            <label htmlFor="card-template">{t('cardForm.template')}</label>
             <Select
-              id="card-jlpt"
-              value={jlpt}
-              onChange={(event) => setJlpt(Number(event.target.value))}
+              id="card-template"
+              value={template}
+              onChange={(event) =>
+                setTemplate(event.target.value as CardTemplate)
+              }
             >
-              <option value={0}>{t('cardForm.jlptNone')}</option>
-              <option value={5}>N5</option>
-              <option value={4}>N4</option>
-              <option value={3}>N3</option>
-              <option value={2}>N2</option>
-              <option value={1}>N1</option>
+              {CARD_TEMPLATES.map((item) => (
+                <option key={item} value={item}>
+                  {cardTemplateName(t, item)}
+                </option>
+              ))}
             </Select>
+            <p className="field-hint">
+              {cardTemplateDescription(t, template) || t('cardForm.templateHint')}
+            </p>
           </div>
+
+          <div className="form-row">
+            <div className="field is-required">
+              <label htmlFor="card-front">
+                {t(isKanji ? 'kanjiForm.kanji' : 'cardForm.front')}
+              </label>
+              {isKanji ? (
+                <input
+                  ref={frontRef}
+                  id="card-front"
+                  className="jp-input"
+                  value={front}
+                  onChange={(event) => changeFront(event.target.value)}
+                  placeholder="水"
+                  maxLength={40}
+                  autoFocus
+                  spellCheck={false}
+                />
+              ) : (
+                <KanaInput
+                  id="card-front"
+                  value={front}
+                  onChange={changeFront}
+                  mode={frontMode}
+                  onModeChange={setFrontMode}
+                  placeholder={t('cardForm.frontPlaceholder')}
+                  maxLength={80}
+                  autoFocus
+                  inputRef={frontRef}
+                  tip={t('cardForm.frontTip')}
+                />
+              )}
+            </div>
+            {!isKanji && (
+              <div className="field">
+                <label htmlFor="card-reading">{t('cardForm.reading')}</label>
+                <input
+                  id="card-reading"
+                  value={reading}
+                  onChange={(event) => setReading(event.target.value)}
+                  placeholder={
+                    defaultTranscription === 'cyrillic'
+                      ? t('cardForm.readingPlaceholderCyrillic')
+                      : t('cardForm.readingPlaceholderRomaji')
+                  }
+                  maxLength={120}
+                  spellCheck={false}
+                />
+              </div>
+            )}
+            {isKanji && (
+              <div className="field">
+                <label htmlFor="card-meaning">{t('kanjiForm.meaning')}</label>
+                <input
+                  id="card-meaning"
+                  value={meaning}
+                  onChange={(event) => setMeaning(event.target.value)}
+                  placeholder={t('kanjiForm.meaningPlaceholder')}
+                  maxLength={160}
+                />
+              </div>
+            )}
+          </div>
+
+          {!isKanji && (
+            <div className="field">
+              <label htmlFor="card-meaning">{t('cardForm.meaning')}</label>
+              <input
+                id="card-meaning"
+                value={meaning}
+                onChange={(event) => setMeaning(event.target.value)}
+                placeholder={t('cardForm.meaningPlaceholder')}
+                maxLength={160}
+              />
+            </div>
+          )}
+
+          <div className="form-row">
+            <div className="field">
+              <label htmlFor="card-jlpt">{t('cardForm.jlpt')}</label>
+              <Select
+                id="card-jlpt"
+                value={jlpt}
+                onChange={(event) => setJlpt(Number(event.target.value))}
+              >
+                <option value={0}>{t('cardForm.jlptNone')}</option>
+                <option value={5}>N5</option>
+                <option value={4}>N4</option>
+                <option value={3}>N3</option>
+                <option value={2}>N2</option>
+                <option value={1}>N1</option>
+              </Select>
+            </div>
+            <div className="field">
+              <label htmlFor="card-frequency">{t('cardForm.frequency')}</label>
+              <input
+                id="card-frequency"
+                type="number"
+                min={1}
+                value={frequency}
+                onChange={(event) => setFrequency(event.target.value)}
+                placeholder={t('cardForm.frequencyPlaceholder')}
+              />
+              <p className="field-hint">{t('cardForm.frequencyHint')}</p>
+            </div>
+          </div>
+
+          {isKanji && (
+            <>
+              <section className="kanji-block">
+                <div className="kanji-block-head">
+                  <div>
+                    <h3>{t('kanjiForm.readings')}</h3>
+                    <p className="field-hint">{t('kanjiForm.readingsHint')}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-small"
+                    onClick={addReading}
+                  >
+                    <Icon name="plus" size={14} />
+                    {t('common.add')}
+                  </button>
+                </div>
+                {readings.map((item, index) => (
+                  <div className="kanji-row" key={item.id}>
+                    <input
+                      className="jp-input"
+                      value={item.kana}
+                      onChange={(event) =>
+                        changeReadingKana(item.id, event.target.value)
+                      }
+                      placeholder={index === 0 ? 'みず' : 'すい'}
+                      aria-label={t('kanjiForm.readingKanaAria')}
+                      maxLength={60}
+                      spellCheck={false}
+                    />
+                    <input
+                      value={item.transcription}
+                      onChange={(event) =>
+                        updateReading(item.id, { transcription: event.target.value })
+                      }
+                      placeholder={
+                        defaultTranscription === 'cyrillic'
+                          ? t('kanjiForm.readingTranscriptionCyrillic')
+                          : t('kanjiForm.readingTranscriptionRomaji')
+                      }
+                      aria-label={t('kanjiForm.readingTranscriptionAria')}
+                      maxLength={120}
+                      spellCheck={false}
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      onClick={() => removeReading(item.id)}
+                      title={t('kanjiForm.removeReading')}
+                      aria-label={t('kanjiForm.removeReading')}
+                    >
+                      <Icon name="x" size={16} />
+                    </button>
+                  </div>
+                ))}
+              </section>
+
+              <section className="kanji-block">
+                <div className="kanji-block-head">
+                  <div>
+                    <h3>{t('kanjiForm.examples')}</h3>
+                    <p className="field-hint">{t('kanjiForm.examplesHint')}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-small"
+                    onClick={addExample}
+                  >
+                    <Icon name="plus" size={14} />
+                    {t('common.add')}
+                  </button>
+                </div>
+                {examples.map((item, index) => (
+                  <div className="kanji-example" key={item.id}>
+                    <div className="kanji-row kanji-row--example">
+                      <input
+                        className="jp-input"
+                        value={item.text}
+                        onChange={(event) =>
+                          changeExampleText(item.id, event.target.value)
+                        }
+                        placeholder={index === 0 ? '水を飲む' : '水が冷たい'}
+                        aria-label={t('kanjiForm.exampleJpAria')}
+                        maxLength={160}
+                        spellCheck={false}
+                      />
+                      <input
+                        value={item.transcription}
+                        onChange={(event) =>
+                          updateExample(item.id, {
+                            transcription: event.target.value,
+                          })
+                        }
+                        placeholder={
+                          defaultTranscription === 'cyrillic'
+                            ? t('kanjiForm.exampleTranscriptionCyrillic')
+                            : t('kanjiForm.exampleTranscriptionRomaji')
+                        }
+                        aria-label={t('kanjiForm.exampleTranscriptionAria')}
+                        maxLength={160}
+                        spellCheck={false}
+                      />
+                      <button
+                        type="button"
+                        className="icon-btn danger"
+                        onClick={() => removeExample(item.id)}
+                        title={t('kanjiForm.removeExample')}
+                        aria-label={t('kanjiForm.removeExample')}
+                      >
+                        <Icon name="x" size={16} />
+                      </button>
+                    </div>
+                    <input
+                      value={item.translation}
+                      onChange={(event) =>
+                        updateExample(item.id, { translation: event.target.value })
+                      }
+                      placeholder={t('kanjiForm.exampleTranslation')}
+                      aria-label={t('kanjiForm.exampleTranslationAria')}
+                      maxLength={160}
+                    />
+                  </div>
+                ))}
+              </section>
+            </>
+          )}
+
           <div className="field">
-            <label htmlFor="card-frequency">{t('cardForm.frequency')}</label>
-            <input
-              id="card-frequency"
-              type="number"
-              min={1}
-              value={frequency}
-              onChange={(event) => setFrequency(event.target.value)}
-              placeholder={t('cardForm.frequencyPlaceholder')}
+            <label htmlFor="card-note">{t('cardForm.note')}</label>
+            <textarea
+              id="card-note"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder={t('cardForm.notePlaceholder')}
+              rows={3}
+              maxLength={400}
             />
-            <p className="field-hint">{t('cardForm.frequencyHint')}</p>
           </div>
-        </div>
 
-        <div className="field">
-          <label htmlFor="card-note">{t('cardForm.note')}</label>
-          <textarea
-            id="card-note"
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder={t('cardForm.notePlaceholder')}
-            rows={3}
-            maxLength={400}
+          <TagInput
+            id="card-tag-input"
+            label={t('cardForm.tags')}
+            tags={tags}
+            suggestions={deckTags}
+            onChange={setTags}
+            placeholder={t('cardForm.tagPlaceholder')}
+            removeTitle={(tag) => t('cardForm.tagRemoveTitle', { tag })}
+            removeAria={(tag) => t('cardForm.tagRemoveAria', { tag })}
           />
-        </div>
 
-        <TagInput
-          id="card-tag-input"
-          label={t('cardForm.tags')}
-          tags={tags}
-          suggestions={deckTags}
-          onChange={setTags}
-          placeholder={t('cardForm.tagPlaceholder')}
-          removeTitle={(tag) => t('cardForm.tagRemoveTitle', { tag })}
-          removeAria={(tag) => t('cardForm.tagRemoveAria', { tag })}
-        />
+          {!card && <p className="form-hint">{t('cardForm.ctrlEnter')}</p>}
 
-        {!card && <p className="form-hint">{t('cardForm.ctrlEnter')}</p>}
-
-        {error && <p className="form-error">{error}</p>}
-      </form>
+          {error && <p className="form-error">{error}</p>}
+        </form>
       </Modal>
 
       {duplicateDialog?.mode === 'ask' && (

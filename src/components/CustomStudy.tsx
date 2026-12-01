@@ -59,6 +59,9 @@ const STATUS_LABEL_KEYS: Record<Exclude<CustomStudyStatus, 'all'>, string> = {
 const KIND_LABEL_KEYS: Record<Exclude<CustomStudyKind, 'all'>, string> = {
   kana: 'customStudy.typeKana',
   kanji: 'customStudy.typeKanji',
+  word: 'customStudy.typeWord',
+  verb: 'customStudy.typeVerb',
+  adjective: 'customStudy.typeAdjective',
 }
 
 export function CustomStudy({
@@ -190,6 +193,7 @@ export function CustomStudy({
     if (options.status === 'mistakes') return t('customStudy.mistakes')
     if (options.status === 'problems') return t('customStudy.problems')
     if (options.kind === 'kanji') return t('customStudy.kanji')
+    if (options.kind !== 'all') return t(KIND_LABEL_KEYS[options.kind])
     return t('customStudy.defaultTitle')
   }
 
@@ -458,6 +462,9 @@ export function CustomStudy({
                   <option value="all">{t('customStudy.typeAll')}</option>
                   <option value="kana">{t('customStudy.typeKana')}</option>
                   <option value="kanji">{t('customStudy.typeKanji')}</option>
+                  <option value="word">{t('customStudy.typeWord')}</option>
+                  <option value="verb">{t('customStudy.typeVerb')}</option>
+                  <option value="adjective">{t('customStudy.typeAdjective')}</option>
                 </Select>
               </div>
 

@@ -30,7 +30,7 @@ export function makeDeck(patch: Partial<Deck> = {}): Deck {
     description: '',
     accent: '#E1523D',
     builtin: false,
-    kind: 'kana',
+    defaultTemplate: 'word',
     createdAt: 0,
     ...patch,
   }
@@ -53,6 +53,7 @@ export function makeCard(patch: Partial<Card> = {}): Card {
   return {
     id: 'card-1',
     deckId: 'deck-1',
+    template: 'word',
     front: 'ひらがな',
     reading: 'hiragana',
     meaning: 'hiragana',

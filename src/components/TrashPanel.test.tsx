@@ -37,7 +37,7 @@ const deck = {
   description: '',
   accent: '#000',
   builtin: false,
-  kind: 'kana',
+  defaultTemplate: 'word',
   createdAt: 0,
 }
 

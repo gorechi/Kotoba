@@ -13,14 +13,13 @@ interface MergeDecksDialogProps {
   onMerged: (targetId: string) => void
 }
 
-/** Объединение колоды с другой колодой того же типа. */
+/** Объединение колоды с любой другой незащищённой колодой. */
 export function MergeDecksDialog({ source, onClose, onMerged }: MergeDecksDialogProps) {
   const { data, update, trackWork } = useStore()
   const { t } = useI18n()
 
   const targets = data.decks.filter(
-    (deck) =>
-      deck.id !== source.id && deck.kind === source.kind && !isProtectedDeck(deck),
+    (deck) => deck.id !== source.id && !isProtectedDeck(deck),
   )
   const [targetId, setTargetId] = useState(() => targets[0]?.id ?? '')
   const cardCount = data.cards.filter((card) => card.deckId === source.id).length

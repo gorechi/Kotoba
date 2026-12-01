@@ -3,10 +3,12 @@ import { classifyCardText } from './card-text'
 
 describe('classifyCardText', () => {
   it('распознаёт чистую хирагану и катакану', () => {
-    expect(classifyCardText('ねこ')).toBe('kana')
-    expect(classifyCardText('ネコ')).toBe('kana')
-    expect(classifyCardText('コーヒー')).toBe('kana')
-    expect(classifyCardText(' はい ')).toBe('kana')
+    expect(classifyCardText('あ')).toBe('kana')
+    expect(classifyCardText('ア')).toBe('kana')
+    expect(classifyCardText('ねこ')).toBe('word')
+    expect(classifyCardText('ネコ')).toBe('word')
+    expect(classifyCardText('コーヒー')).toBe('word')
+    expect(classifyCardText(' はい ')).toBe('word')
   })
 
   it('распознаёт ровно один кандзи', () => {

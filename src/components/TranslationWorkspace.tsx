@@ -5,18 +5,17 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import type { Card, Deck, TextGloss } from '../types'
+import type { Card, CardTemplate, Deck, TextGloss } from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useI18n } from '../lib/i18n-react'
 import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle } from '../lib/content'
-import { classifyCardText, type CardTextKind } from '../lib/card-text'
+import { classifyCardText } from '../lib/card-text'
 import { cardsMatchingText } from '../lib/text-marks'
 import { CardForm } from './CardForm'
 import { GlossEditor } from './GlossEditor'
 import { GlossText } from './GlossText'
 import { Icon } from './Icon'
-import { KanjiCardForm } from './KanjiCardForm'
 import { Modal } from './Modal'
 import { Select } from './Select'
 import { SpeakButton } from './SpeakButton'
@@ -81,12 +80,14 @@ function TranslationRow({
   const [cardTarget, setCardTarget] = useState<{
     word: string
     front: string
-    kind: CardTextKind
+    template: CardTemplate
   } | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
-  const [cardForm, setCardForm] = useState<{ deckId: string; front: string } | null>(
-    null,
-  )
+  const [cardForm, setCardForm] = useState<{
+    deckId: string
+    front: string
+    template: CardTemplate
+  } | null>(null)
   const [cardError, setCardError] = useState<string | null>(null)
   const [createdCard, setCreatedCard] = useState<string | null>(null)
   const [glossEditor, setGlossEditor] = useState<{
@@ -228,10 +229,9 @@ function TranslationRow({
 
   const openCardPicker = () => {
     if (!menu) return
-    const kind = classifyCardText(menu.text)
-    if (!kind) return
-    const decks = availableDecks.filter((deck) => deck.kind === kind)
-    if (decks.length === 0) {
+    const template = classifyCardText(menu.text)
+    if (!template) return
+    if (availableDecks.length === 0) {
       setCardError(t('texts.noCardDecks'))
       setMenu(null)
       return
@@ -239,14 +239,21 @@ function TranslationRow({
     const known = cardsMatchingText(menu.text, searchCards)[0]?.front
     setCardError(null)
     setCreatedCard(null)
-    setTargetDeckId(decks[0].id)
-    setCardTarget({ word: menu.text, front: known ?? menu.text, kind })
+    setTargetDeckId(
+      (availableDecks.find((deck) => deck.defaultTemplate === template) ??
+        availableDecks[0]).id,
+    )
+    setCardTarget({ word: menu.text, front: known ?? menu.text, template })
     setMenu(null)
   }
 
   const startCard = () => {
     if (!cardTarget || !targetDeckId) return
-    setCardForm({ deckId: targetDeckId, front: cardTarget.front })
+    setCardForm({
+      deckId: targetDeckId,
+      front: cardTarget.front,
+      template: cardTarget.template,
+    })
     setCardTarget(null)
   }
 
@@ -264,7 +271,11 @@ function TranslationRow({
 
   const hasTools = Boolean(lookup || createdCard || cardTarget || cardError)
   const cardDecks = cardTarget
-    ? availableDecks.filter((deck) => deck.kind === cardTarget.kind)
+    ? [...availableDecks].sort(
+        (a, b) =>
+          Number(b.defaultTemplate === cardTarget.template) -
+          Number(a.defaultTemplate === cardTarget.template),
+      )
     : []
   const menuCardKind = menu && !menu.gloss ? classifyCardText(menu.text) : null
 
@@ -513,28 +524,16 @@ function TranslationRow({
         />
       )}
 
-      {cardForm &&
-        (() => {
-          const deck = decksById.get(cardForm.deckId)
-          if (!deck) return null
-          return deck.kind === 'kanji' ? (
-            <KanjiCardForm
-              deckId={cardForm.deckId}
-              initialFront={cardForm.front}
-              initialNote={sentence.text}
-              onSaved={handleCardSaved}
-              onClose={closeCardForm}
-            />
-          ) : (
-            <CardForm
-              deckId={cardForm.deckId}
-              initialFront={cardForm.front}
-              initialNote={sentence.text}
-              onSaved={handleCardSaved}
-              onClose={closeCardForm}
-            />
-          )
-        })()}
+      {cardForm && (
+        <CardForm
+          deckId={cardForm.deckId}
+          initialFront={cardForm.front}
+          initialNote={sentence.text}
+          initialTemplate={cardForm.template}
+          onSaved={handleCardSaved}
+          onClose={closeCardForm}
+        />
+      )}
     </>
   )
 }

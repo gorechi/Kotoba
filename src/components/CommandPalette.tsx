@@ -71,7 +71,12 @@ export function CommandPalette({ onClose, onNavigate }: CommandPaletteProps) {
         id: `deck-${deck.id}`,
         label: deckTitle(deck, t),
         meta: deck.nameJp || t('common.deck'),
-        icon: deck.kind === 'kanji' ? 'kanji' : 'kana',
+        icon:
+          deck.defaultTemplate === 'kanji'
+            ? 'kanji'
+            : deck.defaultTemplate === 'kana'
+              ? 'kana'
+              : 'text',
         route: { name: 'deck', deckId: deck.id },
       }))
 

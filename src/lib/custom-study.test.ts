@@ -7,37 +7,75 @@ const NOW = new Date(2026, 0, 15, 12, 0, 0).getTime()
 const DAY = 86_400_000
 
 const decks = [
-  makeDeck({ id: 'kana', kind: 'kana' }),
-  makeDeck({ id: 'kanji', kind: 'kanji' }),
+  makeDeck({ id: 'kana', defaultTemplate: 'kana' }),
+  makeDeck({ id: 'kanji', defaultTemplate: 'kanji' }),
 ]
 
 const cards = [
-  makeCard({ id: 'hira', deckId: 'kana', front: 'ひらがな', script: 'hiragana', order: 1 }),
-  makeCard({ id: 'kata', deckId: 'kana', front: 'カタカナ', script: 'katakana', order: 2 }),
-  makeCard({ id: 'mixed', deckId: 'kana', front: 'ひらがなとカタカナ', script: 'mixed', order: 3 }),
+  makeCard({
+    id: 'hira',
+    deckId: 'kana',
+    template: 'kana',
+    front: 'ひらがな',
+    script: 'hiragana',
+    order: 1,
+  }),
+  makeCard({
+    id: 'kata',
+    deckId: 'kana',
+    template: 'kana',
+    front: 'カタカナ',
+    script: 'katakana',
+    order: 2,
+  }),
+  makeCard({
+    id: 'mixed',
+    deckId: 'kana',
+    template: 'kana',
+    front: 'ひらがなとカタカナ',
+    script: 'mixed',
+    order: 3,
+  }),
   makeCard({
     id: 'no-script',
     deckId: 'kana',
+    template: 'kana',
     front: 'ひみつ',
     order: 4,
   }),
-  makeCard({ id: 'kanji', deckId: 'kanji', front: '食', script: undefined, order: 5 }),
-  makeCard({ id: 'suspended', deckId: 'kana', suspended: true, order: 6 }),
+  makeCard({
+    id: 'kanji',
+    deckId: 'kanji',
+    template: 'kanji',
+    front: '食',
+    script: undefined,
+    order: 5,
+  }),
+  makeCard({
+    id: 'suspended',
+    deckId: 'kana',
+    template: 'kana',
+    suspended: true,
+    order: 6,
+  }),
   makeCard({
     id: 'due',
     deckId: 'kana',
+    template: 'kana',
     order: 7,
     srs: makeSrs({ introduced: true, due: NOW - DAY, interval: 4 }),
   }),
   makeCard({
     id: 'mistake',
     deckId: 'kana',
+    template: 'kana',
     order: 8,
     srs: makeSrs({ introduced: true, due: NOW + DAY, lastMistakeAt: NOW - 2 * DAY }),
   }),
   makeCard({
     id: 'problem',
     deckId: 'kana',
+    template: 'kana',
     order: 9,
     tags: ['еда'],
     srs: makeSrs({ introduced: true, due: NOW + DAY, lapses: 2, interval: 30 }),
@@ -71,6 +109,26 @@ describe('buildCustomStudyQueue', () => {
   it('фильтрует по типу', () => {
     expect(queue({ kind: 'kanji' })).toEqual(['kanji'])
     expect(queue({ kind: 'kana' })).not.toContain('kanji')
+  })
+
+  it('фильтрует по шаблону слова и глагола', () => {
+    const decks = [
+      makeDeck({ id: 'words', defaultTemplate: 'word' }),
+      makeDeck({ id: 'verbs', defaultTemplate: 'verb' }),
+    ]
+    const cards = [
+      makeCard({ id: 'word', deckId: 'words', template: 'word' }),
+      makeCard({ id: 'verb', deckId: 'verbs', template: 'verb' }),
+    ]
+    const data = makeData({ decks, cards })
+    const queue = buildCustomStudyQueue(
+      data.cards,
+      data.decks,
+      { deckId: 'all', status: 'all', kind: 'verb', limit: 0 },
+      NOW,
+    )
+
+    expect(queue.map((item) => item.cardId)).toEqual(['verb'])
   })
 
   it('фильтрует новые, просроченные и ошибки', () => {

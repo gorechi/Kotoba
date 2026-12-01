@@ -35,6 +35,6 @@ describe('KanjiCardForm', () => {
 
     const dialog = screen.getByRole('dialog')
     expect(dialog.querySelector('select')).toBeNull()
-    expect(dialog.querySelector('#kanji-jlpt')?.closest('.select')).toBeTruthy()
+    expect(dialog.querySelector('#card-jlpt')?.closest('.select')).toBeTruthy()
   })
 })

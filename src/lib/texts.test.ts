@@ -69,7 +69,7 @@ describe('addText', () => {
   })
 
   it('не связывает текст со стандартными азбуками', () => {
-    const deck = makeDeck({ id: 'hiragana', builtin: true, kind: 'kana' })
+    const deck = makeDeck({ id: 'hiragana', builtin: true, defaultTemplate: 'kana' })
     const card = makeCard({ id: 'hira', deckId: 'hiragana', front: 'はい' })
     const data = makeData({ decks: [deck], cards: [card] })
 

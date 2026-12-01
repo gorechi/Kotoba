@@ -126,7 +126,7 @@ describe('cardNote', () => {
   })
 
   it('собирает заметку встроенной азбуки из локали', () => {
-    const deck = makeDeck({ builtin: true, kind: 'kana' })
+    const deck = makeDeck({ builtin: true, defaultTemplate: 'kana' })
     const card = makeCard({ front: 'あ', note: 'игнорируется' })
     expect(
       cardNote(card, deck, translator({ 'kana.note.あ': 'Первая буква' })),

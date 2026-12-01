@@ -401,6 +401,45 @@ describe('normalizeData: тексты', () => {
   })
 })
 
+describe('normalizeData: шаблоны карточек', () => {
+  it('переносит старые типы колод в шаблоны', () => {
+    const data = normalizeData({
+      decks: [
+        { id: 'hiragana', name: '', builtin: true, kind: 'kana' },
+        { id: 'custom', name: 'Слова', builtin: false, kind: 'kana' },
+        { id: 'kanji', name: 'Кандзи', builtin: true, kind: 'kanji' },
+      ],
+      cards: [
+        { id: 'hira-card', deckId: 'hiragana', front: 'あ' },
+        { id: 'word-card', deckId: 'custom', front: 'ねこ' },
+        { id: 'kanji-card', deckId: 'kanji', front: '猫' },
+        {
+          id: 'explicit-card',
+          deckId: 'custom',
+          front: '食べる',
+          template: 'verb',
+        },
+      ],
+    })
+
+    expect(data.decks.find((deck) => deck.id === 'hiragana')?.defaultTemplate).toBe(
+      'kana',
+    )
+    expect(data.decks.find((deck) => deck.id === 'custom')?.defaultTemplate).toBe(
+      'word',
+    )
+    expect(data.decks.find((deck) => deck.id === 'kanji')?.defaultTemplate).toBe(
+      'kanji',
+    )
+    expect(data.cards.find((card) => card.id === 'hira-card')?.template).toBe('kana')
+    expect(data.cards.find((card) => card.id === 'word-card')?.template).toBe('word')
+    expect(data.cards.find((card) => card.id === 'kanji-card')?.template).toBe('kanji')
+    expect(data.cards.find((card) => card.id === 'explicit-card')?.template).toBe(
+      'verb',
+    )
+  })
+})
+
 describe('normalizeData: свои наборы', () => {
   it('сохраняет письменность и сбрасывает её для кандзи', () => {
     const data = normalizeData({

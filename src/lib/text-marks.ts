@@ -103,7 +103,7 @@ export function isAuxiliaryFragment(
 export function cardsForTextSearch(cards: Card[], decks: Deck[]): Card[] {
   const ignored = new Set(
     decks
-      .filter((deck) => deck.builtin && deck.kind === 'kana')
+      .filter((deck) => deck.builtin && deck.defaultTemplate === 'kana')
       .map((deck) => deck.id),
   )
   return cards.filter((card) => !ignored.has(card.deckId))

@@ -54,16 +54,16 @@ export function Sidebar({ route, onNavigate, onZen, onSearch, forceExpanded }: S
 
   const isCollapsed = collapsed && !forceExpanded
 
-  const deckKind = route.name === 'deck'
-    ? data.decks.find((deck) => deck.id === route.deckId)?.kind ?? 'kana'
+  const deckTemplate = route.name === 'deck'
+    ? data.decks.find((deck) => deck.id === route.deckId)?.defaultTemplate ?? 'word'
     : null
 
   const isActive = (id: string) => {
     if (id === 'decks') {
-      return route.name === 'decks' || (route.name === 'deck' && deckKind === 'kana')
+      return route.name === 'decks' || (route.name === 'deck' && deckTemplate !== 'kanji')
     }
     if (id === 'kanji') {
-      return route.name === 'kanji' || (route.name === 'deck' && deckKind === 'kanji')
+      return route.name === 'kanji' || (route.name === 'deck' && deckTemplate === 'kanji')
     }
     return route.name === id
   }

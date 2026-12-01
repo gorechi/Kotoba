@@ -295,9 +295,9 @@ describe('TextReader', () => {
     expect(screen.getByText('texts.createCardDeck')).toBeTruthy()
   })
 
-  it('для одного кандзи предлагает только колоды кандзи', () => {
-    const kanaDeck = makeDeck({ id: 'kana', name: 'Кана', kind: 'kana' })
-    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Иероглифы', kind: 'kanji' })
+  it('для одного кандзи выбирает шаблон кандзи и колоду кандзи по умолчанию', () => {
+    const kanaDeck = makeDeck({ id: 'kana', name: 'Кана', defaultTemplate: 'kana' })
+    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Иероглифы', defaultTemplate: 'kanji' })
     const text = createTextDocument('Текст', '猫。', 1)
     store.data = makeData({ texts: [text], decks: [kanaDeck, kanjiDeck] })
 
@@ -314,10 +314,19 @@ describe('TextReader', () => {
     fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
     fireEvent.click(screen.getByText('texts.createCard'))
 
-    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    const deckTrigger = screen.getByLabelText('texts.createCardDeck')
+    expect(deckTrigger.textContent).toContain('Иероглифы')
+    fireEvent.click(deckTrigger)
 
     expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
-    expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
+    expect(screen.getByRole('option', { name: 'Кана' })).toBeTruthy()
+
+    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    expect(
+      screen.getByLabelText('cardForm.template').textContent,
+    ).toContain('kanji')
   })
 
   it('не предлагает карточку для смеси кандзи и каны', () => {
@@ -340,7 +349,7 @@ describe('TextReader', () => {
   })
 
   it('находит глагол в изменённой форме', () => {
-    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'go',
       deckId: 'deck-1',
@@ -362,7 +371,7 @@ describe('TextReader', () => {
   })
 
   it('не показывает служебный обломок как отдельный глагол', () => {
-    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const suru = makeCard({
       id: 'suru',
       deckId: 'deck-1',
@@ -386,7 +395,7 @@ describe('TextReader', () => {
   })
 
   it('открывает панель любого слова и создаёт из неё карточку', () => {
-    const deck = makeDeck({ id: 'deck-1', name: 'Тест', kind: 'kana' })
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'card-1',
       deckId: 'deck-1',

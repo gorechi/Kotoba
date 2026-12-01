@@ -12,7 +12,6 @@ import type {
   DailyGoalType,
   DayStat,
   Deck,
-  DeckKind,
   DeckOrder,
   DeckStudyMode,
   DeckStudySettings,
@@ -32,10 +31,12 @@ import type {
   TrashEntry,
   TtsAutoplay,
   WritingDifficulty,
+  CardTemplate,
 } from '../types'
 import { freshSrs } from './srs'
 import { uid } from './utils'
 import { detectKanaScript } from './kana-script'
+import { isCardTemplate, legacyDeckTemplate } from './card-templates'
 import { normalizeDuplicateAction } from './duplicate-action'
 import { DEFAULT_TRASH_RETENTION_DAYS, MAX_TRASH_RETENTION_DAYS, pruneTrash } from './trash'
 import { createBaseSeedData, createSeedData } from '../data/seed'
@@ -43,7 +44,6 @@ import { LEGACY_N5_EXAMPLES, LEGACY_N5_MEANINGS } from '../data/legacy-n5'
 import { DEFAULT_LOCALE, isLocaleCode } from './i18n'
 
 const THEMES: Theme[] = ['light', 'dark', 'system']
-const DECK_KINDS: DeckKind[] = ['kana', 'kanji']
 const STUDY_MODES: StudyMode[] = ['reading', 'writing']
 const TTS_AUTOPLAY: TtsAutoplay[] = ['off', 'reading', 'always']
 const WRITING_DIFFICULTIES: WritingDifficulty[] = ['normal', 'hard']
@@ -58,7 +58,14 @@ const CUSTOM_STUDY_STATUSES: CustomStudyStatus[] = [
   'mistakes',
   'problems',
 ]
-const CUSTOM_STUDY_KINDS: CustomStudyKind[] = ['all', 'kana', 'kanji']
+const CUSTOM_STUDY_KINDS: CustomStudyKind[] = [
+  'all',
+  'kana',
+  'kanji',
+  'word',
+  'verb',
+  'adjective',
+]
 const AUTO_BACKUP_FREQUENCIES: AutoBackupFrequency[] = [
   'never',
   'on-close',
@@ -150,7 +157,9 @@ function normalizeDeck(raw: unknown): Deck | null {
     description: str(raw.description, ''),
     accent: /^#[0-9a-f]{6}$/i.test(str(raw.accent)) ? str(raw.accent) : '#E1523D',
     builtin: Boolean(raw.builtin),
-    kind: DECK_KINDS.includes(raw.kind as DeckKind) ? (raw.kind as DeckKind) : 'kana',
+    defaultTemplate: isCardTemplate(raw.defaultTemplate)
+      ? raw.defaultTemplate
+      : legacyDeckTemplate(raw.kind, Boolean(raw.builtin)),
     settings: normalizeDeckSettings(raw.settings),
     createdAt: num(raw.createdAt, Date.now()),
   }
@@ -194,7 +203,10 @@ function normalizeExamples(raw: unknown): CardExample[] {
   return result
 }
 
-function normalizeCard(raw: unknown): Card | null {
+function normalizeCard(
+  raw: unknown,
+  templateByDeck?: Map<string, CardTemplate>,
+): Card | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || typeof raw.deckId !== 'string') return null
   if (typeof raw.front !== 'string' || !raw.front.trim()) return null
   const group = CARD_GROUPS.includes(raw.group as CardGroup)
@@ -208,9 +220,24 @@ function normalizeCard(raw: unknown): Card | null {
     // Миграция старого формата: ошибка раньше лежала в контенте карточки.
     srs.lastMistakeAt = legacyMistakeAt
   }
+  const readings = normalizeReadings(raw.readings)
+  const examples = normalizeExamples(raw.examples)
+  const deckTemplate = templateByDeck?.get(raw.deckId)
+  const singleKana =
+    group !== 'custom' &&
+    /^[\u3041-\u3096\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff]$/.test(raw.front)
+  const template: CardTemplate = isCardTemplate(raw.template)
+    ? raw.template
+    : deckTemplate ??
+      (readings.length || examples.length
+        ? 'kanji'
+        : singleKana
+          ? 'kana'
+          : 'word')
   return {
     id: raw.id,
     deckId: raw.deckId,
+    template,
     front: raw.front,
     reading: str(raw.reading),
     meaning: str(raw.meaning),
@@ -223,8 +250,8 @@ function normalizeCard(raw: unknown): Card | null {
     // Признак письменности не хранится отдельно от текста: пересчитываем
     // при каждой загрузке, чтобы старые карточки получили его автоматически.
     script: detectKanaScript(raw.front) ?? undefined,
-    readings: normalizeReadings(raw.readings),
-    examples: normalizeExamples(raw.examples),
+    readings,
+    examples,
     group,
     order: num(raw.order, 0),
     srs,
@@ -237,6 +264,7 @@ function normalizeTrash(
   raw: unknown,
   retentionDays: number,
   storyIds: Set<string>,
+  templateByDeck: Map<string, CardTemplate>,
 ): TrashEntry[] {
   if (!Array.isArray(raw)) return []
   const entries: TrashEntry[] = []
@@ -247,7 +275,7 @@ function normalizeTrash(
     if (deletedAt <= 0) continue
 
     if (item.kind === 'card') {
-      const card = normalizeCard(item.card)
+      const card = normalizeCard(item.card, templateByDeck)
       if (!card) continue
       entries.push({ id: card.id, kind: 'card', deletedAt, card })
       continue
@@ -265,7 +293,7 @@ function normalizeTrash(
       if (!deck) continue
       const seen = new Set<string>()
       for (const rawCard of Array.isArray(item.cards) ? item.cards : []) {
-        const card = normalizeCard(rawCard)
+        const card = normalizeCard(rawCard, templateByDeck)
         if (!card || card.deckId !== deck.id || seen.has(card.id)) continue
         seen.add(card.id)
         entries.push({ id: card.id, kind: 'card', deletedAt, card })
@@ -657,8 +685,11 @@ export function normalizeImported(raw: unknown): { decks: Deck[]; cards: Card[] 
   const decks = (Array.isArray(raw.decks) ? raw.decks : [])
     .map(normalizeDeck)
     .filter((deck): deck is Deck => deck !== null)
+  const templateByDeck = new Map(
+    decks.map((deck) => [deck.id, deck.defaultTemplate] as const),
+  )
   const cards = (Array.isArray(raw.cards) ? raw.cards : [])
-    .map(normalizeCard)
+    .map((card) => normalizeCard(card, templateByDeck))
     .filter((card): card is Card => card !== null)
 
   const seenDecks = new Set<string>()
@@ -687,8 +718,12 @@ export function normalizeData(raw: unknown): AppData {
     .map(normalizeDeck)
     .filter((deck): deck is Deck => deck !== null)
 
+  const templateByDeck = new Map<string, CardTemplate>()
+  for (const deck of seed.decks) templateByDeck.set(deck.id, deck.defaultTemplate)
+  for (const deck of decks) templateByDeck.set(deck.id, deck.defaultTemplate)
+
   const cards = (Array.isArray(raw.cards) ? raw.cards : [])
-    .map(normalizeCard)
+    .map((card) => normalizeCard(card, templateByDeck))
     .filter((card): card is Card => card !== null)
 
   const seenDecks = new Set<string>()
@@ -725,6 +760,9 @@ export function normalizeData(raw: unknown): AppData {
   const settings = normalizeSettings(raw.settings)
   const stories = normalizeStories(raw.stories)
   const storyIds = new Set(stories.map((story) => story.id))
+  const mergedTemplateByDeck = new Map(
+    mergedDecks.map((deck) => [deck.id, deck.defaultTemplate] as const),
+  )
 
   return {
     version: 2,
@@ -734,7 +772,12 @@ export function normalizeData(raw: unknown): AppData {
     stories,
     studySets: normalizeStudySets(raw.studySets),
     installedPacks: [...new Set(strArray(raw.installedPacks))],
-    trash: normalizeTrash(raw.trash, settings.trashRetentionDays, storyIds),
+    trash: normalizeTrash(
+      raw.trash,
+      settings.trashRetentionDays,
+      storyIds,
+      mergedTemplateByDeck,
+    ),
     history: normalizeHistory(raw.history),
     settings,
     createdAt: num(raw.createdAt, Date.now()),

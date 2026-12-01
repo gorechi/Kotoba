@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import type { Card, CardExample, CardReading, Deck, DeckKind } from '../types'
+import type { Card, CardExample, CardReading, CardTemplate, Deck } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { deckTitle, isProtectedDeck } from '../lib/content'
+import { cardTemplateName } from '../lib/card-templates'
+import { CARD_TEMPLATES } from '../lib/card-templates'
 import { freshSrs } from '../lib/srs'
 import { detectKanaScript } from '../lib/kana-script'
 import { uid } from '../lib/utils'
@@ -62,9 +64,22 @@ const KANJI_FIELDS: FieldDef[] = [
   { key: 'frequency', labelKey: 'data.fieldFrequency' },
 ]
 
-const ACCENTS: Record<DeckKind, string> = {
+const WORD_FIELDS: FieldDef[] = [
+  { key: 'front', labelKey: 'data.fieldFrontWord', required: true },
+  { key: 'reading', labelKey: 'data.fieldReading' },
+  { key: 'meaning', labelKey: 'data.fieldMeaning', required: true },
+  { key: 'note', labelKey: 'data.fieldNote' },
+  { key: 'tags', labelKey: 'data.fieldTags' },
+  { key: 'jlpt', labelKey: 'data.fieldJlpt' },
+  { key: 'frequency', labelKey: 'data.fieldFrequency' },
+]
+
+const ACCENTS: Record<CardTemplate, string> = {
   kana: '#E1523D',
   kanji: '#4A5FC1',
+  word: '#3F7D62',
+  verb: '#B06A2E',
+  adjective: '#8A5FA8',
 }
 
 type DuplicateAction = 'skip' | 'update' | 'add'
@@ -98,12 +113,13 @@ function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value
 }
 
-export function CsvImport({ kind }: { kind: DeckKind }) {
+export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }) {
   const { data, update, trackWork } = useStore()
   const { t } = useI18n()
   const fileRef = useRef<HTMLInputElement>(null)
   const newDeckRef = useRef<HTMLInputElement>(null)
 
+  const [template, setTemplate] = useState<CardTemplate>(initialTemplate)
   const [file, setFile] = useState<{ name: string; text: string } | null>(null)
   const [delimiterMode, setDelimiterMode] = useState<'auto' | Delimiter>('auto')
   const [hasHeader, setHasHeader] = useState(true)
@@ -117,10 +133,22 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
   const [duplicateMode, setDuplicateMode] = useState<DuplicateAction>('skip')
   const [rowActions, setRowActions] = useState<Record<number, DuplicateAction>>({})
 
-  const fields = kind === 'kana' ? KANA_FIELDS : KANJI_FIELDS
+  const fields =
+    template === 'kanji'
+      ? KANJI_FIELDS
+      : template === 'kana'
+        ? KANA_FIELDS
+        : WORD_FIELDS
   const existingDecks = useMemo(
-    () => data.decks.filter((deck) => deck.kind === kind && !isProtectedDeck(deck)),
-    [data.decks, kind],
+    () =>
+      data.decks
+        .filter((deck) => !isProtectedDeck(deck))
+        .sort(
+          (a, b) =>
+            Number(b.defaultTemplate === template) -
+            Number(a.defaultTemplate === template),
+        ),
+    [data.decks, template],
   )
 
   const delimiter = useMemo<Delimiter>(() => {
@@ -172,8 +200,18 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
     setRowActions({})
   }, [file, delimiterMode, hasHeader, mapping, targetMode, targetDeckId])
 
-  const title = kind === 'kana' ? t('data.kanaTitle') : t('data.kanjiTitle')
-  const subtitle = kind === 'kana' ? t('data.kanaSub') : t('data.kanjiSub')
+  const title =
+    template === 'kana'
+      ? t('data.kanaTitle')
+      : template === 'kanji'
+        ? t('data.kanjiTitle')
+        : cardTemplateName(t, template)
+  const subtitle =
+    template === 'kana'
+      ? t('data.kanaSub')
+      : template === 'kanji'
+        ? t('data.kanjiSub')
+        : t('data.wordSub')
 
   const scrollToTop = () => {
     window.requestAnimationFrame(() => {
@@ -262,10 +300,11 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
     const front = cell(row, 'front')
     if (!front) return null
 
-    if (kind === 'kana') {
+    if (template !== 'kanji') {
       return {
         id: uid('card'),
         deckId,
+        template,
         front,
         reading: cell(row, 'reading') || suggestReading(front),
         meaning: cell(row, 'meaning'),
@@ -319,6 +358,7 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
     return {
       id: uid('card'),
       deckId,
+      template,
       front,
       reading: '',
       meaning,
@@ -383,7 +423,7 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
       return { index, card, duplicate, duplicateBy }
     })
     // buildCard uses the current mapping and settings; keep them in the deps.
-  }, [existingCards, mapping, kind, table.rows, data.settings.defaultTranscription])
+  }, [existingCards, mapping, template, table.rows, data.settings.defaultTranscription])
 
   const actionFor = (info: PreviewRow): DuplicateAction => {
     if (!info.card) return 'skip'
@@ -394,7 +434,7 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
   const previewRows = rowInfos.slice(0, PREVIEW_ROWS)
   const duplicateCount = rowInfos.filter((info) => info.duplicate).length
   const previewReading = (card: Card) =>
-    kind === 'kana'
+    template !== 'kanji'
       ? card.reading
       : card.readings
           .map((item) => item.kana)
@@ -425,9 +465,9 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
             name: newDeckName.trim(),
             nameJp: '',
             description: '',
-            accent: ACCENTS[kind],
+            accent: ACCENTS[template],
             builtin: false,
-            kind,
+            defaultTemplate: template,
             createdAt: now,
           }
         : null
@@ -470,6 +510,7 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
         const existing = info.duplicate
         const next: Card = {
           ...existing,
+          template: draft.template,
           front: draft.front,
           meaning: draft.meaning,
           script: draft.script,
@@ -482,7 +523,7 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
           group: existing.group,
           mnemonic: existing.mnemonic,
         }
-        if (kind === 'kana') {
+        if (template !== 'kanji') {
           if (mapped('reading')) next.reading = draft.reading
         } else {
           if (mapped('readingKana') || mapped('readingTranscription')) {
@@ -576,6 +617,24 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
               {t('data.chooseFile')}
             </button>
             <span className="hint">{t('data.fileHint')}</span>
+          </div>
+
+          <div className="field">
+            <label htmlFor="import-template">{t('data.template')}</label>
+            <Select
+              id="import-template"
+              value={template}
+              onChange={(event) =>
+                setTemplate(event.target.value as CardTemplate)
+              }
+            >
+              {CARD_TEMPLATES.map((item) => (
+                <option key={item} value={item}>
+                  {cardTemplateName(t, item)}
+                </option>
+              ))}
+            </Select>
+            <p className="field-hint">{t('data.templateHint')}</p>
           </div>
 
           {notice && (
@@ -842,7 +901,11 @@ export function CsvImport({ kind }: { kind: DeckKind }) {
         </div>
 
         <p className="hint">
-          {kind === 'kana' ? t('data.kanaMappingHint') : t('data.kanjiMappingHint')}
+          {template === 'kanji'
+            ? t('data.kanjiMappingHint')
+            : template === 'kana'
+              ? t('data.kanaMappingHint')
+              : t('data.wordMappingHint')}
         </p>
       </section>
     </>

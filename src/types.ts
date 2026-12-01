@@ -1,8 +1,8 @@
 export type Rating = 'again' | 'hard' | 'good' | 'easy'
 export type Theme = 'light' | 'dark' | 'system'
 export type CardGroup = 'basic' | 'voiced' | 'custom'
-/** Тип колоды: обычные карточки (кана/слова) или карточки-иероглифы. */
-export type DeckKind = 'kana' | 'kanji'
+/** Шаблон карточки: как устроены её лицо и оборот. */
+export type CardTemplate = 'kana' | 'kanji' | 'word' | 'verb' | 'adjective'
 /** Режим сеанса: чтение (японский → ответ) или письмо (перевод → японский). */
 export type StudyMode = 'reading' | 'writing'
 
@@ -80,6 +80,8 @@ export interface SrsState {
 export interface Card {
   id: string
   deckId: string
+  /** Шаблон карточки. Может отличаться от шаблона колоды по умолчанию. */
+  template: CardTemplate
   /** Японское слово или знак. */
   front: string
   /** Чтение (ромадзи или кана). */
@@ -135,8 +137,8 @@ export interface Deck {
   description: string
   accent: string
   builtin: boolean
-  /** Обычная колода или колода иероглифов. */
-  kind: DeckKind
+  /** Шаблон новых карточек по умолчанию. */
+  defaultTemplate: CardTemplate
   /** Учебные настройки колоды. */
   settings?: DeckStudySettings
   createdAt: number
@@ -306,7 +308,7 @@ export interface QueueItem {
 }
 
 export type CustomStudyStatus = 'all' | 'overdue' | 'new' | 'mistakes' | 'problems'
-export type CustomStudyKind = 'all' | 'kana' | 'kanji'
+export type CustomStudyKind = 'all' | CardTemplate
 export type CustomStudyOrder = 'random' | 'deck'
 
 export interface CustomStudyOptions {

@@ -19,7 +19,7 @@ function createSeedDecks(now = Date.now()): Deck[] {
       description: '',
       accent: '#E1523D',
       builtin: true,
-      kind: 'kana',
+      defaultTemplate: 'kana',
       createdAt: now,
     },
     {
@@ -29,7 +29,7 @@ function createSeedDecks(now = Date.now()): Deck[] {
       description: '',
       accent: '#4A5FC1',
       builtin: true,
-      kind: 'kana',
+      defaultTemplate: 'kana',
       createdAt: now,
     },
   ]
@@ -106,6 +106,7 @@ function seedCards(
   return seeds.map((seed, index) => ({
     id: `${prefix}-${group}-${index + 1}`,
     deckId,
+    template: 'kana',
     front: seed.kana,
     reading: seed.romaji,
     meaning: '',

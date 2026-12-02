@@ -954,17 +954,21 @@
    Настройки
    ============================================================ */
 .settings-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
+  columns: 2;
+  column-gap: 18px;
 }
 
-.settings-grid .panel {
+.settings-grid > .panel,
+.settings-side {
+  break-inside: avoid;
+}
+
+.settings-grid > .panel-wide {
+  column-span: all;
+}
+
+.settings-side .panel {
   margin-bottom: 0;
-}
-
-.settings-grid .panel-wide {
-  grid-column: 1 / -1;
 }
 
 .settings-grid .field + .field {

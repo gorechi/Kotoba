@@ -17,6 +17,8 @@ import {
 interface CardFormsViewProps {
   card: Card
   compact?: boolean
+  /** Крупный вариант для правой колонки просмотра. */
+  panel?: boolean
 }
 
 interface DisplayForm {
@@ -26,7 +28,11 @@ interface DisplayForm {
 }
 
 /** Справочный блок форм глагола или прилагательного. */
-export function CardFormsView({ card, compact = false }: CardFormsViewProps) {
+export function CardFormsView({
+  card,
+  compact = false,
+  panel = false,
+}: CardFormsViewProps) {
   const { t } = useI18n()
   if (!card.front.trim()) return null
 
@@ -69,7 +75,12 @@ export function CardFormsView({ card, compact = false }: CardFormsViewProps) {
   }
 
   return (
-    <section className={`card-forms${compact ? ' card-forms--compact' : ''}`}>
+    <section
+      className={`card-forms${compact ? ' card-forms--compact' : ''}${
+        panel ? ' card-forms--panel' : ''
+      }`}
+      aria-label={title}
+    >
       <div className="card-forms-head">
         <span className="card-forms-title">{title}</span>
         <span className="card-forms-class">{classLabel}</span>

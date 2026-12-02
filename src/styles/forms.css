@@ -33,9 +33,9 @@
 /* Окно с боковой колонкой: форма слева, связанный блок справа. */
 .modal-split {
   position: relative;
-  width: min(1040px, 100%);
+  width: min(1060px, 100%);
   /* Место под правую колонку; она позиционируется поверх этого отступа. */
-  padding-right: 400px;
+  padding-right: 420px;
 }
 
 .modal-split .modal-main {
@@ -46,12 +46,26 @@
   min-height: 0;
 }
 
+.modal-split .modal-body {
+  flex: 1 1 auto;
+}
+
+/* Просмотр карточки с формами: правая колонка шире и всё помещается. */
+.modal-preview-forms {
+  min-height: min(600px, calc(100vh - 32px));
+  padding-right: 460px;
+}
+
+.modal-preview-forms .modal-side {
+  width: 460px;
+}
+
 .modal-side {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 400px;
+  width: 420px;
   min-height: 0;
   overflow: hidden;
   border-left: 1px solid var(--line);
@@ -864,10 +878,55 @@
   font-size: 14.5px;
 }
 
+.card-forms--panel {
+  max-width: none;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  align-self: stretch;
+}
+
+.card-forms--panel .card-forms-head {
+  margin-bottom: 12px;
+}
+
+.card-forms--panel .card-forms-title {
+  font-size: 11.5px;
+}
+
+.card-forms--panel .card-forms-class {
+  font-size: 12px;
+}
+
+.card-forms--panel .card-forms-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card-forms--panel .card-forms-item {
+  padding: 6px 10px;
+}
+
+.card-forms--panel .card-forms-item span {
+  font-size: 11px;
+}
+
+.card-forms--panel .card-forms-item strong {
+  font-size: 16px;
+}
+
 @media (max-width: 980px) {
   .modal-split {
     width: min(640px, 100%);
     padding-right: 0;
+  }
+
+  .modal-preview-forms {
+    min-height: 0;
+  }
+
+  .modal-preview-forms .modal-side {
+    width: auto;
   }
 
   .modal-split .modal-main {

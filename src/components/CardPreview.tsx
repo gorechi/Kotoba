@@ -20,12 +20,15 @@ interface CardPreviewProps {
 export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
   const { t } = useI18n()
   const now = Date.now()
+  const hasForms = card.template === 'verb' || card.template === 'adjective'
 
   return (
     <Modal
       title={t('browser.previewTitle')}
       subtitle={deck ? deckTitle(deck, t) : undefined}
       onClose={onClose}
+      className={hasForms ? 'modal-preview-forms' : undefined}
+      side={hasForms ? <CardFormsView card={card} panel /> : undefined}
       footer={
         <button className="btn btn-ghost" onClick={onClose}>
           {t('common.close')}
@@ -92,8 +95,6 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
             <strong>{formatDate(card.createdAt)}</strong>
           </div>
         </div>
-
-        <CardFormsView card={card} />
 
         {card.note && (
           <div className="browser-preview-section">

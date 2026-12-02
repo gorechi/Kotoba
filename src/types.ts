@@ -410,7 +410,7 @@ export interface RatingUndo {
   day: DayStat | null
 }
 
-export interface ImportResult {
+interface ImportResult {
   data?: unknown
   path?: string
   error?: string
@@ -438,7 +438,7 @@ export interface AutoBackupInfo {
   retention: number
 }
 
-export interface AutoBackupResult {
+interface AutoBackupResult {
   path?: string
   createdAt?: number
   error?: string

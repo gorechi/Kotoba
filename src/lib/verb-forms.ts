@@ -1,6 +1,6 @@
 import type { VerbClass, VerbFormKey } from '../types'
 
-export interface VerbFormDef {
+interface VerbFormDef {
   key: VerbFormKey
   labelKey: string
 }

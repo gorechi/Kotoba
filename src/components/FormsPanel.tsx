@@ -2,12 +2,12 @@ import type { KeyboardEvent } from 'react'
 import { Icon } from './Icon'
 import { Select } from './Select'
 
-export interface FormsPanelOption {
+interface FormsPanelOption {
   value: string
   label: string
 }
 
-export interface FormsPanelField {
+interface FormsPanelField {
   key: string
   label: string
   value: string

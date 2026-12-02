@@ -9,14 +9,14 @@ import { splitSentences } from './sentences'
 import { buildTextMarks, cardsForTextSearch } from './text-marks'
 import { uid } from './utils'
 
-export interface TextMeta {
+interface TextMeta {
   source?: string
   storyId?: string
   /** Создать историю с таким названием или использовать существующую. */
   newStoryTitle?: string
 }
 
-export interface TextChanges extends TextMeta {
+interface TextChanges extends TextMeta {
   title: string
   body: string
 }

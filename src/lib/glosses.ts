@@ -1,7 +1,7 @@
 import type { AppData, TextGloss } from '../types'
 
 /** Одно найденное вхождение пометки в текст. */
-export interface TextGlossMatch {
+interface TextGlossMatch {
   start: number
   end: number
   term: string

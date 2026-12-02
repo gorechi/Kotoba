@@ -1,6 +1,6 @@
 import type { AdjectiveClass, AdjectiveFormKey } from '../types'
 
-export interface AdjectiveFormDef {
+interface AdjectiveFormDef {
   key: AdjectiveFormKey
   labelKey: string
 }

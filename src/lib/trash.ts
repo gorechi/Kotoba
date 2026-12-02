@@ -61,7 +61,7 @@ export function trashText(current: AppData, textId: string): AppData {
 }
 
 /** Переносит тексты в корзину. */
-export function trashTexts(current: AppData, ids: Iterable<string>): AppData {
+function trashTexts(current: AppData, ids: Iterable<string>): AppData {
   const idSet = new Set(ids)
   if (idSet.size === 0) return current
 

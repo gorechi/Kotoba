@@ -82,7 +82,7 @@ export async function getJapaneseVoice(): Promise<SpeechSynthesisVoice | null> {
  * В Chromium getVoices() при первом обращении часто пуст: голоса
  * подгружаются асинхронно.
  */
-export function loadVoices(timeoutMs = 2000): Promise<SpeechSynthesisVoice[]> {
+function loadVoices(timeoutMs = 2000): Promise<SpeechSynthesisVoice[]> {
   const synth = getSynth()
   if (!synth) return Promise.resolve([])
 

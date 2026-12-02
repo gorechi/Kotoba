@@ -552,6 +552,27 @@ describe('normalizeData: шаблоны карточек', () => {
     expect(data.cards[0].verbClass).toBe('godan')
     expect(data.cards[0].verbForms).toEqual({ te: '行って' })
   })
+
+  it('сохраняет тип и ручные формы прилагательного', () => {
+    const data = normalizeData({
+      decks: [
+        { id: 'adjectives', name: 'Прилагательные', defaultTemplate: 'adjective' },
+      ],
+      cards: [
+        {
+          id: 'adjective-card',
+          deckId: 'adjectives',
+          front: '静か',
+          template: 'adjective',
+          adjectiveClass: 'na',
+          adjectiveForms: { past: '静かだった', bad: 'мусор' },
+        },
+      ],
+    })
+
+    expect(data.cards[0].adjectiveClass).toBe('na')
+    expect(data.cards[0].adjectiveForms).toEqual({ past: '静かだった' })
+  })
 })
 
 describe('normalizeData: свои наборы', () => {

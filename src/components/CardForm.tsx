@@ -7,6 +7,8 @@ import {
   type KeyboardEvent,
 } from 'react'
 import type {
+  AdjectiveClass,
+  AdjectiveFormKey,
   Card,
   CardExample,
   CardReading,
@@ -26,6 +28,14 @@ import {
   generateVerbForms,
   verbFormOverrides,
 } from '../lib/verb-forms'
+import {
+  ADJECTIVE_CLASSES,
+  ADJECTIVE_CLASS_LABEL_KEYS,
+  adjectiveFormDefs,
+  adjectiveFormOverrides,
+  detectAdjectiveClass,
+  generateAdjectiveForms,
+} from '../lib/adjective-forms'
 import { freshSrs } from '../lib/srs'
 import { detectKanaScript } from '../lib/kana-script'
 import { guessKanaMode, suggestReading, type KanaMode } from '../lib/romaji'
@@ -40,6 +50,8 @@ import { KanaInput } from './KanaInput'
 import { Select } from './Select'
 import { TagInput } from './TagInput'
 import { DuplicateCardsDialog, DuplicateDenyDialog } from './DuplicateCardsDialog'
+import { FormsPanel } from './FormsPanel'
+import { useGeneratedForms } from './useGeneratedForms'
 import { Modal } from './Modal'
 
 interface CardFormProps {
@@ -102,17 +114,38 @@ export function CardForm({
   )
   const initialVerbClass =
     card?.verbClass ?? detectVerbClass(startFront, card?.reading ?? '')
-  const initialGenerated = generateVerbForms(
-    startFront,
-    initialVerbClass,
-    card?.reading ?? '',
-  )
-  const [verbClass, setVerbClass] = useState<VerbClass>(initialVerbClass)
-  const [verbValues, setVerbValues] = useState<Record<VerbFormKey, string>>({
-    ...initialGenerated,
-    ...(card?.verbForms ?? {}),
+  const verbForms = useGeneratedForms<VerbClass, VerbFormKey>({
+    active: template === 'verb',
+    front,
+    reading,
+    cardFront: card?.front ?? '',
+    storedClass: card?.verbClass,
+    storedOverrides: card?.verbForms,
+    initialClass: initialVerbClass,
+    initialValues: {
+      ...generateVerbForms(startFront, initialVerbClass, card?.reading ?? ''),
+      ...(card?.verbForms ?? {}),
+    },
+    detect: detectVerbClass,
+    generate: generateVerbForms,
   })
-  const [verbClassManual, setVerbClassManual] = useState(false)
+  const initialAdjectiveClass =
+    card?.adjectiveClass ?? detectAdjectiveClass(startFront)
+  const adjectiveForms = useGeneratedForms<AdjectiveClass, AdjectiveFormKey>({
+    active: template === 'adjective',
+    front,
+    reading,
+    cardFront: card?.front ?? '',
+    storedClass: card?.adjectiveClass,
+    storedOverrides: card?.adjectiveForms,
+    initialClass: initialAdjectiveClass,
+    initialValues: {
+      ...generateAdjectiveForms(startFront, initialAdjectiveClass),
+      ...(card?.adjectiveForms ?? {}),
+    },
+    detect: detectAdjectiveClass,
+    generate: generateAdjectiveForms,
+  })
   const [readings, setReadings] = useState<CardReading[]>(() =>
     card?.readings.length ? card.readings : [emptyReading()],
   )
@@ -131,7 +164,6 @@ export function CardForm({
     keepOpen: boolean
   } | null>(null)
   const frontRef = useRef<HTMLInputElement>(null)
-  const lastVerbSourceRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (isKanji) return
@@ -148,60 +180,17 @@ export function CardForm({
     }
   }, [front, defaultTranscription, isKanji, card])
 
-  useEffect(() => {
-    if (template !== 'verb' || verbClassManual) return
-    const source = `${front.trim()}\u0000${reading.trim()}`
-    if (lastVerbSourceRef.current === source) return
-    if (lastVerbSourceRef.current === null) {
-      lastVerbSourceRef.current = source
-      const sameFront = front.trim() === (card?.front ?? '').trim()
-      const initialClass =
-        sameFront && card?.verbClass
-          ? card.verbClass
-          : detectVerbClass(front, reading)
-      setVerbClass(initialClass)
-      const generated = generateVerbForms(front, initialClass, reading)
-      const overrides = sameFront ? (card?.verbForms ?? {}) : {}
-      setVerbValues({ ...generated, ...overrides })
-      return
-    }
-    lastVerbSourceRef.current = source
-    const nextClass = detectVerbClass(front, reading)
-    setVerbClass(nextClass)
-    setVerbValues(generateVerbForms(front, nextClass, reading))
-  }, [front, reading, template, verbClassManual])
-
-  const changeTemplate = (value: CardTemplate) => {
-    setTemplate(value)
-    if (value === 'verb') {
-      lastVerbSourceRef.current = null
-      setVerbClassManual(false)
-    }
-  }
-
   const changeFront = (value: string) => {
     setFront(value)
     setError('')
-    if (template === 'verb') setVerbClassManual(false)
+    verbForms.setManual(false)
+    adjectiveForms.setManual(false)
   }
 
   const changeReading = (value: string) => {
     setReading(value)
-    if (template === 'verb') setVerbClassManual(false)
-  }
-
-  const changeVerbClass = (value: VerbClass) => {
-    setVerbClassManual(true)
-    setVerbClass(value)
-    setVerbValues(generateVerbForms(front, value, reading))
-  }
-
-  const changeVerbForm = (key: VerbFormKey, value: string) => {
-    setVerbValues((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const resetVerbForms = () => {
-    setVerbValues(generateVerbForms(front, verbClass, reading))
+    verbForms.setManual(false)
+    adjectiveForms.setManual(false)
   }
 
   const transcriptionFor = (kana: string) =>
@@ -310,18 +299,35 @@ export function CardForm({
     const savedExamples = isKanji ? nextExamples : (card?.examples ?? [])
     const generatedVerbForms =
       template === 'verb'
-        ? generateVerbForms(cleanFront, verbClass, cleanReading)
+        ? generateVerbForms(cleanFront, verbForms.cls, cleanReading)
         : null
     const computedVerbOverrides = generatedVerbForms
-      ? verbFormOverrides(generatedVerbForms, verbValues)
+      ? verbFormOverrides(generatedVerbForms, verbForms.values)
       : undefined
-    const savedVerbClass = template === 'verb' ? verbClass : card?.verbClass
+    const savedVerbClass =
+      template === 'verb' ? verbForms.cls : card?.verbClass
     const savedVerbForms =
       template === 'verb'
         ? computedVerbOverrides && Object.keys(computedVerbOverrides).length
           ? computedVerbOverrides
           : undefined
         : card?.verbForms
+    const generatedAdjectiveForms =
+      template === 'adjective'
+        ? generateAdjectiveForms(cleanFront, adjectiveForms.cls)
+        : null
+    const computedAdjectiveOverrides = generatedAdjectiveForms
+      ? adjectiveFormOverrides(generatedAdjectiveForms, adjectiveForms.values)
+      : undefined
+    const savedAdjectiveClass =
+      template === 'adjective' ? adjectiveForms.cls : card?.adjectiveClass
+    const savedAdjectiveForms =
+      template === 'adjective'
+        ? computedAdjectiveOverrides &&
+          Object.keys(computedAdjectiveOverrides).length
+          ? computedAdjectiveOverrides
+          : undefined
+        : card?.adjectiveForms
 
     const createdCard: Card | null = card
       ? null
@@ -331,6 +337,8 @@ export function CardForm({
           template,
           verbClass: savedVerbClass,
           verbForms: savedVerbForms,
+          adjectiveClass: savedAdjectiveClass,
+          adjectiveForms: savedAdjectiveForms,
           front: cleanFront,
           reading: cleanReading,
           meaning: nextMeaning,
@@ -358,6 +366,8 @@ export function CardForm({
                   template,
                   verbClass: savedVerbClass,
                   verbForms: savedVerbForms,
+                  adjectiveClass: savedAdjectiveClass,
+                  adjectiveForms: savedAdjectiveForms,
                   front: cleanFront,
                   reading: cleanReading,
                   meaning: nextMeaning,
@@ -395,8 +405,8 @@ export function CardForm({
     setFrequency('')
     setError('')
     resetRows()
-    setVerbValues(generateVerbForms('', verbClass, ''))
-    setVerbClassManual(false)
+    verbForms.setManual(false)
+    adjectiveForms.setManual(false)
     window.requestAnimationFrame(() => frontRef.current?.focus())
   }
 
@@ -447,69 +457,75 @@ export function CardForm({
     }
   }
 
-  const verbPanel =
+  const formsPanel =
     template === 'verb' ? (
-      <div className="verb-panel" onKeyDown={handleKeyDown}>
-        <div className="verb-panel-head">
-          <div>
-            <h3>{t('verbForm.title')}</h3>
-            <p className="field-hint">{t('verbForm.hint')}</p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={resetVerbForms}
-            disabled={!front.trim()}
-          >
-            <Icon name="rotate" size={14} />
-            {t('verbForm.reset')}
-          </button>
-        </div>
-
-        <div className="field">
-          <label htmlFor="verb-class">{t('verbForm.class')}</label>
-          <Select
-            id="verb-class"
-            value={verbClass}
-            onChange={(event) =>
-              changeVerbClass(event.target.value as VerbClass)
-            }
-          >
-            {VERB_CLASSES.map((item) => (
-              <option key={item} value={item}>
-                {t(VERB_CLASS_LABEL_KEYS[item])}
-              </option>
-            ))}
-          </Select>
-          <p className="field-hint">{t('verbForm.classHint')}</p>
-        </div>
-
-        {front.trim() ? (
-          <div className="verb-form-grid">
-            {VERB_FORMS.filter((form) => form.key !== 'dictionary').map(
-              (form) => {
-                const inputId = `verb-form-${form.key}`
-                return (
-                  <div className="field" key={form.key}>
-                    <label htmlFor={inputId}>{t(form.labelKey)}</label>
-                    <input
-                      id={inputId}
-                      className="jp-input"
-                      value={verbValues[form.key]}
-                      onChange={(event) =>
-                        changeVerbForm(form.key, event.target.value)
-                      }
-                      spellCheck={false}
-                    />
-                  </div>
-                )
-              },
-            )}
-          </div>
-        ) : (
-          <p className="empty-note">{t('verbForm.empty')}</p>
-        )}
-      </div>
+      <FormsPanel
+        title={t('verbForm.title')}
+        hint={t('verbForm.hint')}
+        resetLabel={t('verbForm.reset')}
+        canReset={Boolean(front.trim())}
+        onReset={verbForms.reset}
+        classFieldId="verb-class"
+        classLabel={t('verbForm.class')}
+        classHint={t('verbForm.classHint')}
+        classValue={verbForms.cls}
+        classOptions={VERB_CLASSES.map((item) => ({
+          value: item,
+          label: t(VERB_CLASS_LABEL_KEYS[item]),
+        }))}
+        onClassChange={(value) => verbForms.changeClass(value as VerbClass)}
+        emptyLabel={t('verbForm.empty')}
+        fieldIdPrefix="verb-form"
+        fields={
+          front.trim()
+            ? VERB_FORMS.filter((form) => form.key !== 'dictionary').map(
+                (form) => ({
+                  key: form.key,
+                  label: t(form.labelKey),
+                  value: verbForms.values[form.key],
+                }),
+              )
+            : []
+        }
+        onFieldChange={(key, value) =>
+          verbForms.changeValue(key as VerbFormKey, value)
+        }
+        onKeyDown={handleKeyDown}
+      />
+    ) : template === 'adjective' ? (
+      <FormsPanel
+        title={t('adjectiveForm.title')}
+        hint={t('adjectiveForm.hint')}
+        resetLabel={t('adjectiveForm.reset')}
+        canReset={Boolean(front.trim())}
+        onReset={adjectiveForms.reset}
+        classFieldId="adjective-class"
+        classLabel={t('adjectiveForm.class')}
+        classHint={t('adjectiveForm.classHint')}
+        classValue={adjectiveForms.cls}
+        classOptions={ADJECTIVE_CLASSES.map((item) => ({
+          value: item,
+          label: t(ADJECTIVE_CLASS_LABEL_KEYS[item]),
+        }))}
+        onClassChange={(value) =>
+          adjectiveForms.changeClass(value as AdjectiveClass)
+        }
+        emptyLabel={t('adjectiveForm.empty')}
+        fieldIdPrefix="adjective-form"
+        fields={
+          front.trim()
+            ? adjectiveFormDefs(adjectiveForms.cls).map((form) => ({
+                key: form.key,
+                label: t(form.labelKey),
+                value: adjectiveForms.values[form.key],
+              }))
+            : []
+        }
+        onFieldChange={(key, value) =>
+          adjectiveForms.changeValue(key as AdjectiveFormKey, value)
+        }
+        onKeyDown={handleKeyDown}
+      />
     ) : undefined
 
   const previewAnswer = (
@@ -537,7 +553,7 @@ export function CardForm({
         }
         onClose={onClose}
         wide
-        side={verbPanel}
+        side={formsPanel}
         footer={
           <>
             <button type="button" className="btn btn-ghost" onClick={onClose}>
@@ -580,7 +596,7 @@ export function CardForm({
               id="card-template"
               value={template}
               onChange={(event) =>
-                changeTemplate(event.target.value as CardTemplate)
+                setTemplate(event.target.value as CardTemplate)
               }
             >
               {CARD_TEMPLATES.map((item) => (

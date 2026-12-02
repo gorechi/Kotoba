@@ -27,6 +27,30 @@ export type VerbFormKey =
   | 'imperative'
   | 'tai'
   | 'progressive'
+
+/** Тип прилагательного. */
+export type AdjectiveClass = 'i' | 'na'
+
+/** Основные формы прилагательного. */
+export type AdjectiveFormKey =
+  | 'dictionary'
+  | 'attributive'
+  | 'negative'
+  | 'past'
+  | 'pastNegative'
+  | 'te'
+  | 'adverb'
+  | 'conditional'
+  | 'polite'
+  | 'politeNegative'
+  | 'politePast'
+  | 'politePastNegative'
+  | 'presumptive'
+  | 'nominal'
+  | 'sou'
+  | 'sugiru'
+  | 'naru'
+  | 'suru'
 /** Режим сеанса: чтение (японский → ответ) или письмо (перевод → японский). */
 export type StudyMode = 'reading' | 'writing'
 
@@ -110,6 +134,10 @@ export interface Card {
   verbClass?: VerbClass
   /** Ручные правки сгенерированных форм глагола. */
   verbForms?: Partial<Record<VerbFormKey, string>>
+  /** Тип прилагательного для шаблона «Прилагательное». */
+  adjectiveClass?: AdjectiveClass
+  /** Ручные правки сгенерированных форм прилагательного. */
+  adjectiveForms?: Partial<Record<AdjectiveFormKey, string>>
   /** Японское слово или знак. */
   front: string
   /** Чтение (ромадзи или кана). */

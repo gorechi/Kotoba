@@ -191,9 +191,78 @@ describe('CardForm', () => {
     })
 
     const side = document.querySelector('.modal-side')
-    expect(side?.querySelector('.verb-panel')).toBeTruthy()
+    expect(side?.querySelector('.forms-panel')).toBeTruthy()
     expect(side?.querySelector('#verb-form-te')).toBeTruthy()
-    expect(document.querySelector('#card-form .verb-panel')).toBeNull()
+    expect(document.querySelector('#card-form .forms-panel')).toBeNull()
+  })
+
+  it('генерирует и сохраняет формы прилагательного', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="adjective"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '高い' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'высокий' },
+    })
+
+    expect(screen.getByLabelText('adjectiveForm.class').textContent).toContain(
+      'adjectiveForm.classI',
+    )
+    expect(
+      (screen.getByLabelText('adjectiveForm.te') as HTMLInputElement).value,
+    ).toBe('高くて')
+
+    const side = document.querySelector('.modal-side')
+    expect(side?.querySelector('.forms-panel')).toBeTruthy()
+    expect(document.querySelector('#card-form .forms-panel')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('adjectiveForm.past'), {
+      target: { value: '高かった（вручную）' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: {
+        template: string
+        adjectiveClass: string
+        adjectiveForms: Record<string, string>
+      }[]
+    }
+    const next = update(store.data)
+    expect(next.cards[0]).toMatchObject({
+      template: 'adjective',
+      adjectiveClass: 'i',
+      adjectiveForms: { past: '高かった（вручную）' },
+    })
+  })
+
+  it('определяет на-прилагательное на -い', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="adjective"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: 'きれい' },
+    })
+
+    expect(screen.getByLabelText('adjectiveForm.class').textContent).toContain(
+      'adjectiveForm.classNa',
+    )
+    expect(
+      (screen.getByLabelText('adjectiveForm.attributive') as HTMLInputElement)
+        .value,
+    ).toBe('きれいな')
   })
 
   it('не показывает боковую колонку для других шаблонов', () => {

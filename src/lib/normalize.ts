@@ -1,4 +1,6 @@
 import type {
+  AdjectiveClass,
+  AdjectiveFormKey,
   AppData,
   AutoBackupFrequency,
   Card,
@@ -40,6 +42,7 @@ import { uid } from './utils'
 import { detectKanaScript } from './kana-script'
 import { isCardTemplate, legacyDeckTemplate } from './card-templates'
 import { VERB_CLASSES, VERB_FORMS } from './verb-forms'
+import { ADJECTIVE_CLASSES, ADJECTIVE_FORMS } from './adjective-forms'
 import { normalizeDuplicateAction } from './duplicate-action'
 import { DEFAULT_TRASH_RETENTION_DAYS, MAX_TRASH_RETENTION_DAYS, pruneTrash } from './trash'
 import { createBaseSeedData, createSeedData } from '../data/seed'
@@ -227,6 +230,24 @@ function normalizeVerbForms(
   return Object.keys(forms).length ? forms : undefined
 }
 
+function normalizeAdjectiveClass(raw: unknown): AdjectiveClass | undefined {
+  return ADJECTIVE_CLASSES.includes(raw as AdjectiveClass)
+    ? (raw as AdjectiveClass)
+    : undefined
+}
+
+function normalizeAdjectiveForms(
+  raw: unknown,
+): Partial<Record<AdjectiveFormKey, string>> | undefined {
+  if (!isObj(raw)) return undefined
+  const forms: Partial<Record<AdjectiveFormKey, string>> = {}
+  for (const { key } of ADJECTIVE_FORMS) {
+    const value = str(raw[key]).trim()
+    if (value) forms[key] = value
+  }
+  return Object.keys(forms).length ? forms : undefined
+}
+
 function normalizeCard(
   raw: unknown,
   templateByDeck?: Map<string, CardTemplate>,
@@ -264,6 +285,8 @@ function normalizeCard(
     template,
     verbClass: normalizeVerbClass(raw.verbClass),
     verbForms: normalizeVerbForms(raw.verbForms),
+    adjectiveClass: normalizeAdjectiveClass(raw.adjectiveClass),
+    adjectiveForms: normalizeAdjectiveForms(raw.adjectiveForms),
     front: raw.front,
     reading: str(raw.reading),
     meaning: str(raw.meaning),

@@ -730,48 +730,48 @@
   white-space: nowrap;
 }
 
-.verb-panel {
+.forms-panel {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.verb-panel-head {
+.forms-panel-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
-.verb-panel-head h3 {
+.forms-panel-head h3 {
   margin: 0;
   font-size: 13px;
   font-weight: 650;
 }
 
-.verb-panel-head .field-hint {
+.forms-panel-head .field-hint {
   margin-top: 2px;
 }
 
-.verb-panel .verb-form-grid {
+.forms-panel .forms-edit-grid {
   grid-template-columns: 1fr;
 }
 
-.verb-form-grid {
+.forms-edit-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 14px;
 }
 
-.verb-form-grid .field {
+.forms-edit-grid .field {
   gap: 4px;
 }
 
-.verb-form-grid input {
+.forms-edit-grid input {
   font-family: var(--font-jp);
 }
 
-.verb-forms {
+.card-forms {
   width: 100%;
   max-width: 560px;
   align-self: center;
@@ -781,7 +781,7 @@
   text-align: left;
 }
 
-.verb-forms-head {
+.card-forms-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -789,7 +789,7 @@
   margin-bottom: 8px;
 }
 
-.verb-forms-title {
+.card-forms-title {
   color: var(--muted);
   font-size: 10px;
   font-weight: 650;
@@ -797,18 +797,18 @@
   text-transform: uppercase;
 }
 
-.verb-forms-class {
+.card-forms-class {
   color: var(--muted);
   font-size: 10.5px;
 }
 
-.verb-forms-grid {
+.card-forms-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 12px;
 }
 
-.verb-form-item {
+.card-forms-item {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -819,13 +819,13 @@
   background: var(--surface-2);
 }
 
-.verb-form-item span {
+.card-forms-item span {
   color: var(--muted);
   font-size: 9.5px;
   line-height: 1.35;
 }
 
-.verb-form-item strong {
+.card-forms-item strong {
   color: var(--text);
   font-family: var(--font-jp);
   font-size: 14px;
@@ -834,25 +834,25 @@
   overflow-wrap: anywhere;
 }
 
-.verb-forms--compact {
+.card-forms--compact {
   max-width: 460px;
   margin-top: 10px;
   padding-top: 9px;
 }
 
-.verb-forms--compact .verb-forms-grid {
+.card-forms--compact .card-forms-grid {
   gap: 4px 8px;
 }
 
-.verb-forms--compact .verb-form-item {
+.card-forms--compact .card-forms-item {
   padding: 3px 6px;
 }
 
-.verb-forms--compact .verb-form-item span {
+.card-forms--compact .card-forms-item span {
   font-size: 8.5px;
 }
 
-.verb-forms--compact .verb-form-item strong {
+.card-forms--compact .card-forms-item strong {
   font-size: 12.5px;
 }
 
@@ -885,14 +885,14 @@
     overflow: visible;
   }
 
-  .modal-side .verb-form-grid {
+  .modal-side .forms-edit-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 720px) {
-  .modal-side .verb-form-grid,
-  .verb-forms-grid {
+  .modal-side .forms-edit-grid,
+  .card-forms-grid {
     grid-template-columns: 1fr;
   }
 }

@@ -11,7 +11,7 @@ import { FitText } from './FitText'
 import { Icon } from './Icon'
 import { CardForm } from './CardForm'
 import { SpeakButton } from './SpeakButton'
-import { VerbFormsView } from './VerbFormsView'
+import { CardFormsView } from './CardFormsView'
 import { useSessionShortcuts } from './session/useSessionShortcuts'
 
 const RATINGS: { rating: Rating; labelKey: string; key: string }[] = [
@@ -822,7 +822,7 @@ export function Session({
                     {card.reading && <div className="answer-reading">{card.reading}</div>}
                     {meaningText && <div className="answer-meaning">{meaningText}</div>}
                     {card.note && <p className="answer-note">{card.note}</p>}
-                    <VerbFormsView card={card} compact />
+                    <CardFormsView card={card} compact />
                     {!isWriting &&
                       !card.reading &&
                       !meaningText &&

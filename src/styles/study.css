@@ -82,7 +82,7 @@
 
 .flashcard {
   position: relative;
-  height: clamp(340px, 48vh, 440px);
+  height: clamp(360px, 58vh, 500px);
   transform-style: preserve-3d;
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
   cursor: pointer;

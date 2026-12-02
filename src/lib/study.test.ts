@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildStudyQueue, limitStudySession, practiceQueue } from './study'
+import { buildStudyQueue, limitStudySession, practiceQueue, showsFormsOnStudyCard } from './study'
 import { makeCard, makeDayStat, makeDeck, makeDeckSettings, makeSettings, makeSrs } from '../test/factories'
 
 const NOW = new Date(2026, 0, 15, 12, 0, 0).getTime()
@@ -181,5 +181,42 @@ describe('practiceQueue', () => {
 
   it('возвращает пустую очередь, если нечего повторять', () => {
     expect(practiceQueue([], 'all')).toEqual([])
+  })
+})
+
+describe('showsFormsOnStudyCard', () => {
+  it('показывает формы по шаблону карточки', () => {
+    const settings = makeSettings()
+    expect(showsFormsOnStudyCard(makeCard({ template: 'verb' }), settings)).toBe(true)
+    expect(
+      showsFormsOnStudyCard(makeCard({ template: 'adjective' }), settings),
+    ).toBe(true)
+    expect(showsFormsOnStudyCard(makeCard({ template: 'word' }), settings)).toBe(
+      false,
+    )
+  })
+
+  it('уважает отдельные настройки глаголов и прилагательных', () => {
+    const verb = makeCard({ template: 'verb' })
+    const adjective = makeCard({ template: 'adjective' })
+
+    expect(
+      showsFormsOnStudyCard(verb, makeSettings({ studyShowVerbForms: false })),
+    ).toBe(false)
+    expect(
+      showsFormsOnStudyCard(verb, makeSettings({ studyShowAdjectiveForms: false })),
+    ).toBe(true)
+    expect(
+      showsFormsOnStudyCard(
+        adjective,
+        makeSettings({ studyShowAdjectiveForms: false }),
+      ),
+    ).toBe(false)
+    expect(
+      showsFormsOnStudyCard(
+        adjective,
+        makeSettings({ studyShowVerbForms: false }),
+      ),
+    ).toBe(true)
   })
 })

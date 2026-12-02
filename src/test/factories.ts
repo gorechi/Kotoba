@@ -85,6 +85,8 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
     goalStreak: 30,
     sessionSize: 0,
     sessionOrder: 'reviews-first',
+    studyShowVerbForms: true,
+    studyShowAdjectiveForms: true,
     dayStartHour: 0,
     leechThreshold: 0,
     ttsVoiceURI: null,

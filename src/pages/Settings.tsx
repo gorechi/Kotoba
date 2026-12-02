@@ -576,6 +576,39 @@ export function Settings({
         <section className="panel">
           <div className="panel-head">
             <div>
+              <h2>{t('settings.cardForms')}</h2>
+              <p>{t('settings.cardFormsSub')}</p>
+            </div>
+          </div>
+
+          <div className="settings-checks">
+            <label className="settings-check">
+              <input
+                type="checkbox"
+                checked={data.settings.studyShowVerbForms}
+                onChange={(event) =>
+                  setSettings({ studyShowVerbForms: event.target.checked })
+                }
+              />
+              <span>{t('settings.cardFormsVerbs')}</span>
+            </label>
+            <label className="settings-check">
+              <input
+                type="checkbox"
+                checked={data.settings.studyShowAdjectiveForms}
+                onChange={(event) =>
+                  setSettings({ studyShowAdjectiveForms: event.target.checked })
+                }
+              />
+              <span>{t('settings.cardFormsAdjectives')}</span>
+            </label>
+          </div>
+          <p className="hint">{t('settings.cardFormsHint')}</p>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <div>
               <h2>{t('settings.transcription')}</h2>
               <p>{t('settings.transcriptionSub')}</p>
             </div>

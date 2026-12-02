@@ -129,6 +129,18 @@ describe('normalizeData: настройки', () => {
     ).toBe(false)
   })
 
+  it('по умолчанию показывает формы на обороте и запоминает выключение', () => {
+    const defaults = normalizeData({ settings: {} }).settings
+    expect(defaults.studyShowVerbForms).toBe(true)
+    expect(defaults.studyShowAdjectiveForms).toBe(true)
+
+    const hidden = normalizeData({
+      settings: { studyShowVerbForms: false, studyShowAdjectiveForms: false },
+    }).settings
+    expect(hidden.studyShowVerbForms).toBe(false)
+    expect(hidden.studyShowAdjectiveForms).toBe(false)
+  })
+
   it('нормализует настройку дубликатов', () => {
     expect(
       normalizeData({ settings: { duplicateAction: 'deny' } }).settings.duplicateAction,

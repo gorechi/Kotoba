@@ -4,7 +4,7 @@ import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardExampleTranslation, cardMeaning, deckTitle } from '../lib/content'
 import { intervalPreview } from '../lib/srs'
-import { buildStudyQueue } from '../lib/study'
+import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
 import { formatDuration } from '../lib/utils'
 import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
 import { FitText } from './FitText'
@@ -97,6 +97,7 @@ export function Session({
   const current = finished ? undefined : queue[pos]
   const card = current ? data.cards.find((item) => item.id === current.cardId) : undefined
   const meaningText = card ? cardMeaning(card, t) : ''
+  const cardShowsForms = card ? showsFormsOnStudyCard(card, data.settings) : false
   // Поле мнемоники есть у всех карточек, не только у встроенной каны.
   const canUseMnemonic = Boolean(card)
   const mnemonic = card?.mnemonic?.trim() ?? ''
@@ -822,12 +823,12 @@ export function Session({
                     {card.reading && <div className="answer-reading">{card.reading}</div>}
                     {meaningText && <div className="answer-meaning">{meaningText}</div>}
                     {card.note && <p className="answer-note">{card.note}</p>}
-                    <CardFormsView card={card} compact />
+                    {cardShowsForms && <CardFormsView card={card} compact />}
                     {!isWriting &&
+                      !cardShowsForms &&
                       !card.reading &&
                       !meaningText &&
-                      !card.note &&
-                      card.template !== 'verb' && (
+                      !card.note && (
                         <div className="answer-meaning">{card.front}</div>
                       )}
                   </div>

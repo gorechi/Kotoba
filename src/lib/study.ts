@@ -108,3 +108,10 @@ export function practiceQueue(cards: Card[], deckId: string, size = 10): QueueIt
     .slice(0, size)
     .map((card) => ({ cardId: card.id, isNew: false }))
 }
+
+/** Показывать ли блок форм на обороте карточки при изучении. */
+export function showsFormsOnStudyCard(card: Card, settings: Settings): boolean {
+  if (card.template === 'verb') return settings.studyShowVerbForms
+  if (card.template === 'adjective') return settings.studyShowAdjectiveForms
+  return false
+}

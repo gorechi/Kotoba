@@ -611,6 +611,8 @@ function normalizeSettings(raw: unknown): Settings {
     goalStreak: 30,
     sessionSize: 0,
     sessionOrder: 'reviews-first',
+    studyShowVerbForms: true,
+    studyShowAdjectiveForms: true,
     dayStartHour: 0,
     leechThreshold: 0,
     ttsVoiceURI: null,
@@ -663,6 +665,8 @@ function normalizeSettings(raw: unknown): Settings {
     sessionOrder: SESSION_ORDERS.includes(raw.sessionOrder as SessionOrder)
       ? (raw.sessionOrder as SessionOrder)
       : base.sessionOrder,
+    studyShowVerbForms: raw.studyShowVerbForms !== false,
+    studyShowAdjectiveForms: raw.studyShowAdjectiveForms !== false,
     dayStartHour: clamp(Math.round(num(raw.dayStartHour, base.dayStartHour)), 0, 12),
     leechThreshold: clamp(Math.round(num(raw.leechThreshold, base.leechThreshold)), 0, 50),
     ttsVoiceURI:

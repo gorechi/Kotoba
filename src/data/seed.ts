@@ -68,6 +68,8 @@ export function createBaseSeedData(now = Date.now()) {
       goalStreak: 30,
       sessionSize: 0,
       sessionOrder: 'reviews-first' as const,
+      studyShowVerbForms: true,
+      studyShowAdjectiveForms: true,
       dayStartHour: 0,
       leechThreshold: 0,
       ttsVoiceURI: null,

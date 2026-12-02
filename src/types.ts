@@ -243,6 +243,10 @@ export interface Settings {
   sessionSize: number
   /** Порядок отображения карточек в сессии. */
   sessionOrder: SessionOrder
+  /** Показывать формы глаголов на обороте карточки в изучении. */
+  studyShowVerbForms: boolean
+  /** Показывать формы прилагательных на обороте карточки в изучении. */
+  studyShowAdjectiveForms: boolean
   /** Час, с которого начинается новый учебный день (0–12). */
   dayStartHour: number
   /** Автопауза карточки после стольких ошибок; 0 — выключено. */

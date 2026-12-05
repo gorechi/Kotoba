@@ -4,6 +4,7 @@ import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { Icon } from '../components/Icon'
 import { ModeSwitch } from '../components/ModeSwitch'
+import { kanaCellStatus, type KanaStatus } from '../lib/kana-map'
 import {
   HIRAGANA_BASIC,
   HIRAGANA_VOICED,
@@ -12,7 +13,6 @@ import {
 } from '../data/kana'
 
 type KanaDeckId = 'hiragana' | 'katakana'
-type KanaStatus = 'new' | 'due' | 'learned'
 
 interface KanaSeed {
   kana: string
@@ -93,20 +93,15 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
 
       const cells: KanaCell[] = section.seeds.map((seed) => {
         const card = cardIndex.get(cardKey(section.id, seed.kana))
-        let status: KanaStatus = 'new'
+        const status = kanaCellStatus(card, now)
 
         if (card) {
           totalChars += 1
-          if (!card.srs.introduced) {
+          if (status === 'new') {
             fresh += 1
           } else {
             learned += 1
-            if (card.srs.due <= now) {
-              due += 1
-              status = 'due'
-            } else {
-              status = 'learned'
-            }
+            if (status === 'due') due += 1
           }
         }
 
@@ -143,9 +138,11 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
   const statusLabel = (status: KanaStatus) =>
     status === 'due'
       ? t('kanaMap.statusDue')
-      : status === 'learned'
-        ? t('kanaMap.statusLearned')
-        : t('kanaMap.statusNew')
+      : status === 'learning'
+        ? t('kanaMap.statusLearning')
+        : status === 'learned'
+          ? t('kanaMap.statusLearned')
+          : t('kanaMap.statusNew')
 
   return (
     <div className="page">
@@ -240,6 +237,9 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
         <span className="kana-legend-dot kana-cell--new" /> {t('kanaMap.legendNew')}
         &nbsp;·&nbsp;
         <span className="kana-legend-dot kana-cell--due" /> {t('kanaMap.legendDue')}
+        &nbsp;·&nbsp;
+        <span className="kana-legend-dot kana-cell--learning" />{' '}
+        {t('kanaMap.legendLearning')}
         &nbsp;·&nbsp;
         <span className="kana-legend-dot kana-cell--learned" /> {t('kanaMap.legendLearned')}
         &nbsp;·&nbsp;

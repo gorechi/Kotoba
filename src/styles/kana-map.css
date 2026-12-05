@@ -136,6 +136,16 @@
   font-weight: 700;
 }
 
+.kana-cell--learning {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 7%, transparent);
+}
+
+.kana-cell--learning .kana-char {
+  color: var(--blue);
+  font-weight: 700;
+}
+
 .kana-cell--learned {
   border-color: var(--green);
   background: color-mix(in srgb, var(--green) 7%, transparent);
@@ -168,6 +178,11 @@
 .kana-legend-dot.kana-cell--due {
   border-color: var(--red);
   background: color-mix(in srgb, var(--red) 7%, transparent);
+}
+
+.kana-legend-dot.kana-cell--learning {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 7%, transparent);
 }
 
 .kana-legend-dot.kana-cell--learned {

@@ -5,6 +5,7 @@ import { useI18n } from '../lib/i18n-react'
 import { cardExampleTranslation, cardMeaning, deckTitle } from '../lib/content'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
+import { requeueAgain } from '../lib/session-queue'
 import { formatDuration } from '../lib/utils'
 import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
 import { FitText } from './FitText'
@@ -284,13 +285,8 @@ export function Session({
         nextQueue = queue.filter((item) => item.cardId !== card.id)
         setQueue(nextQueue)
       } else if (rating === 'again') {
-        const at = Math.min(queue.length, pos + 4)
-        nextQueue = [
-          ...queue.slice(0, at),
-          { cardId: card.id, isNew: false },
-          ...queue.slice(at),
-        ]
-        setQueue(nextQueue)
+        nextQueue = requeueAgain(queue, pos, card.id)
+        if (nextQueue !== queue) setQueue(nextQueue)
       }
 
       if (pos + 1 >= nextQueue.length) {

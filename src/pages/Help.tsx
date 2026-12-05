@@ -114,7 +114,7 @@ export function Help({
         </span>
         <div>
           <strong>{t('help.overviewTitle')}</strong>
-          <span>{t('help.overviewText', { n: HELP_GUIDES.length + 1 })}</span>
+          <span>{t('help.overviewText', { n: HELP_GUIDES.length + 2 })}</span>
         </div>
       </div>
 

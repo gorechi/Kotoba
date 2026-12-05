@@ -4,7 +4,7 @@ import { HELP_ES } from './help-guides.es'
 
 type HelpSection = 'system' | 'learning'
 
-interface HelpText {
+export interface HelpText {
   ru: string
   en: string
 }
@@ -162,8 +162,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Посмотрите карточку',
         'Preview a card',
-        'Иконка глаза открывает просмотр: чтения, примеры, статус, интервал, дата создания и теги. Это не редактирование.',
-        'The eye icon opens a preview with readings, examples, status, interval, creation date, and tags. It does not edit the card.',
+        'Иконка глаза открывает просмотр: шаблон, чтения, примеры, формы глаголов и прилагательных, статус, интервал, дата создания и теги. Это не редактирование.',
+        'The eye icon opens a preview with the template, readings, examples, forms for verbs and adjectives, status, interval, creation date, and tags. It does not edit the card.',
       ),
       step(
         'Выберите карточки',
@@ -174,14 +174,14 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Что можно сделать',
         'Use bulk actions',
-        'Перенести в колоду, вынести в новую колоду, добавить тег, приостановить или вернуть в учёбу, пометить выученными, сбросить прогресс или удалить. Кана и кандзи переносятся только в колоды своего типа.',
-        'Move to a deck, move to a new deck, add a tag, suspend or resume, mark as known, reset progress, or delete. Kana and kanji can only move to decks of the same type.',
+        'Перенести в колоду, вынести в новую колоду, добавить тег, приостановить или вернуть в учёбу, пометить выученными, сбросить прогресс, сменить шаблон или удалить. Защищённые карточки встроенных колод не меняются.',
+        'Move to a deck, move to a new deck, add a tag, suspend or resume, mark as known, reset progress, change the template, or delete. Protected built-in cards cannot be changed.',
       ),
       step(
         'Перетаскивание',
         'Drag and drop',
-        'Карточку можно перетащить в колоду того же типа. Защищённые карточки встроенной каны не перемещаются, не тегируются и не удаляются.',
-        'You can drag a card into a deck of the same type. Protected built-in kana cards cannot be moved, tagged, or deleted.',
+        'Карточку можно перетащить в любую доступную колоду. Защищённые карточки встроенной каны не перемещаются, не тегируются и не удаляются.',
+        'You can drag a card into any available deck. Protected built-in kana cards cannot be moved, tagged, or deleted.',
       ),
       step(
         'Объединение колод',
@@ -193,8 +193,8 @@ export const HELP_GUIDES: HelpGuide[] = [
     note: {
       title: L('Полезно знать', 'Good to know'),
       text: L(
-        'Изменения сохраняются автоматически. «Сбросить прогресс» не удаляет карточку, а делает её новой. Удалённые карточки и колоды попадают в корзину и восстанавливаются в течение 30 дней.',
-        'Changes save automatically. Reset progress does not delete a card; it makes it new again. Deleted cards and decks go to the trash and can be restored for 30 days.',
+        'Изменения сохраняются автоматически. «Сбросить прогресс» не удаляет карточку, а делает её новой. Удалённые карточки и колоды попадают в корзину; срок хранения задаётся в настройках, по умолчанию 10 дней.',
+        'Changes save automatically. Reset progress does not delete a card; it makes it new again. Deleted cards and decks go to the trash; the retention period is set in Settings and defaults to 10 days.',
       ),
     },
     target: {
@@ -448,8 +448,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Корзина',
         'Trash',
-        'Удалённые карточки и колоды попадают во вкладку «Корзина». Их можно восстановить с прогрессом в течение 30 дней, пока они не удалились автоматически.',
-        'Deleted cards and decks go to the Trash tab. You can restore them with their progress for 30 days before they are removed automatically.',
+        'Удалённые карточки и колоды попадают во вкладку «Корзина». Их можно восстановить с прогрессом, пока не истёк срок хранения из настроек — по умолчанию 10 дней.',
+        'Deleted cards and decks go to the Trash tab. You can restore them with their progress until the retention period from Settings expires — 10 days by default.',
       ),
     ],
     note: {
@@ -574,6 +574,12 @@ export const HELP_GUIDES: HelpGuide[] = [
         'Choose romaji or Cyrillic for new cards. Writing difficulty controls when hints appear in Writing mode.',
       ),
       step(
+        'Формы на карточке',
+        'Forms on the card',
+        'Два переключателя скрывают формы глаголов и прилагательных на обороте карточки в изучении. Редактор, просмотр и сами данные карточки не меняются.',
+        'Two switches hide verb and adjective forms on the back of a card during study. The editor, preview, and the card data stay unchanged.',
+      ),
+      step(
         'Дзен и горячие клавиши',
         'Zen and shortcuts',
         'Настройте автозапуск Дзена после бездействия. Список горячих клавиш находится внизу страницы настроек.',
@@ -596,6 +602,418 @@ export const HELP_GUIDES: HelpGuide[] = [
     target: {
       label: L('Открыть настройки', 'Open Settings'),
       route: { name: 'settings' },
+    },
+  },
+  {
+    id: 'card-templates',
+    section: 'learning',
+    icon: 'layers',
+    title: L('Шаблоны карточек', 'Card templates'),
+    description: L(
+      'Чем отличаются кана, кандзи, слово, глагол и прилагательное.',
+      'How kana, kanji, word, verb, and adjective cards differ.',
+    ),
+    time: L('3 минуты', '3 min'),
+    intro: L(
+      'Шаблон задаёт поля карточки и то, что видно на обороте. Новая карточка берёт шаблон колоды, но у отдельной карточки шаблон можно сменить.',
+      'A template defines the card fields and what appears on the back. A new card inherits the deck template, but any card can use a different one.',
+    ),
+    steps: [
+      step(
+        'Выберите шаблон',
+        'Choose a template',
+        'В форме карточки есть поле «Шаблон карточки». При создании колоды задаётся шаблон по умолчанию, и новые карточки наследуют его.',
+        'The card form has a Card template field. The deck form sets the default template, and new cards inherit it.',
+      ),
+      step(
+        'Что даёт шаблон',
+        'What a template changes',
+        'Кана — знак и чтение; кандзи — иероглиф, чтения и примеры; слово — слово, чтение и перевод; глагол и прилагательное добавляют блок форм.',
+        'Kana has the character and reading; kanji has the character, readings, and examples; word has the word, reading, and meaning; verb and adjective add the forms panel.',
+      ),
+      step(
+        'Смените у карточки',
+        'Change it per card',
+        'Откройте карточку на редактирование и выберите другой шаблон. Поля перестроятся, существующие данные не удалятся, но скрытые поля станут недоступны.',
+        'Edit a card and choose another template. The fields change, existing data is not deleted, but fields hidden by the template cannot be edited.',
+      ),
+      step(
+        'Смените массово',
+        'Change many at once',
+        'На экране «Карточки» выделите карточки и выберите «Шаблон…» в панели действий. Прогресс SRS при этом не меняется.',
+        'On the Cards screen, select cards and choose Template… in the action panel. SRS progress does not change.',
+      ),
+    ],
+    note: {
+      title: L('Полезно знать', 'Good to know'),
+      text: L(
+        'Шаблон — это только поля и показ. Он не сбрасывает прогресс и не создаёт копии карточек.',
+        'A template only changes fields and display. It does not reset progress or duplicate cards.',
+      ),
+    },
+    target: {
+      label: L('Открыть карточки', 'Open Cards'),
+      route: { name: 'cards' },
+    },
+  },
+  {
+    id: 'forms',
+    section: 'learning',
+    icon: 'book',
+    title: L('Формы глаголов и прилагательных', 'Verb and adjective forms'),
+    description: L(
+      'Как генерируются формы, как их исправить и где они видны.',
+      'How forms are generated, how to fix them, and where they appear.',
+    ),
+    time: L('3 минуты', '3 min'),
+    intro: L(
+      'Для шаблонов «Глагол» и «Прилагательное» Котоба строит основные формы от словарной формы. В карточке хранятся только ваши правки.',
+      'For the Verb and Adjective templates, Kotoba builds the main forms from the dictionary form. The card stores only your edits.',
+    ),
+    steps: [
+      step(
+        'Создайте карточку',
+        'Create the card',
+        'Выберите шаблон «Глагол» или «Прилагательное», введите словарную форму и чтение. Справа появится колонка форм.',
+        'Choose the Verb or Adjective template, enter the dictionary form and reading. The forms panel appears on the right.',
+      ),
+      step(
+        'Проверьте класс или тип',
+        'Check the class or type',
+        'Котоба определяет класс глагола или тип прилагательного автоматически. Если ошибся, исправьте селектор — формы пересчитаются.',
+        'Kotoba detects the verb class or adjective type automatically. If it is wrong, change the selector and the forms are recalculated.',
+      ),
+      step(
+        'Исправьте формы',
+        'Edit the forms',
+        'Любую форму можно изменить вручную. «Сбросить правки» вернёт сгенерированные значения. При смене слова, чтения или класса правки сбрасываются.',
+        'Any form can be edited by hand. Reset edits restores the generated values. Changing the word, reading, or class clears manual edits.',
+      ),
+      step(
+        'Где видны формы',
+        'Where the forms appear',
+        'В предпросмотре видны все формы, на обороте карточки в изучении — восемь ключевых. В «Настройки → Формы на карточке» их можно скрыть.',
+        'The preview shows all forms; the study card back shows eight key forms. You can hide them in Settings → Forms on the card.',
+      ),
+    ],
+    note: {
+      title: L('Полезно знать', 'Good to know'),
+      text: L(
+        'Класс и тип можно исправить в любой момент. Сгенерированные формы — подсказка, а не истина: сомнительные лучше проверить.',
+        'The class and type can be corrected at any time. Generated forms are a hint, not the truth: check doubtful ones.',
+      ),
+    },
+    target: {
+      label: L('Открыть карточки', 'Open Cards'),
+      route: { name: 'cards' },
+    },
+  },
+  {
+    id: 'study-screen',
+    section: 'learning',
+    icon: 'book',
+    title: L('Экран изучения и оценки', 'Study screen and ratings'),
+    description: L(
+      'Как переворачивать карточку, что делают четыре кнопки и когда сессия заканчивается.',
+      'How to flip a card, what the four ratings do, and when a session ends.',
+    ),
+    time: L('3 минуты', '3 min'),
+    intro: L(
+      'Сессия показывает карточки по очереди. После ответа вы ставите оценку, и SRS выбирает следующий интервал. Просмотр без оценки прогресс не меняет.',
+      'A session shows cards one by one. After answering, you rate the card and SRS chooses the next interval. Looking without a rating does not change progress.',
+    ),
+    steps: [
+      step(
+        'Переверните карточку',
+        'Flip the card',
+        'Нажмите на карточку или пробел. Появится ответ: чтение, перевод, примеры и, для глаголов и прилагательных, формы.',
+        'Click the card or press Space. The answer appears: reading, meaning, examples, and forms for verbs and adjectives.',
+      ),
+      step(
+        'Поставьте оценку',
+        'Choose a rating',
+        '«Снова» — не вспомнил, 10 минут. «Трудно», «Хорошо» и «Легко» дают всё больший интервал. Точное время показано под каждой кнопкой.',
+        'Again means you did not remember, 10 minutes. Hard, Good, and Easy give progressively longer intervals. The exact time is shown under each button.',
+      ),
+      step(
+        'Если нажали «Снова»',
+        'If you press Again',
+        'Карточка вернётся позже в этом же подходе. Если она была последней, сессия сразу завершится, а не зациклится.',
+        'The card returns later in the same session. If it was the last card, the session ends immediately instead of looping.',
+      ),
+      step(
+        'Закройте сессию',
+        'Close the session',
+        'Крестик или Esc завершает сессию. Карточки без оценки сохраняют прежний статус; последнюю оценку можно отменить.',
+        'The close button or Esc ends the session. Cards without a rating keep their status, and the last rating can be undone.',
+      ),
+    ],
+    note: {
+      title: L('Полезно знать', 'Good to know'),
+      text: L(
+        'Оценка — единственное, что меняет SRS. Переворот, просмотр и закрытие сессии прогресс не трогают.',
+        'A rating is the only thing that changes SRS. Flipping, viewing, and closing a session do not touch progress.',
+      ),
+    },
+    target: {
+      label: L('Открыть колоды', 'Open decks'),
+      route: { name: 'decks' },
+    },
+  },
+  {
+    id: 'kana-map',
+    section: 'learning',
+    icon: 'grid',
+    title: L('Карта каны', 'Kana map'),
+    description: L(
+      'Цвета знаков, статусы и тренировка одной каны.',
+      'Character colours, statuses, and one-kana practice.',
+    ),
+    time: L('2 минуты', '2 min'),
+    intro: L(
+      'Карта показывает хирагану и катакану. Цвет ячейки — последняя оценка, а просроченная карточка всегда красная.',
+      'The map shows hiragana and katakana. A cell colour is the last rating, and an overdue card is always red.',
+    ),
+    steps: [
+      step(
+        'Откройте карту',
+        'Open the map',
+        'В боковом меню выберите «Карта каны». Сверху видно, сколько знаков выучено, ждёт повторения и осталось новыми.',
+        'Choose Kana map in the sidebar. The top shows how many characters are learned, due, and still new.',
+      ),
+      step(
+        'Что означают цвета',
+        'What the colours mean',
+        'Белый — новый знак. Красный — «Снова», «Трудно» или просрочка. Синий — «Хорошо». Зелёный — «Легко».',
+        'White is a new character. Red is Again, Hard, or overdue. Blue is Good. Green is Easy.',
+      ),
+      step(
+        'Потренируйте знак',
+        'Practise a character',
+        'Клик по ячейке открывает сессию из одной карточки. Переверните её и поставьте оценку. Если закрыть крестиком без оценки, статус не изменится.',
+        'Click a cell to open a one-card session. Flip it and rate it. If you close it without a rating, the status stays the same.',
+      ),
+      step(
+        '«Снова» на одной карточке',
+        'Again on a single card',
+        'Оценка применится, сессия завершится, и карточка станет красной. Дубликата и бесконечного повтора не будет.',
+        'The rating is applied, the session ends, and the card turns red. There is no duplicate or endless repeat.',
+      ),
+    ],
+    note: {
+      title: L('Полезно знать', 'Good to know'),
+      text: L(
+        'Цвет отражает последнюю оценку, а не «выучено навсегда». При следующем повторении он изменится.',
+        'The colour reflects the last rating, not permanent mastery. It changes on the next review.',
+      ),
+    },
+    target: {
+      label: L('Открыть карту каны', 'Open the kana map'),
+      route: { name: 'kanamap' },
+    },
+  },
+  {
+    id: 'stats',
+    section: 'learning',
+    icon: 'chart',
+    title: L('Статистика', 'Statistics'),
+    description: L(
+      'Цели, серия, активность и прогресс по колодам.',
+      'Goals, streak, activity, and progress by deck.',
+    ),
+    time: L('3 минуты', '3 min'),
+    intro: L(
+      'Статистика считается по локальной истории и обновляется после каждой сессии.',
+      'Statistics are calculated from local history and update after every session.',
+    ),
+    steps: [
+      step(
+        'Откройте статистику',
+        'Open Statistics',
+        'В боковом меню выберите «Статистика».',
+        'Choose Statistics in the sidebar.',
+      ),
+      step(
+        'Цель и серия',
+        'Goal and streak',
+        'Дневная цель, неделя и серия дней показывают, насколько ровно идёт учёба.',
+        'The daily goal, week, and streak show how consistently you study.',
+      ),
+      step(
+        'Активность',
+        'Activity',
+        'Тепловая карта показывает дни занятий, а рекорды и недельная сводка — лучшие результаты и итоги недели.',
+        'The heatmap shows study days, while records and the weekly recap show your best results and the week summary.',
+      ),
+      step(
+        'Память и нагрузка',
+        'Memory and load',
+        'Сила памяти показывает распределение карточек, а прогноз — сколько повторений ждёт в ближайшие дни.',
+        'Memory strength shows the card distribution, and the forecast shows how many reviews are coming in the next days.',
+      ),
+      step(
+        'По колодам',
+        'By deck',
+        'Внизу видно прогресс по каждой колоде, а рядом — общее число повторений, время и точность.',
+        'The bottom shows progress for each deck, next to total reviews, time, and accuracy.',
+      ),
+    ],
+    note: {
+      title: L('Полезно знать', 'Good to know'),
+      text: L(
+        'Сброс прогресса в «Данных» стирает SRS и статистику. Обычная учёба обновляет её автоматически.',
+        'Resetting progress in Data clears SRS and statistics. Regular study updates them automatically.',
+      ),
+    },
+    target: {
+      label: L('Открыть статистику', 'Open Statistics'),
+      route: { name: 'stats' },
+    },
+  },
+  {
+    id: 'library',
+    section: 'learning',
+    icon: 'text',
+    title: L('Библиотека текстов', 'Text library'),
+    description: L(
+      'Свои тексты, переводы, пометки и карточки из слов.',
+      'Your texts, translations, marks, and cards from words.',
+    ),
+    time: L('4 минуты', '4 min'),
+    intro: L(
+      'Библиотека хранит тексты и истории. Текст можно читать с переводом, размечать в нём слова и создавать карточки.',
+      'The library stores texts and stories. You can read with translation, mark words, and create cards.',
+    ),
+    steps: [
+      step(
+        'Добавьте текст',
+        'Add a text',
+        'В боковом меню выберите «Библиотека» и нажмите «Новый текст». Введите название и сам текст.',
+        'Choose Library in the sidebar and click New text. Enter a title and the text.',
+      ),
+      step(
+        'Читайте',
+        'Read',
+        'Откройте текст: предложения, перевод и пометки показываются рядом. Режим отображения переключается на месте.',
+        'Open a text: sentences, translation, and marks appear alongside. The display mode switches in place.',
+      ),
+      step(
+        'Создайте карточку',
+        'Create a card',
+        'Выделите слово или фразу, откройте меню действий и создайте карточку. Шаблон можно выбрать сразу.',
+        'Select a word or phrase, open the action menu, and create a card. You can choose the template right there.',
+      ),
+      step(
+        'Истории и фильтры',
+        'Stories and filters',
+        'Тексты можно объединять в истории и фильтровать по ним. Удалённый текст попадёт в корзину.',
+        'Texts can be grouped into stories and filtered by them. A deleted text goes to the trash.',
+      ),
+    ],
+    note: {
+      title: L('Полезно знать', 'Good to know'),
+      text: L(
+        'Тексты и карточки хранятся локально. Карточка из текста живёт в своей колоде, а текст остаётся в библиотеке.',
+        'Texts and cards are stored locally. A card from a text lives in its deck, while the text stays in the library.',
+      ),
+    },
+    target: {
+      label: L('Открыть библиотеку', 'Open Library'),
+      route: { name: 'texts' },
+    },
+  },
+  {
+    id: 'problems',
+    section: 'learning',
+    icon: 'alert',
+    title: L('Проблемные карточки', 'Problem cards'),
+    description: L(
+      'Карточки с ошибками и автопауза.',
+      'Cards with mistakes and auto-pause.',
+    ),
+    time: L('2 минуты', '2 min'),
+    intro: L(
+      'Экран собирает карточки, где недавно были ошибки, и показывает число падений.',
+      'This screen collects cards with recent mistakes and shows the number of lapses.',
+    ),
+    steps: [
+      step(
+        'Откройте «Проблемные»',
+        'Open Problems',
+        'В боковом меню выберите «Проблемные». Это не отдельная колода, а фильтр по истории ошибок.',
+        'Choose Problems in the sidebar. It is a filter over mistake history, not a separate deck.',
+      ),
+      step(
+        'Посмотрите список',
+        'Read the list',
+        'У каждой карточки видно слово, колоду, дату последней ошибки и число падений. Приостановленные помечены отдельно.',
+        'Each card shows the word, deck, last mistake date, and number of lapses. Paused cards are marked separately.',
+      ),
+      step(
+        'Потренируйте',
+        'Practise',
+        'Кнопка «Учить» запускает сессию только по проблемным карточкам. После успешных ответов они постепенно уходят из списка.',
+        'The Study button starts a session with problem cards only. After successful reviews they gradually leave the list.',
+      ),
+      step(
+        'Автопауза',
+        'Auto-pause',
+        'Настройте порог ошибок: после него карточка приостанавливается и перестаёт появляться в сессиях. Автопаузу можно выключить.',
+        'Set the mistake threshold: after it the card is suspended and stops appearing in sessions. Auto-pause can be turned off.',
+      ),
+    ],
+    note: {
+      title: L('Полезно знать', 'Good to know'),
+      text: L(
+        'Проблемные карточки остаются в своих колодах. Экран только собирает их по истории ошибок.',
+        'Problem cards stay in their decks. The screen only gathers them by mistake history.',
+      ),
+    },
+    target: {
+      label: L('Открыть проблемные', 'Open Problems'),
+      route: { name: 'problems' },
+    },
+  },
+  {
+    id: 'zen',
+    section: 'learning',
+    icon: 'sparkles',
+    title: L('Режим Дзен', 'Zen mode'),
+    description: L(
+      'Медленный показ карточек без оценок.',
+      'A slow card show without ratings.',
+    ),
+    time: L('2 минуты', '2 min'),
+    intro: L(
+      'Дзен показывает карточки на спокойном фоне, сам переворачивает их и не меняет прогресс.',
+      'Zen shows cards on a calm background, flips them automatically, and does not change progress.',
+    ),
+    steps: [
+      step(
+        'Запустите',
+        'Start it',
+        'В боковом меню выберите «Дзен». Автозапуск после бездействия включается в настройках.',
+        'Choose Zen in the sidebar. Automatic start after inactivity is enabled in Settings.',
+      ),
+      step(
+        'Что происходит',
+        'What happens',
+        'Карточка показывается, затем переворачивается и уступает следующей. Оценок и кнопок ответа нет.',
+        'A card appears, then flips and gives way to the next one. There are no ratings or answer buttons.',
+      ),
+      step(
+        'Выйдите',
+        'Leave',
+        'Закройте Дзен крестиком или клавишей Esc. Автозапуск можно отключить в настройках.',
+        'Close Zen with the cross or Esc. Automatic start can be disabled in Settings.',
+      ),
+    ],
+    note: {
+      title: L('Полезно знать', 'Good to know'),
+      text: L(
+        'Дзен — только просмотр. Он не меняет SRS, не считает ответы и не добавляет ошибки.',
+        'Zen is viewing only. It does not change SRS, count answers, or add mistakes.',
+      ),
     },
   },
 ]

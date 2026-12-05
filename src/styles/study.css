@@ -686,13 +686,13 @@
 }
 
 .rate-good:hover {
-  border-color: color-mix(in srgb, #4e8a62 45%, var(--line));
-  background: color-mix(in srgb, #4e8a62 8%, var(--surface));
+  border-color: color-mix(in srgb, #4a6fc1 45%, var(--line));
+  background: color-mix(in srgb, #4a6fc1 8%, var(--surface));
 }
 
 .rate-easy:hover {
-  border-color: color-mix(in srgb, #4a6fc1 45%, var(--line));
-  background: color-mix(in srgb, #4a6fc1 8%, var(--surface));
+  border-color: color-mix(in srgb, #4e8a62 45%, var(--line));
+  background: color-mix(in srgb, #4e8a62 8%, var(--surface));
 }
 
 .session-done {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeData, normalizeImported } from './normalize'
 import type { TrashEntry } from '../types'
-import { makeCard, makeDeck } from '../test/factories'
+import { makeCard, makeDeck, makeSrs } from '../test/factories'
 
 const DAY = 86_400_000
 
@@ -292,6 +292,31 @@ describe('normalizeData: карточки', () => {
     expect(card?.frequency).toBeUndefined()
     expect(card?.readings).toEqual([])
     expect(card?.examples).toEqual([])
+  })
+
+  it('сохраняет последнюю оценку карточки', () => {
+    const data = normalizeData({
+      decks: [makeDeck({ id: 'custom' })],
+      cards: [
+        makeCard({
+          id: 'good',
+          deckId: 'custom',
+          srs: makeSrs({ introduced: true, lastRating: 'good' }),
+        }),
+        makeCard({
+          id: 'bad',
+          deckId: 'custom',
+          front: 'い',
+          srs: makeSrs({ introduced: true, lastRating: 'nonsense' as never }),
+        }),
+      ],
+    })
+    expect(data.cards.find((item) => item.id === 'good')?.srs.lastRating).toBe(
+      'good',
+    )
+    expect(
+      data.cards.find((item) => item.id === 'bad')?.srs.lastRating,
+    ).toBeUndefined()
   })
 })
 

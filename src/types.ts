@@ -121,6 +121,8 @@ export interface SrsState {
   lapses: number
   introduced: boolean
   lastReviewed: number | null
+  /** Последняя оценка карточки; используется для статусов на «Карте каны». */
+  lastRating?: Rating
   /** Время последней ошибки (оценки «Снова»), timestamp. Хранится вместе с прогрессом. */
   lastMistakeAt?: number
 }

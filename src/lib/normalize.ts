@@ -18,6 +18,7 @@ import type {
   DeckStudyMode,
   DeckStudySettings,
   KanaScriptFilter,
+  Rating,
   SessionOrder,
   Settings,
   SrsState,
@@ -117,6 +118,9 @@ function normalizeSrs(raw: unknown): SrsState {
     lapses: Math.max(0, Math.round(num(raw.lapses, 0))),
     introduced: Boolean(raw.introduced) || num(raw.reps, 0) > 0,
     lastReviewed: typeof raw.lastReviewed === 'number' ? raw.lastReviewed : null,
+    lastRating: RATINGS.includes(raw.lastRating as Rating)
+      ? (raw.lastRating as Rating)
+      : undefined,
     lastMistakeAt: lastMistakeAt > 0 ? lastMistakeAt : undefined,
   }
 }
@@ -177,6 +181,7 @@ function normalizeDeck(raw: unknown): Deck | null {
 }
 
 const CARD_GROUPS: CardGroup[] = ['basic', 'voiced', 'custom']
+const RATINGS: Rating[] = ['again', 'hard', 'good', 'easy']
 
 function normalizeReadings(raw: unknown): CardReading[] {
   if (!Array.isArray(raw)) return []

@@ -29,7 +29,13 @@ export function knownSrs(now = Date.now()): SrsState {
 }
 
 export function applyRating(prev: SrsState, rating: Rating, now: number): SrsState {
-  const next: SrsState = { ...prev, reps: prev.reps + 1, introduced: true, lastReviewed: now }
+  const next: SrsState = {
+    ...prev,
+    reps: prev.reps + 1,
+    introduced: true,
+    lastReviewed: now,
+    lastRating: rating,
+  }
 
   switch (rating) {
     case 'again':

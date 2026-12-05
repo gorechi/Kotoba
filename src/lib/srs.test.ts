@@ -37,6 +37,7 @@ describe('applyRating', () => {
     expect(next.reps).toBe(3)
     expect(next.introduced).toBe(true)
     expect(next.lastReviewed).toBe(NOW)
+    expect(next.lastRating).toBe('good')
   })
 
   it('не меняет исходное состояние', () => {

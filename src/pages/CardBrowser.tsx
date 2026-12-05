@@ -22,6 +22,7 @@ import {
   STATUS_FILTERS,
   STATUS_LABEL_KEY,
   cardStatus,
+  pruneSelectionToVisible,
   type SortKey,
   type TypeFilter,
 } from '../lib/card-browser'
@@ -113,6 +114,17 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     selectedCards.length > 0 && selectedCards.every((card) => card.suspended)
   const selectionHasProtected = selectedCards.some((card) => isProtectedCard(card))
 
+  // Массовое действие может убрать карточки из текущего фильтра.
+  // Оставляем в выделении только те, что всё ещё видны.
+  useEffect(() => {
+    setSelected((current) =>
+      pruneSelectionToVisible(
+        current,
+        filtered.map((card) => card.id),
+      ),
+    )
+  }, [filtered])
+
   const moveTargetDecks = movableDecks
 
   const toggleSelect = (id: string) => {
@@ -158,10 +170,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     const moved = data.cards.filter(
       (card) => idSet.has(card.id) && card.deckId !== targetDeckId,
     ).length
-    if (moved === 0) {
-      setSelected(new Set())
-      return
-    }
+    if (moved === 0) return
 
     update((current) => {
       let nextOrder =
@@ -180,7 +189,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     })
 
     trackWork()
-    setSelected(new Set())
     setNotice(t('browser.noticeMoved', { n: moved }))
   }
 
@@ -209,7 +217,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     })
 
     trackWork()
-    setSelected(new Set())
     setNotice(t('browser.noticeMoved', { n: ids.length }))
   }
 
@@ -227,7 +234,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
         n: count,
       }),
     )
-    setSelected(new Set())
   }
 
   const markKnown = () => {
@@ -241,7 +247,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
       ),
     }))
     setNotice(t('browser.noticeKnown', { n: count }))
-    setSelected(new Set())
   }
 
   const resetSelectedProgress = () => {
@@ -254,7 +259,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
       ),
     }))
     setNotice(t('browser.noticeReset', { n: count }))
-    setSelected(new Set())
   }
 
   const addTag = () => {
@@ -277,7 +281,6 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     setTagDraft('')
     trackWork()
     setNotice(t('browser.noticeTagged', { n: count }))
-    setSelected(new Set())
   }
 
   const applyBulkTemplate = (template: CardTemplate) => {

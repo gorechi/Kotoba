@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CardBrowser } from './CardBrowser'
 import { makeCard, makeData, makeDeck } from '../test/factories'
 
@@ -50,5 +50,43 @@ describe('CardBrowser', () => {
     }
     const next = update(store.data)
     expect(next.cards.map((card) => card.template)).toEqual(['kana', 'kana'])
+  })
+
+  it('сохраняет выделение после массового действия', () => {
+    const { rerender } = render(<CardBrowser />)
+
+    fireEvent.click(screen.getByLabelText('ねこ'))
+    fireEvent.click(screen.getByLabelText('いぬ'))
+    fireEvent.change(screen.getByLabelText('browser.addTag'), {
+      target: { value: 'test' },
+    })
+    fireEvent.click(screen.getByText('browser.add'))
+
+    const update = store.update.mock.calls[0][0] as (current: unknown) => unknown
+    store.data = update(store.data)
+    rerender(<CardBrowser />)
+
+    expect((screen.getByLabelText('ねこ') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText('いぬ') as HTMLInputElement).checked).toBe(true)
+    expect(document.querySelector('.browser-bulk')).toBeTruthy()
+  })
+
+  it('убирает из выделения карточки, выпавшие из фильтра', async () => {
+    const { rerender } = render(<CardBrowser />)
+
+    const statusNew = [...document.querySelectorAll('.status-filter-btn')].find(
+      (button) => button.textContent.trim() === 'browser.statusNew',
+    )
+    fireEvent.click(statusNew as HTMLButtonElement)
+    fireEvent.click(screen.getByLabelText('browser.selectAll'))
+    fireEvent.click(screen.getByText('browser.markKnown'))
+
+    const update = store.update.mock.calls[0][0] as (current: unknown) => unknown
+    store.data = update(store.data)
+    rerender(<CardBrowser />)
+
+    await waitFor(() => {
+      expect(document.querySelector('.browser-bulk')).toBeNull()
+    })
   })
 })

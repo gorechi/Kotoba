@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { cardSearchText, cardStatus } from './card-browser'
+import { cardSearchText, cardStatus, pruneSelectionToVisible } from './card-browser'
 import type { Translate } from './i18n'
 import { makeCard, makeSrs } from '../test/factories'
 
 const NOW = new Date(2026, 0, 15, 12, 0, 0).getTime()
 const t: Translate = (key) => key
+
+describe('pruneSelectionToVisible', () => {
+  it('оставляет выделение, если все карточки видны', () => {
+    const selected = new Set(['a', 'b'])
+    expect(pruneSelectionToVisible(selected, ['a', 'b', 'c'])).toBe(selected)
+  })
+
+  it('убирает карточки, выпавшие из фильтра', () => {
+    expect(pruneSelectionToVisible(new Set(['a', 'b']), ['b', 'c'])).toEqual(
+      new Set(['b']),
+    )
+  })
+
+  it('возвращает пустое выделение, если видимых совпадений нет', () => {
+    expect(pruneSelectionToVisible(new Set(['a']), [])).toEqual(new Set())
+  })
+})
 
 describe('cardStatus', () => {
   it('определяет новую карточку', () => {

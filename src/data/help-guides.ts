@@ -193,8 +193,8 @@ export const HELP_GUIDES: HelpGuide[] = [
     note: {
       title: L('Полезно знать', 'Good to know'),
       text: L(
-        'Изменения сохраняются автоматически. «Сбросить прогресс» не удаляет карточку, а делает её новой. Удалённые карточки и колоды попадают в корзину; срок хранения задаётся в настройках, по умолчанию 10 дней.',
-        'Changes save automatically. Reset progress does not delete a card; it makes it new again. Deleted cards and decks go to the trash; the retention period is set in Settings and defaults to 10 days.',
+        'Изменения сохраняются автоматически. «Сбросить прогресс» не удаляет карточку, а делает её новой. Удалённые карточки и колоды попадают в корзину; срок хранения задаётся в настройках, по умолчанию 10 дней. Выделение сохраняется после массового действия, пока карточки остаются в фильтре.',
+        'Changes save automatically. Reset progress does not delete a card; it makes it new again. Deleted cards and decks go to the trash; the retention period is set in Settings and defaults to 10 days. The selection stays after a bulk action while the cards remain in the filter.',
       ),
     },
     target: {

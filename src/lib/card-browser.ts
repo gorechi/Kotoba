@@ -51,6 +51,21 @@ export function cardStatus(card: Card, now: number): CardStatus {
   return 'learning'
 }
 
+/** Оставляет в выделении только карточки, которые всё ещё видны. */
+export function pruneSelectionToVisible(
+  selected: Set<string>,
+  visibleIds: Iterable<string>,
+): Set<string> {
+  const visible = new Set(visibleIds)
+  let changed = false
+  const next = new Set<string>()
+  for (const id of selected) {
+    if (visible.has(id)) next.add(id)
+    else changed = true
+  }
+  return changed ? next : selected
+}
+
 export function cardSearchText(card: Card, t: Translate): string {
   const readings = card.readings
     .map((item) => `${item.kana} ${item.transcription}`)

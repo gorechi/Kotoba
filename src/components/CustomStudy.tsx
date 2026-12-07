@@ -417,6 +417,24 @@ export function CustomStudy({
               <p className="field-hint">{t('customStudy.nameHint')}</p>
             </div>
 
+            <div className="field">
+              <label className="custom-study-check" htmlFor="custom-known-chars">
+                <input
+                  id="custom-known-chars"
+                  type="checkbox"
+                  checked={Boolean(form.knownCharsOnly)}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      knownCharsOnly: event.target.checked || undefined,
+                    })
+                  }
+                />
+                <span>{t('customStudy.knownCharsOnly')}</span>
+              </label>
+              <p className="field-hint">{t('customStudy.knownCharsHint')}</p>
+            </div>
+
             <div className="form-row">
               <div className="field">
                 <label htmlFor="custom-deck">{t('customStudy.deck')}</label>
@@ -496,24 +514,6 @@ export function CustomStudy({
                   <option value="1">N1</option>
                 </Select>
               </div>
-            </div>
-
-            <div className="field">
-              <label className="custom-study-check" htmlFor="custom-known-chars">
-                <input
-                  id="custom-known-chars"
-                  type="checkbox"
-                  checked={Boolean(form.knownCharsOnly)}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      knownCharsOnly: event.target.checked || undefined,
-                    })
-                  }
-                />
-                <span>{t('customStudy.knownCharsOnly')}</span>
-              </label>
-              <p className="field-hint">{t('customStudy.knownCharsHint')}</p>
             </div>
 
             <div className="form-row">
@@ -612,9 +612,10 @@ export function CustomStudy({
               </div>
             </div>
 
-            <p className={`custom-study-available${available === 0 ? ' is-empty' : ''}`}>
-              {t('customStudy.available', { n: available })}
-            </p>
+            <div className={`custom-study-available${available === 0 ? ' is-empty' : ''}`}>
+              <span>{t('customStudy.availableLabel')}</span>
+              <strong>{available}</strong>
+            </div>
             {available === 0 && <p className="form-error">{t('customStudy.noCards')}</p>}
           </div>
         </Modal>

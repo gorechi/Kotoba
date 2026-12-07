@@ -156,7 +156,7 @@ export const messages: Record<string, string> = {
   "customStudy.limit": "Размер набора",
   "customStudy.limitAll": "Без ограничения",
   "customStudy.start": "Начать",
-  "customStudy.available": "Доступно карточек: {n}",
+  "customStudy.availableLabel": "Доступно карточек",
   "customStudy.noTags": "В карточках пока нет тегов.",
   "customStudy.noCards": "Под эти условия не подходит ни одна карточка.",
   "customStudy.tagTitle": "Тег: {tag}",

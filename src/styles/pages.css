@@ -421,12 +421,28 @@
 }
 
 .custom-study-available {
-  margin-top: 4px;
-  color: var(--muted);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 2px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--text-soft);
   font-size: 12px;
+  font-weight: 600;
 }
 
-.custom-study-available.is-empty {
+.custom-study-available strong {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.custom-study-available.is-empty strong {
   color: var(--red);
 }
 

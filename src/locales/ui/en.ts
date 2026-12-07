@@ -156,7 +156,7 @@ export const messages: Record<string, string> = {
   "customStudy.limit": "Set size",
   "customStudy.limitAll": "No limit",
   "customStudy.start": "Start",
-  "customStudy.available": "Available cards: {n}",
+  "customStudy.availableLabel": "Available cards",
   "customStudy.noTags": "There are no tags on cards yet.",
   "customStudy.noCards": "No cards match these conditions.",
   "customStudy.tagTitle": "Tag: {tag}",

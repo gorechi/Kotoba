@@ -32,7 +32,7 @@ vi.mock('../lib/tts', () => ({
   speakJa: vi.fn(),
 }))
 
-const UPDATE: UpdateState = { status: 'idle', currentVersion: '1.14.0' }
+const UPDATE: UpdateState = { status: 'idle', currentVersion: '1.14.1' }
 
 function renderSettings() {
   return render(

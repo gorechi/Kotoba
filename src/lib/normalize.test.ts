@@ -133,9 +133,9 @@ describe('normalizeData: настройки', () => {
           goodHours: 20,
           easyDays: 4,
           maxIntervalDays: 500,
-          hardFactor: 1.3,
-          easyBonus: 1.6,
-          growthFactor: 1.1,
+          growth: 'fast',
+          hardGrowth: 'high',
+          easyBonus: 'high',
         },
       },
     }).settings.srs
@@ -146,9 +146,9 @@ describe('normalizeData: настройки', () => {
       goodHours: 20,
       easyDays: 4,
       maxIntervalDays: 500,
-      hardFactor: 1.3,
-      easyBonus: 1.6,
-      growthFactor: 1.1,
+      growth: 'fast',
+      hardGrowth: 'high',
+      easyBonus: 'high',
     })
   })
 
@@ -162,9 +162,9 @@ describe('normalizeData: настройки', () => {
           goodHours: 0,
           easyDays: 100,
           maxIntervalDays: 1,
-          hardFactor: 99,
-          easyBonus: 0,
-          growthFactor: 99,
+          growth: 'oops',
+          hardGrowth: 99,
+          easyBonus: null,
         },
       },
     }).settings.srs
@@ -174,9 +174,9 @@ describe('normalizeData: настройки', () => {
     expect(srs.goodHours).toBe(1)
     expect(srs.easyDays).toBe(30)
     expect(srs.maxIntervalDays).toBe(30)
-    expect(srs.hardFactor).toBe(2)
-    expect(srs.easyBonus).toBe(1)
-    expect(srs.growthFactor).toBe(2)
+    expect(srs.growth).toBe('normal')
+    expect(srs.hardGrowth).toBe('normal')
+    expect(srs.easyBonus).toBe('normal')
   })
 
   it('включает тур для новой установки и не показывает его существующим данным', () => {

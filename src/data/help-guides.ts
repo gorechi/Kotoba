@@ -570,8 +570,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Интервалы повторений',
         'Review intervals',
-        'В блоке «Интервалы повторений» выберите пресет или настройте шаги вручную. Меняются первые интервалы для новых карточек, максимальный интервал и рост повторений. Уже запланированные повторения не пересчитываются.',
-        'In Review intervals, choose a preset or adjust the steps manually. You can change the first intervals for new cards, the maximum interval, and review growth. Already scheduled reviews are not recalculated.',
+        'В блоке «Интервалы повторений» выберите пресет или настройте шаги вручную. Меняются первые интервалы для новых карточек, максимальный интервал и рост повторений. Рост, «Трудно» и «Легко» задаются понятными категориями, а не формулами. Уже запланированные повторения не пересчитываются.',
+        'In Review intervals, choose a preset or adjust the steps manually. You can change the first intervals for new cards, the maximum interval, and review growth. Growth, Hard, and Easy use plain categories rather than formulas. Already scheduled reviews are not recalculated.',
       ),
       step(
         'Цели',

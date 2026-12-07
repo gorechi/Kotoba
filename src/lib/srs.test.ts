@@ -119,9 +119,9 @@ describe('applyRating', () => {
       goodHours: 12,
       easyDays: 2,
       maxIntervalDays: 100,
-      hardFactor: 1.5,
-      easyBonus: 2,
-      growthFactor: 0.5,
+      growth: 'normal',
+      hardGrowth: 'normal',
+      easyBonus: 'normal',
     }
 
     expect(applyRating(makeSrs({ interval: 0 }), 'again', NOW, settings).interval).toBe(
@@ -132,7 +132,7 @@ describe('applyRating', () => {
     expect(applyRating(makeSrs({ interval: 0 }), 'easy', NOW, settings).interval).toBe(2)
   })
 
-  it('применяет множители и общий рост на повторениях', () => {
+  it('применяет категории роста на повторениях', () => {
     const settings: SrsSettings = {
       preset: 'custom',
       againMinutes: 10,
@@ -140,20 +140,20 @@ describe('applyRating', () => {
       goodHours: 24,
       easyDays: 3,
       maxIntervalDays: 100,
-      hardFactor: 1.5,
-      easyBonus: 2,
-      growthFactor: 0.5,
+      growth: 'fast',
+      hardGrowth: 'high',
+      easyBonus: 'high',
     }
 
-    expect(applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'hard', NOW, settings).interval).toBe(
-      7.5,
-    )
-    expect(applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'good', NOW, settings).interval).toBe(
-      11.5,
-    )
-    expect(applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'easy', NOW, settings).interval).toBe(
-      23,
-    )
+    expect(
+      applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'hard', NOW, settings).interval,
+    ).toBeCloseTo(14.3)
+    expect(
+      applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'good', NOW, settings).interval,
+    ).toBeCloseTo(25.3)
+    expect(
+      applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'easy', NOW, settings).interval,
+    ).toBeCloseTo(40.48)
     expect(applyRating(makeSrs({ interval: 90, ease: 2.3 }), 'good', NOW, settings).interval).toBe(
       100,
     )
@@ -178,9 +178,9 @@ describe('resolveSrsSettings', () => {
       goodHours: -5,
       easyDays: 100,
       maxIntervalDays: 99999,
-      hardFactor: 99,
-      easyBonus: 0,
-      growthFactor: -1,
+      growth: 'oops',
+      hardGrowth: 99,
+      easyBonus: null,
     })
 
     expect(settings.preset).toBe('custom')
@@ -189,9 +189,22 @@ describe('resolveSrsSettings', () => {
     expect(settings.goodHours).toBe(1)
     expect(settings.easyDays).toBe(30)
     expect(settings.maxIntervalDays).toBe(3650)
-    expect(settings.hardFactor).toBe(2)
-    expect(settings.easyBonus).toBe(1)
-    expect(settings.growthFactor).toBe(0.5)
+    expect(settings.growth).toBe('normal')
+    expect(settings.hardGrowth).toBe('normal')
+    expect(settings.easyBonus).toBe('normal')
+  })
+
+  it('сохраняет выбранные категории роста', () => {
+    const settings = resolveSrsSettings({
+      preset: 'custom',
+      growth: 'fast',
+      hardGrowth: 'low',
+      easyBonus: 'high',
+    })
+
+    expect(settings.growth).toBe('fast')
+    expect(settings.hardGrowth).toBe('low')
+    expect(settings.easyBonus).toBe('high')
   })
 })
 

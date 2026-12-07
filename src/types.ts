@@ -76,6 +76,12 @@ export type DeckOrder = 'order' | 'random' | 'frequency' | 'jlpt'
 export type SessionOrder = 'random' | 'deck' | 'new-first' | 'reviews-first'
 /** Готовый набор интервалов SRS или свои значения. */
 export type SrsPreset = 'soft' | 'standard' | 'intensive' | 'custom'
+/** Насколько быстро растёт интервал на повторениях. */
+export type SrsGrowth = 'slow' | 'normal' | 'fast'
+/** Насколько растёт интервал при оценке «Трудно». */
+export type SrsHardGrowth = 'low' | 'normal' | 'high'
+/** Дополнительный рост при оценке «Легко». */
+export type SrsEasyBonus = 'low' | 'normal' | 'high'
 /** Глобальные интервалы SRS. */
 export interface SrsSettings {
   preset: SrsPreset
@@ -89,12 +95,12 @@ export interface SrsSettings {
   easyDays: number
   /** Максимальный интервал в днях. */
   maxIntervalDays: number
-  /** Множитель роста для «Трудно» на повторениях. */
-  hardFactor: number
-  /** Бонус «Легко» к обычному росту. */
-  easyBonus: number
-  /** Общий множитель роста интервала на повторениях. */
-  growthFactor: number
+  /** Общий рост интервалов на повторениях. */
+  growth: SrsGrowth
+  /** Рост при «Трудно» на повторениях. */
+  hardGrowth: SrsHardGrowth
+  /** Бонус при «Легко» на повторениях. */
+  easyBonus: SrsEasyBonus
 }
 /** Режим изучения колоды: общий из настроек или собственный. */
 export type DeckStudyMode = 'global' | StudyMode

@@ -134,7 +134,7 @@ export const HELP_ES: Record<string, string> = {
   "Study pace": "Ritmo de estudio",
   "New cards per day sets the daily batch size. 5–10 is a comfortable start, and you can change it at any time.": "Tarjetas nuevas por día fija el tamaño del lote diario. Empezar con 5–10 es cómodo, y puedes cambiarlo en cualquier momento.",
   "Review intervals": "Intervalos de repaso",
-  "In Review intervals, choose a preset or adjust the steps manually. You can change the first intervals for new cards, the maximum interval, and review growth. Already scheduled reviews are not recalculated.": "En Intervalos de repaso, elige un preajuste o ajusta los pasos manualmente. Puedes cambiar los primeros intervalos de las tarjetas nuevas, el intervalo máximo y el crecimiento de los repasos. Los repasos ya programados no se recalculan.",
+  "In Review intervals, choose a preset or adjust the steps manually. You can change the first intervals for new cards, the maximum interval, and review growth. Growth, Hard, and Easy use plain categories rather than formulas. Already scheduled reviews are not recalculated.": "En Intervalos de repaso, elige un preajuste o ajusta los pasos manualmente. Puedes cambiar los primeros intervalos de las tarjetas nuevas, el intervalo máximo y el crecimiento de los repasos. El crecimiento, Difícil y Fácil se ajustan con categorías sencillas, no con fórmulas. Los repasos ya programados no se recalculan.",
   "Goals": "Objetivos",
   "The daily goal can be based on reviews or minutes. Long-term goals track card progress and streak.": "El objetivo diario puede basarse en repasos o en minutos. Los objetivos a largo plazo siguen el progreso de las tarjetas y la racha.",
   "Transcription and writing": "Transcripción y escritura",

@@ -1,4 +1,10 @@
-import type { SrsPreset, SrsSettings as SrsSettingsValue } from '../types'
+import type {
+  SrsEasyBonus,
+  SrsGrowth,
+  SrsHardGrowth,
+  SrsPreset,
+  SrsSettings as SrsSettingsValue,
+} from '../types'
 import { useI18n } from '../lib/i18n-react'
 import { SRS_PRESETS } from '../lib/srs'
 import { NumberInput } from './NumberInput'
@@ -11,20 +17,23 @@ const PRESETS: { value: SrsPreset; labelKey: string }[] = [
   { value: 'custom', labelKey: 'settings.srsPresetCustom' },
 ]
 
-const GROWTH_OPTIONS = [0.8, 0.9, 1, 1.1, 1.2]
-const HARD_FACTOR_OPTIONS = [1, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5]
-const EASY_BONUS_OPTIONS = [1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2]
+const GROWTH_OPTIONS: { value: SrsGrowth; labelKey: string }[] = [
+  { value: 'slow', labelKey: 'settings.srsGrowthSlow' },
+  { value: 'normal', labelKey: 'settings.srsGrowthNormal' },
+  { value: 'fast', labelKey: 'settings.srsGrowthFast' },
+]
 
-/** Импортированное значение не должно пропадать, даже если его нет в списке. */
-function withCurrent(options: number[], current: number): number[] {
-  return options.includes(current)
-    ? options
-    : [...options, current].sort((a, b) => a - b)
-}
+const HARD_GROWTH_OPTIONS: { value: SrsHardGrowth; labelKey: string }[] = [
+  { value: 'low', labelKey: 'settings.srsHardLow' },
+  { value: 'normal', labelKey: 'settings.srsHardNormal' },
+  { value: 'high', labelKey: 'settings.srsHardHigh' },
+]
 
-function factorLabel(factor: number): string {
-  return `${factor}×`
-}
+const EASY_BONUS_OPTIONS: { value: SrsEasyBonus; labelKey: string }[] = [
+  { value: 'low', labelKey: 'settings.srsEasyLow' },
+  { value: 'normal', labelKey: 'settings.srsEasyNormal' },
+  { value: 'high', labelKey: 'settings.srsEasyHigh' },
+]
 
 interface SrsSettingsProps {
   value: SrsSettingsValue
@@ -129,31 +138,31 @@ export function SrsSettings({ value, onChange }: SrsSettingsProps) {
             <label htmlFor="srs-growth">{t('settings.srsGrowth')}</label>
             <Select
               id="srs-growth"
-              value={String(value.growthFactor)}
+              value={value.growth}
               onChange={(event) =>
-                update({ growthFactor: Number(event.target.value) })
+                update({ growth: event.target.value as SrsGrowth })
               }
             >
-              {withCurrent(GROWTH_OPTIONS, value.growthFactor).map((factor) => (
-                <option key={factor} value={factor}>
-                  {factorLabel(factor)}
+              {GROWTH_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {t(option.labelKey)}
                 </option>
               ))}
             </Select>
           </div>
 
           <div className="field">
-            <label htmlFor="srs-hard-factor">{t('settings.srsHardFactor')}</label>
+            <label htmlFor="srs-hard-growth">{t('settings.srsHardFactor')}</label>
             <Select
-              id="srs-hard-factor"
-              value={String(value.hardFactor)}
+              id="srs-hard-growth"
+              value={value.hardGrowth}
               onChange={(event) =>
-                update({ hardFactor: Number(event.target.value) })
+                update({ hardGrowth: event.target.value as SrsHardGrowth })
               }
             >
-              {withCurrent(HARD_FACTOR_OPTIONS, value.hardFactor).map((factor) => (
-                <option key={factor} value={factor}>
-                  {factorLabel(factor)}
+              {HARD_GROWTH_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {t(option.labelKey)}
                 </option>
               ))}
             </Select>
@@ -163,19 +172,20 @@ export function SrsSettings({ value, onChange }: SrsSettingsProps) {
             <label htmlFor="srs-easy-bonus">{t('settings.srsEasyBonus')}</label>
             <Select
               id="srs-easy-bonus"
-              value={String(value.easyBonus)}
+              value={value.easyBonus}
               onChange={(event) =>
-                update({ easyBonus: Number(event.target.value) })
+                update({ easyBonus: event.target.value as SrsEasyBonus })
               }
             >
-              {withCurrent(EASY_BONUS_OPTIONS, value.easyBonus).map((factor) => (
-                <option key={factor} value={factor}>
-                  {factorLabel(factor)}
+              {EASY_BONUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {t(option.labelKey)}
                 </option>
               ))}
             </Select>
           </div>
         </div>
+        <p className="hint">{t('settings.srsReviewsHint')}</p>
       </section>
 
       <p className="hint">{t('settings.srsHint')}</p>

@@ -1,7 +1,34 @@
-import type { Rating, SrsPreset, SrsSettings, SrsState } from '../types'
+import type {
+  Rating,
+  SrsEasyBonus,
+  SrsGrowth,
+  SrsHardGrowth,
+  SrsPreset,
+  SrsSettings,
+  SrsState,
+} from '../types'
 import { translate } from './i18n'
 
 export const DAY = 86_400_000
+
+/** Человеческие категории роста превращаются в множители только здесь. */
+export const SRS_GROWTH_FACTORS: Record<SrsGrowth, number> = {
+  slow: 0.9,
+  normal: 1,
+  fast: 1.1,
+}
+
+export const SRS_HARD_FACTORS: Record<SrsHardGrowth, number> = {
+  low: 1.1,
+  normal: 1.2,
+  high: 1.3,
+}
+
+export const SRS_EASY_BONUSES: Record<SrsEasyBonus, number> = {
+  low: 1.2,
+  normal: 1.4,
+  high: 1.6,
+}
 
 /** Текущее поведение SRS до появления гибких настроек. */
 export const STANDARD_SRS_SETTINGS: SrsSettings = {
@@ -11,9 +38,9 @@ export const STANDARD_SRS_SETTINGS: SrsSettings = {
   goodHours: 24,
   easyDays: 3,
   maxIntervalDays: 365,
-  hardFactor: 1.2,
-  easyBonus: 1.4,
-  growthFactor: 1,
+  growth: 'normal',
+  hardGrowth: 'normal',
+  easyBonus: 'normal',
 }
 
 export const SRS_PRESETS: Record<Exclude<SrsPreset, 'custom'>, SrsSettings> = {
@@ -24,9 +51,9 @@ export const SRS_PRESETS: Record<Exclude<SrsPreset, 'custom'>, SrsSettings> = {
     goodHours: 48,
     easyDays: 5,
     maxIntervalDays: 730,
-    hardFactor: 1.25,
-    easyBonus: 1.5,
-    growthFactor: 1.1,
+    growth: 'fast',
+    hardGrowth: 'high',
+    easyBonus: 'high',
   },
   standard: STANDARD_SRS_SETTINGS,
   intensive: {
@@ -36,9 +63,9 @@ export const SRS_PRESETS: Record<Exclude<SrsPreset, 'custom'>, SrsSettings> = {
     goodHours: 12,
     easyDays: 1,
     maxIntervalDays: 180,
-    hardFactor: 1.15,
-    easyBonus: 1.3,
-    growthFactor: 0.9,
+    growth: 'slow',
+    hardGrowth: 'low',
+    easyBonus: 'low',
   },
 }
 
@@ -59,6 +86,14 @@ function clampNumber(
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   return Math.round(clampNumber(value, min, max, fallback))
+}
+
+function pickEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return allowed.includes(value as T) ? (value as T) : fallback
 }
 
 /**
@@ -89,24 +124,9 @@ export function resolveSrsSettings(raw: unknown): SrsSettings {
       3650,
       STANDARD_SRS_SETTINGS.maxIntervalDays,
     ),
-    hardFactor: clampNumber(
-      value.hardFactor,
-      1,
-      2,
-      STANDARD_SRS_SETTINGS.hardFactor,
-    ),
-    easyBonus: clampNumber(
-      value.easyBonus,
-      1,
-      3,
-      STANDARD_SRS_SETTINGS.easyBonus,
-    ),
-    growthFactor: clampNumber(
-      value.growthFactor,
-      0.5,
-      2,
-      STANDARD_SRS_SETTINGS.growthFactor,
-    ),
+    growth: pickEnum(value.growth, ['slow', 'normal', 'fast'], 'normal'),
+    hardGrowth: pickEnum(value.hardGrowth, ['low', 'normal', 'high'], 'normal'),
+    easyBonus: pickEnum(value.easyBonus, ['low', 'normal', 'high'], 'normal'),
   }
 }
 
@@ -142,6 +162,9 @@ export function applyRating(
   settings: SrsSettings = STANDARD_SRS_SETTINGS,
 ): SrsState {
   const max = settings.maxIntervalDays
+  const growth = SRS_GROWTH_FACTORS[settings.growth]
+  const hardFactor = SRS_HARD_FACTORS[settings.hardGrowth]
+  const easyBonus = SRS_EASY_BONUSES[settings.easyBonus]
   const next: SrsState = {
     ...prev,
     reps: prev.reps + 1,
@@ -160,23 +183,20 @@ export function applyRating(
       next.interval =
         prev.interval < 1
           ? Math.min(max, settings.hardHours / 24)
-          : Math.min(max, prev.interval * settings.hardFactor * settings.growthFactor)
+          : Math.min(max, prev.interval * hardFactor * growth)
       next.ease = Math.max(1.3, prev.ease - 0.15)
       break
     case 'good':
       next.interval =
         prev.interval < 1
           ? Math.min(max, settings.goodHours / 24)
-          : Math.min(max, prev.interval * prev.ease * settings.growthFactor)
+          : Math.min(max, prev.interval * prev.ease * growth)
       break
     case 'easy':
       next.interval =
         prev.interval < 1
           ? Math.min(max, settings.easyDays)
-          : Math.min(
-              max,
-              prev.interval * prev.ease * settings.easyBonus * settings.growthFactor,
-            )
+          : Math.min(max, prev.interval * prev.ease * easyBonus * growth)
       next.ease = Math.min(2.8, prev.ease + 0.15)
       break
   }

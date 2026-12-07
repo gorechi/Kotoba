@@ -47,14 +47,14 @@ describe('SrsSettings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'settings.srsPresetIntensive' }))
 
-    expect(document.querySelector('#srs-hard-factor .select-value')?.textContent).toBe(
-      '1.15×',
-    )
+    expect(
+      document.querySelector('#srs-hard-growth .select-value')?.textContent,
+    ).toBe('settings.srsHardLow')
     expect(document.querySelector('#srs-easy-bonus .select-value')?.textContent).toBe(
-      '1.3×',
+      'settings.srsEasyLow',
     )
     expect(document.querySelector('#srs-growth .select-value')?.textContent).toBe(
-      '0.9×',
+      'settings.srsGrowthSlow',
     )
   })
 

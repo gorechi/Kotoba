@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { applyRating, DAY, formatInterval, freshSrs, intervalPreview, knownSrs } from './srs'
+import {
+  applyRating,
+  DAY,
+  formatInterval,
+  freshSrs,
+  intervalPreview,
+  knownSrs,
+  resolveSrsSettings,
+  SRS_PRESETS,
+  STANDARD_SRS_SETTINGS,
+} from './srs'
+import type { SrsSettings } from '../types'
 import { makeSrs } from '../test/factories'
 
 const NOW = new Date(2026, 0, 15, 12, 0, 0).getTime()
@@ -99,6 +110,89 @@ describe('applyRating', () => {
     const next = applyRating(makeSrs({ interval: 0 }), 'easy', NOW)
     expect(next.due).toBe(NOW + 3 * DAY)
   })
+
+  it('использует свои первые интервалы', () => {
+    const settings: SrsSettings = {
+      preset: 'custom',
+      againMinutes: 5,
+      hardHours: 6,
+      goodHours: 12,
+      easyDays: 2,
+      maxIntervalDays: 100,
+      hardFactor: 1.5,
+      easyBonus: 2,
+      growthFactor: 0.5,
+    }
+
+    expect(applyRating(makeSrs({ interval: 0 }), 'again', NOW, settings).interval).toBe(
+      5 / 1440,
+    )
+    expect(applyRating(makeSrs({ interval: 0 }), 'hard', NOW, settings).interval).toBe(0.25)
+    expect(applyRating(makeSrs({ interval: 0 }), 'good', NOW, settings).interval).toBe(0.5)
+    expect(applyRating(makeSrs({ interval: 0 }), 'easy', NOW, settings).interval).toBe(2)
+  })
+
+  it('применяет множители и общий рост на повторениях', () => {
+    const settings: SrsSettings = {
+      preset: 'custom',
+      againMinutes: 10,
+      hardHours: 12,
+      goodHours: 24,
+      easyDays: 3,
+      maxIntervalDays: 100,
+      hardFactor: 1.5,
+      easyBonus: 2,
+      growthFactor: 0.5,
+    }
+
+    expect(applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'hard', NOW, settings).interval).toBe(
+      7.5,
+    )
+    expect(applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'good', NOW, settings).interval).toBe(
+      11.5,
+    )
+    expect(applyRating(makeSrs({ interval: 10, ease: 2.3 }), 'easy', NOW, settings).interval).toBe(
+      23,
+    )
+    expect(applyRating(makeSrs({ interval: 90, ease: 2.3 }), 'good', NOW, settings).interval).toBe(
+      100,
+    )
+  })
+})
+
+describe('resolveSrsSettings', () => {
+  it('возвращает стандартные значения без сохранённых настроек', () => {
+    expect(resolveSrsSettings(undefined)).toEqual(STANDARD_SRS_SETTINGS)
+  })
+
+  it('разворачивает готовый пресет', () => {
+    expect(resolveSrsSettings({ preset: 'soft' })).toEqual(SRS_PRESETS.soft)
+    expect(resolveSrsSettings({ preset: 'intensive' })).toEqual(SRS_PRESETS.intensive)
+  })
+
+  it('охраняет свои значения от некорректных чисел', () => {
+    const settings = resolveSrsSettings({
+      preset: 'custom',
+      againMinutes: 0,
+      hardHours: 999,
+      goodHours: -5,
+      easyDays: 100,
+      maxIntervalDays: 99999,
+      hardFactor: 99,
+      easyBonus: 0,
+      growthFactor: -1,
+    })
+
+    expect(settings.preset).toBe('custom')
+    expect(settings.againMinutes).toBe(1)
+    expect(settings.hardHours).toBe(72)
+    expect(settings.goodHours).toBe(1)
+    expect(settings.easyDays).toBe(30)
+    expect(settings.maxIntervalDays).toBe(3650)
+    expect(settings.hardFactor).toBe(2)
+    expect(settings.easyBonus).toBe(1)
+    expect(settings.growthFactor).toBe(0.5)
+  })
 })
 
 describe('formatInterval', () => {
@@ -115,5 +209,12 @@ describe('formatInterval', () => {
 
   it('строит предпросмотр интервала для оценки', () => {
     expect(intervalPreview(makeSrs({ interval: 0 }), 'easy')).toBe('3 days')
+    expect(
+      intervalPreview(makeSrs({ interval: 0 }), 'easy', {
+        ...STANDARD_SRS_SETTINGS,
+        preset: 'custom',
+        easyDays: 5,
+      }),
+    ).toBe('5 days')
   })
 })

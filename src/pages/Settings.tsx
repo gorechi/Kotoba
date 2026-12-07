@@ -11,6 +11,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { NumberInput } from '../components/NumberInput'
 import { Select } from '../components/Select'
 import { DuplicateActionSettings } from '../components/DuplicateActionSettings'
+import { SrsSettings } from '../components/SrsSettings'
 
 const THEMES: { value: Theme; labelKey: string; icon: IconName }[] = [
   { value: 'light', labelKey: 'settings.themeLight', icon: 'sun' },
@@ -571,6 +572,19 @@ export function Settings({
             />
           </div>
           <p className="hint">{t('settings.sessionHint')}</p>
+        </section>
+
+        <section className="panel panel-wide">
+          <div className="panel-head">
+            <div>
+              <h2>{t('settings.srsTitle')}</h2>
+              <p>{t('settings.srsSub')}</p>
+            </div>
+          </div>
+          <SrsSettings
+            value={data.settings.srs}
+            onChange={(srs) => setSettings({ srs })}
+          />
         </section>
 
         <section className="panel">

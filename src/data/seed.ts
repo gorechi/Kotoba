@@ -1,5 +1,5 @@
 import type { Card, Deck, StudySet, TrashEntry } from '../types'
-import { freshSrs } from '../lib/srs'
+import { freshSrs, STANDARD_SRS_SETTINGS } from '../lib/srs'
 import { detectSystemLocale } from '../lib/i18n'
 import { detectKanaScript } from '../lib/kana-script'
 import {
@@ -68,6 +68,7 @@ export function createBaseSeedData(now = Date.now()) {
       goalStreak: 30,
       sessionSize: 0,
       sessionOrder: 'reviews-first' as const,
+      srs: { ...STANDARD_SRS_SETTINGS },
       studyShowVerbForms: true,
       studyShowAdjectiveForms: true,
       dayStartHour: 0,

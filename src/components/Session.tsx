@@ -862,7 +862,7 @@ export function Session({
                         <kbd>{item.key}</kbd>
                       </span>
                       <span className="rate-interval">
-                        {intervalPreview(card.srs, item.rating)}
+                        {intervalPreview(card.srs, item.rating, data.settings.srs)}
                       </span>
                     </button>
                   ))}

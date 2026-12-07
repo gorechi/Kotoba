@@ -568,6 +568,12 @@ export const HELP_GUIDES: HelpGuide[] = [
         'New cards per day sets the daily batch size. 5–10 is a comfortable start, and you can change it at any time.',
       ),
       step(
+        'Интервалы повторений',
+        'Review intervals',
+        'В блоке «Интервалы повторений» выберите пресет или настройте шаги вручную. Меняются первые интервалы для новых карточек, максимальный интервал и рост повторений. Уже запланированные повторения не пересчитываются.',
+        'In Review intervals, choose a preset or adjust the steps manually. You can change the first intervals for new cards, the maximum interval, and review growth. Already scheduled reviews are not recalculated.',
+      ),
+      step(
         'Цели',
         'Goals',
         'Дневная цель считается по повторениям или минутам. Долгосрочные цели показывают прогресс по карточкам и серии дней.',
@@ -738,8 +744,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Поставьте оценку',
         'Choose a rating',
-        '«Снова» — не вспомнил, 10 минут. «Трудно», «Хорошо» и «Легко» дают всё больший интервал. Точное время показано под каждой кнопкой.',
-        'Again means you did not remember, 10 minutes. Hard, Good, and Easy give progressively longer intervals. The exact time is shown under each button.',
+        '«Снова» — не вспомнил, карточка вернётся быстро. «Трудно», «Хорошо» и «Легко» дают всё больший интервал. Точное время показано под каждой кнопкой; интервалы можно изменить в настройках.',
+        'Again means you did not remember and the card comes back soon. Hard, Good, and Easy give progressively longer intervals. The exact time is shown under each button; you can change intervals in Settings.',
       ),
       step(
         'Если нажали «Снова»',

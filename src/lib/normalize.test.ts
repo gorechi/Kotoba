@@ -110,6 +110,73 @@ describe('normalizeData: настройки', () => {
     expect(settings.tourDone).toBe(true)
     expect(settings.ttsAutoplay).toBe('off')
     expect(settings.duplicateAction).toBe('ask')
+    expect(settings.srs).toMatchObject({
+      preset: 'standard',
+      againMinutes: 10,
+      maxIntervalDays: 365,
+    })
+  })
+
+  it('разворачивает пресет интервалов и сохраняет свои значения', () => {
+    expect(normalizeData({ settings: { srs: { preset: 'intensive' } } }).settings.srs).toMatchObject({
+      preset: 'intensive',
+      againMinutes: 5,
+      maxIntervalDays: 180,
+    })
+
+    const custom = normalizeData({
+      settings: {
+        srs: {
+          preset: 'custom',
+          againMinutes: 15,
+          hardHours: 8,
+          goodHours: 20,
+          easyDays: 4,
+          maxIntervalDays: 500,
+          hardFactor: 1.3,
+          easyBonus: 1.6,
+          growthFactor: 1.1,
+        },
+      },
+    }).settings.srs
+    expect(custom).toEqual({
+      preset: 'custom',
+      againMinutes: 15,
+      hardHours: 8,
+      goodHours: 20,
+      easyDays: 4,
+      maxIntervalDays: 500,
+      hardFactor: 1.3,
+      easyBonus: 1.6,
+      growthFactor: 1.1,
+    })
+  })
+
+  it('ограничивает интервалы SRS безопасными значениями', () => {
+    const srs = normalizeData({
+      settings: {
+        srs: {
+          preset: 'custom',
+          againMinutes: 0,
+          hardHours: 999,
+          goodHours: 0,
+          easyDays: 100,
+          maxIntervalDays: 1,
+          hardFactor: 99,
+          easyBonus: 0,
+          growthFactor: 99,
+        },
+      },
+    }).settings.srs
+
+    expect(srs.againMinutes).toBe(1)
+    expect(srs.hardHours).toBe(72)
+    expect(srs.goodHours).toBe(1)
+    expect(srs.easyDays).toBe(30)
+    expect(srs.maxIntervalDays).toBe(30)
+    expect(srs.hardFactor).toBe(2)
+    expect(srs.easyBonus).toBe(1)
+    expect(srs.growthFactor).toBe(2)
   })
 
   it('включает тур для новой установки и не показывает его существующим данным', () => {

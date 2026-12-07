@@ -8,7 +8,7 @@ import type {
   SrsState,
   StudyTotals,
 } from '../types'
-import { freshSrs } from '../lib/srs'
+import { freshSrs, STANDARD_SRS_SETTINGS } from '../lib/srs'
 
 export function makeSrs(patch: Partial<SrsState> = {}): SrsState {
   return { ...freshSrs(), ...patch }
@@ -85,6 +85,7 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
     goalStreak: 30,
     sessionSize: 0,
     sessionOrder: 'reviews-first',
+    srs: { ...STANDARD_SRS_SETTINGS },
     studyShowVerbForms: true,
     studyShowAdjectiveForms: true,
     dayStartHour: 0,

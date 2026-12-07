@@ -342,7 +342,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const previousDay = prev.history[historyKey]
       // Автопауза срабатывает ровно на той оценке, после которой достигнут порог.
       const threshold = prev.settings.leechThreshold
-      const predicted = applyRating(card.srs, rating, now)
+      const predicted = applyRating(card.srs, rating, now, prev.settings.srs)
       const autoPaused =
         rating === 'again' &&
         threshold > 0 &&
@@ -368,7 +368,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
         const target = current.cards[index]
         const wasNew = !target.srs.introduced
-        const nextSrs = applyRating(target.srs, rating, now)
+        const nextSrs = applyRating(target.srs, rating, now, current.settings.srs)
         if (rating === 'again') nextSrs.lastMistakeAt = now
         const cards = current.cards.slice()
         cards[index] = {

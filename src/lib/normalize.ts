@@ -38,7 +38,7 @@ import type {
   WritingDifficulty,
   CardTemplate,
 } from '../types'
-import { freshSrs } from './srs'
+import { freshSrs, resolveSrsSettings, STANDARD_SRS_SETTINGS } from './srs'
 import { uid } from './utils'
 import { detectKanaScript } from './kana-script'
 import { isCardTemplate, legacyDeckTemplate } from './card-templates'
@@ -617,6 +617,7 @@ function normalizeSettings(raw: unknown): Settings {
     goalStreak: 30,
     sessionSize: 0,
     sessionOrder: 'reviews-first',
+    srs: { ...STANDARD_SRS_SETTINGS },
     studyShowVerbForms: true,
     studyShowAdjectiveForms: true,
     dayStartHour: 0,
@@ -671,6 +672,7 @@ function normalizeSettings(raw: unknown): Settings {
     sessionOrder: SESSION_ORDERS.includes(raw.sessionOrder as SessionOrder)
       ? (raw.sessionOrder as SessionOrder)
       : base.sessionOrder,
+    srs: resolveSrsSettings(raw.srs),
     studyShowVerbForms: raw.studyShowVerbForms !== false,
     studyShowAdjectiveForms: raw.studyShowAdjectiveForms !== false,
     dayStartHour: clamp(Math.round(num(raw.dayStartHour, base.dayStartHour)), 0, 12),

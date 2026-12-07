@@ -74,6 +74,28 @@ export type AutoBackupFrequency =
 export type DeckOrder = 'order' | 'random' | 'frequency' | 'jlpt'
 /** Порядок отображения карточек в сессии. */
 export type SessionOrder = 'random' | 'deck' | 'new-first' | 'reviews-first'
+/** Готовый набор интервалов SRS или свои значения. */
+export type SrsPreset = 'soft' | 'standard' | 'intensive' | 'custom'
+/** Глобальные интервалы SRS. */
+export interface SrsSettings {
+  preset: SrsPreset
+  /** «Снова»: через сколько минут вернуть карточку. */
+  againMinutes: number
+  /** «Трудно» для новой карточки: через сколько часов. */
+  hardHours: number
+  /** «Хорошо» для новой карточки: через сколько часов. */
+  goodHours: number
+  /** «Легко» для новой карточки: через сколько дней. */
+  easyDays: number
+  /** Максимальный интервал в днях. */
+  maxIntervalDays: number
+  /** Множитель роста для «Трудно» на повторениях. */
+  hardFactor: number
+  /** Бонус «Легко» к обычному росту. */
+  easyBonus: number
+  /** Общий множитель роста интервала на повторениях. */
+  growthFactor: number
+}
 /** Режим изучения колоды: общий из настроек или собственный. */
 export type DeckStudyMode = 'global' | StudyMode
 /** Письменность японской стороны карточки. */
@@ -245,6 +267,8 @@ export interface Settings {
   sessionSize: number
   /** Порядок отображения карточек в сессии. */
   sessionOrder: SessionOrder
+  /** Глобальные интервалы SRS. */
+  srs: SrsSettings
   /** Показывать формы глаголов на обороте карточки в изучении. */
   studyShowVerbForms: boolean
   /** Показывать формы прилагательных на обороте карточки в изучении. */

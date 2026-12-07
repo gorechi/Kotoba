@@ -128,7 +128,7 @@ export const HELP_ES: Record<string, string> = {
   "Settings apply immediately and save automatically. Global options are in Settings; per-deck limits and modes are on the deck page.": "Los ajustes se aplican al momento y se guardan automáticamente. Las opciones globales están en Configuración; los límites y modos de cada mazo están en la página del mazo.",
   "Deck settings — limits, card order, and mode — are on the deck page and take priority over global settings.": "Los ajustes del mazo —límites, orden de las tarjetas y modo— están en la página del mazo y tienen prioridad sobre los ajustes globales.",
   "Open Settings": "Abrir Configuración",
-  "Choose Settings in the sidebar. There is no Save button; changes apply immediately.": "Elige Configuración en la barra lateral. No hay botón Guardar; los cambios se aplican al momento.",
+  "Choose Settings in the sidebar. The page has three tabs: App, Study, and Cards. There is no Save button; changes apply immediately.": "Elige Configuración en la barra lateral. La página tiene tres pestañas: Aplicación, Estudio y Tarjetas. No hay botón Guardar; los cambios se aplican al momento.",
   "Language and theme": "Idioma y tema",
   "Choose the interface language and a light, dark, or system theme. The language also affects built-in kanji meanings.": "Elige el idioma de la interfaz y un tema claro, oscuro o del sistema. El idioma también afecta a los significados de los kanji integrados.",
   "Study pace": "Ritmo de estudio",

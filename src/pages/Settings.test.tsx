@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { Settings } from './Settings'
+import { makeData } from '../test/factories'
+import type { UpdateState } from '../lib/updates'
+
+const { store } = vi.hoisted(() => ({
+  store: {
+    data: null as unknown,
+    setSettings: vi.fn(),
+    update: vi.fn(),
+  },
+}))
+
+vi.mock('../state/store', () => ({
+  useStore: () => store,
+}))
+
+vi.mock('../lib/i18n-react', () => ({
+  useI18n: () => ({
+    t: (key: string) => key,
+    locale: { intl: 'en-US' },
+    locales: [],
+    language: 'en',
+    setLanguage: vi.fn(),
+  }),
+}))
+
+vi.mock('../lib/tts', () => ({
+  getJapaneseVoices: vi.fn().mockResolvedValue([]),
+  speakJa: vi.fn(),
+}))
+
+const UPDATE: UpdateState = { status: 'idle', currentVersion: '1.14.0' }
+
+function renderSettings() {
+  return render(
+    <Settings
+      onZen={vi.fn()}
+      onStartTour={vi.fn()}
+      onOpenTtsHelp={vi.fn()}
+      update={UPDATE}
+      updateChecking={false}
+      onCheckUpdates={vi.fn()}
+    />,
+  )
+}
+
+beforeEach(() => {
+  store.data = makeData({})
+})
+
+afterEach(() => {
+  cleanup()
+  store.setSettings.mockClear()
+  store.update.mockClear()
+})
+
+describe('Settings tabs', () => {
+  it('по умолчанию открывает вкладку приложения', () => {
+    renderSettings()
+
+    expect(
+      screen.getByRole('tab', { name: 'settings.tabApp' }).getAttribute('aria-selected'),
+    ).toBe('true')
+    expect(document.querySelector('.settings-grid')?.getAttribute('data-settings-tab')).toBe(
+      'app',
+    )
+  })
+
+  it('переключает вкладки кликом', () => {
+    renderSettings()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.tabLearning' }))
+
+    expect(
+      screen.getByRole('tab', { name: 'settings.tabLearning' }).getAttribute(
+        'aria-selected',
+      ),
+    ).toBe('true')
+    expect(document.querySelector('.settings-grid')?.getAttribute('data-settings-tab')).toBe(
+      'learning',
+    )
+  })
+
+  it('переключает вкладки стрелками', () => {
+    renderSettings()
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'settings.tabApp' }), {
+      key: 'ArrowRight',
+    })
+
+    expect(document.querySelector('.settings-grid')?.getAttribute('data-settings-tab')).toBe(
+      'learning',
+    )
+  })
+})

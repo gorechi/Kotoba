@@ -953,22 +953,36 @@
 /* ============================================================
    Настройки
    ============================================================ */
+.settings-tabs {
+  margin-bottom: 18px;
+}
+
+.settings-tabs button {
+  height: 40px;
+  font-size: 13px;
+}
+
+.settings-tab {
+  display: none;
+}
+
+.settings-grid[data-settings-tab='app'] .settings-tab--app,
+.settings-grid[data-settings-tab='learning'] .settings-tab--learning,
+.settings-grid[data-settings-tab='cards'] .settings-tab--cards {
+  display: block;
+}
+
 .settings-grid {
   columns: 2;
   column-gap: 18px;
 }
 
-.settings-grid > .panel,
-.settings-side {
+.settings-grid > .panel {
   break-inside: avoid;
 }
 
 .settings-grid > .panel-wide {
   column-span: all;
-}
-
-.settings-side .panel {
-  margin-bottom: 0;
 }
 
 .settings-grid .field + .field {
@@ -1094,6 +1108,24 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+}
+
+.srs-grid .field {
+  min-width: 0;
+}
+
+.srs-grid .field + .field {
+  margin-top: 0;
+}
+
+.srs-grid .field > label {
+  min-height: 30px;
+  align-items: flex-end;
+}
+
+.srs-grid .field .select-trigger,
+.srs-grid .field .number-control input {
+  height: 42px;
 }
 
 @media (max-width: 980px) {
@@ -1261,12 +1293,6 @@
   color: var(--muted);
   font-size: 11px;
   line-height: 1.4;
-}
-
-.settings-side {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
 }
 
 /* ---------- Знакомство ---------- */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import type { SessionOrder, Theme, TtsAutoplay } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
@@ -17,6 +17,14 @@ const THEMES: { value: Theme; labelKey: string; icon: IconName }[] = [
   { value: 'light', labelKey: 'settings.themeLight', icon: 'sun' },
   { value: 'dark', labelKey: 'settings.themeDark', icon: 'moon' },
   { value: 'system', labelKey: 'settings.themeSystem', icon: 'monitor' },
+]
+
+type SettingsTab = 'app' | 'learning' | 'cards'
+
+const SETTINGS_TABS: { id: SettingsTab; labelKey: string }[] = [
+  { id: 'app', labelKey: 'settings.tabApp' },
+  { id: 'learning', labelKey: 'settings.tabLearning' },
+  { id: 'cards', labelKey: 'settings.tabCards' },
 ]
 
 interface SettingsProps {
@@ -38,6 +46,7 @@ export function Settings({
 }: SettingsProps) {
   const { data, setSettings, update: updateData } = useStore()
   const { t, locale, locales, language, setLanguage } = useI18n()
+  const [tab, setTab] = useState<SettingsTab>('app')
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
   const [voicesLoaded, setVoicesLoaded] = useState(false)
 
@@ -112,6 +121,17 @@ export function Settings({
     else setSettings({ goalStreak: value })
   }
 
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+    event.preventDefault()
+    const direction = event.key === 'ArrowRight' ? 1 : -1
+    const nextIndex = (index + direction + SETTINGS_TABS.length) % SETTINGS_TABS.length
+    const next = SETTINGS_TABS[nextIndex]
+    setTab(next.id)
+    const buttons = event.currentTarget.parentElement?.querySelectorAll('button')
+    buttons?.[nextIndex]?.focus()
+  }
+
   return (
     <div className="page">
       <header className="page-head">
@@ -122,8 +142,37 @@ export function Settings({
         </div>
       </header>
 
-      <div className="settings-grid">
-        <section className="panel panel-wide update-panel">
+      <div
+        className="segmented settings-tabs"
+        role="tablist"
+        aria-label={t('settings.tabsAria')}
+      >
+        {SETTINGS_TABS.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`settings-tab-button-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls="settings-tabpanel"
+            tabIndex={tab === item.id ? 0 : -1}
+            className={tab === item.id ? 'active' : ''}
+            onClick={() => setTab(item.id)}
+            onKeyDown={(event) => onTabKeyDown(event, index)}
+          >
+            {t(item.labelKey)}
+          </button>
+        ))}
+      </div>
+
+      <div
+        className="settings-grid"
+        data-settings-tab={tab}
+        role="tabpanel"
+        id="settings-tabpanel"
+        aria-labelledby={`settings-tab-button-${tab}`}
+      >
+        <section className="panel panel-wide update-panel settings-tab settings-tab--app">
           <div className="panel-head">
             <div>
               <h2>{t('settings.updates')}</h2>
@@ -210,7 +259,7 @@ export function Settings({
           )}
         </section>
 
-        <section className="panel panel-wide">
+        <section className="panel panel-wide settings-tab settings-tab--learning">
           <div className="panel-head">
             <div>
               <h2>{t('settings.goals')}</h2>
@@ -341,7 +390,44 @@ export function Settings({
           <p className="hint">{t('settings.goalsHint')}</p>
         </section>
 
-        <section className="panel">
+        <section className="panel panel-wide settings-tab settings-tab--learning">
+          <div className="panel-head">
+            <div>
+              <h2>{t('settings.srsTitle')}</h2>
+              <p>{t('settings.srsSub')}</p>
+            </div>
+          </div>
+          <SrsSettings
+            value={data.settings.srs}
+            onChange={(srs) => setSettings({ srs })}
+          />
+        </section>
+
+        <section className="panel settings-tab settings-tab--learning">
+          <div className="panel-head">
+            <div>
+              <h2>{t('settings.writingMode')}</h2>
+              <p>{t('settings.writingModeSub')}</p>
+            </div>
+          </div>
+          <div className="segmented">
+            <button
+              className={data.settings.writingDifficulty === 'normal' ? 'active' : ''}
+              onClick={() => setSettings({ writingDifficulty: 'normal' })}
+            >
+              {t('settings.writingNormal')}
+            </button>
+            <button
+              className={data.settings.writingDifficulty === 'hard' ? 'active' : ''}
+              onClick={() => setSettings({ writingDifficulty: 'hard' })}
+            >
+              {t('settings.writingHard')}
+            </button>
+          </div>
+          <p className="hint">{t('settings.writingModeHint')}</p>
+        </section>
+
+        <section className="panel settings-tab settings-tab--app">
           <div className="panel-head">
             <div>
               <h2>{t('settings.zen')}</h2>
@@ -400,7 +486,7 @@ export function Settings({
           <p className="hint">{t('settings.zenHint')}</p>
         </section>
 
-        <section className="panel">
+        <section className="panel settings-tab settings-tab--cards">
           <div className="panel-head">
             <div>
               <h2>{t('settings.duplicatesTitle')}</h2>
@@ -413,7 +499,7 @@ export function Settings({
           />
         </section>
 
-        <section className="panel">
+        <section className="panel settings-tab settings-tab--app">
           <div className="panel-head">
             <div>
               <h2>
@@ -475,28 +561,7 @@ export function Settings({
           </div>
         </section>
 
-        <section className="panel">
-          <div className="panel-head">
-            <div>
-              <h2>{t('settings.appearance')}</h2>
-              <p>{t('settings.theme')}</p>
-            </div>
-          </div>
-          <div className="segmented">
-            {THEMES.map((theme) => (
-              <button
-                key={theme.value}
-                className={data.settings.theme === theme.value ? 'active' : ''}
-                onClick={() => setSettings({ theme: theme.value })}
-              >
-                <Icon name={theme.icon} size={16} />
-                {t(theme.labelKey)}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="panel">
+        <section className="panel settings-tab settings-tab--learning">
           <div className="panel-head">
             <div>
               <h2>{t('settings.pace')}</h2>
@@ -535,7 +600,7 @@ export function Settings({
           <p className="hint">{t('settings.paceHint')}</p>
         </section>
 
-        <section className="panel">
+        <section className="panel settings-tab settings-tab--learning">
           <div className="panel-head">
             <div>
               <h2>{t('settings.session')}</h2>
@@ -574,20 +639,7 @@ export function Settings({
           <p className="hint">{t('settings.sessionHint')}</p>
         </section>
 
-        <section className="panel panel-wide">
-          <div className="panel-head">
-            <div>
-              <h2>{t('settings.srsTitle')}</h2>
-              <p>{t('settings.srsSub')}</p>
-            </div>
-          </div>
-          <SrsSettings
-            value={data.settings.srs}
-            onChange={(srs) => setSettings({ srs })}
-          />
-        </section>
-
-        <section className="panel">
+        <section className="panel settings-tab settings-tab--cards">
           <div className="panel-head">
             <div>
               <h2>{t('settings.cardForms')}</h2>
@@ -620,7 +672,7 @@ export function Settings({
           <p className="hint">{t('settings.cardFormsHint')}</p>
         </section>
 
-        <section className="panel">
+        <section className="panel settings-tab settings-tab--cards">
           <div className="panel-head">
             <div>
               <h2>{t('settings.transcription')}</h2>
@@ -644,31 +696,7 @@ export function Settings({
           <p className="hint">{t('settings.transcriptionHint')}</p>
         </section>
 
-        <section className="panel">
-          <div className="panel-head">
-            <div>
-              <h2>{t('settings.writingMode')}</h2>
-              <p>{t('settings.writingModeSub')}</p>
-            </div>
-          </div>
-          <div className="segmented">
-            <button
-              className={data.settings.writingDifficulty === 'normal' ? 'active' : ''}
-              onClick={() => setSettings({ writingDifficulty: 'normal' })}
-            >
-              {t('settings.writingNormal')}
-            </button>
-            <button
-              className={data.settings.writingDifficulty === 'hard' ? 'active' : ''}
-              onClick={() => setSettings({ writingDifficulty: 'hard' })}
-            >
-              {t('settings.writingHard')}
-            </button>
-          </div>
-          <p className="hint">{t('settings.writingModeHint')}</p>
-        </section>
-
-        <section className="panel">
+        <section className="panel settings-tab settings-tab--cards">
           <div className="panel-head">
             <div>
               <h2>{t('settings.speech')}</h2>
@@ -761,81 +789,100 @@ export function Settings({
           <p className="hint">{t('settings.speechHint')}</p>
         </section>
 
-        <div className="settings-side">
-          <section className="panel">
-            <div className="panel-head">
-              <div>
-                <h2>{t('settings.trash')}</h2>
-                <p>{t('settings.trashSub')}</p>
-              </div>
+        <section className="panel settings-tab settings-tab--app">
+          <div className="panel-head">
+            <div>
+              <h2>{t('settings.trash')}</h2>
+              <p>{t('settings.trashSub')}</p>
             </div>
+          </div>
 
-            <div className="field">
-              <label htmlFor="settings-trash-retention">
-                {t('settings.trashRetention')}
-              </label>
-              <Select
-                id="settings-trash-retention"
-                value={String(data.settings.trashRetentionDays)}
-                onChange={(event) => {
-                  const days = Number(event.target.value)
-                  setSettings({ trashRetentionDays: days })
-                  // Сразу убираем записи, которые не проходят по новому сроку.
-                  updateData((current) => ({
-                    ...current,
-                    trash: pruneTrash(current.trash, Date.now(), days),
-                  }))
-                }}
+          <div className="field">
+            <label htmlFor="settings-trash-retention">
+              {t('settings.trashRetention')}
+            </label>
+            <Select
+              id="settings-trash-retention"
+              value={String(data.settings.trashRetentionDays)}
+              onChange={(event) => {
+                const days = Number(event.target.value)
+                setSettings({ trashRetentionDays: days })
+                // Сразу убираем записи, которые не проходят по новому сроку.
+                updateData((current) => ({
+                  ...current,
+                  trash: pruneTrash(current.trash, Date.now(), days),
+                }))
+              }}
+            >
+              {Array.from({ length: MAX_TRASH_RETENTION_DAYS }, (_, index) => index + 1).map(
+                (days) => (
+                  <option key={days} value={days}>
+                    {t('settings.trashDays', { n: days })}
+                  </option>
+                ),
+              )}
+              <option value={0}>{t('settings.trashNever')}</option>
+            </Select>
+          </div>
+
+          <p className="hint">{t('settings.trashHint')}</p>
+        </section>
+
+        <section className="panel settings-tab settings-tab--app">
+          <div className="panel-head">
+            <div>
+              <h2>{t('settings.shortcuts')}</h2>
+              <p>{t('settings.shortcutsSub')}</p>
+            </div>
+          </div>
+          <div className="shortcuts">
+            <div>
+              <kbd>{t('settings.keySpace')}</kbd>
+              <span>{t('settings.shortcutFlip')}</span>
+            </div>
+            <div>
+              <kbd>1</kbd>
+              <span>{t('settings.shortcutAgain')}</span>
+            </div>
+            <div>
+              <kbd>2</kbd>
+              <span>{t('settings.shortcutHard')}</span>
+            </div>
+            <div>
+              <kbd>3</kbd>
+              <span>{t('settings.shortcutGood')}</span>
+            </div>
+            <div>
+              <kbd>4</kbd>
+              <span>{t('settings.shortcutEasy')}</span>
+            </div>
+            <div>
+              <kbd>esc</kbd>
+              <span>{t('settings.shortcutEscape')}</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="panel settings-tab settings-tab--app">
+          <div className="panel-head">
+            <div>
+              <h2>{t('settings.appearance')}</h2>
+              <p>{t('settings.theme')}</p>
+            </div>
+          </div>
+          <div className="segmented">
+            {THEMES.map((theme) => (
+              <button
+                key={theme.value}
+                className={data.settings.theme === theme.value ? 'active' : ''}
+                onClick={() => setSettings({ theme: theme.value })}
               >
-                {Array.from({ length: MAX_TRASH_RETENTION_DAYS }, (_, index) => index + 1).map(
-                  (days) => (
-                    <option key={days} value={days}>
-                      {t('settings.trashDays', { n: days })}
-                    </option>
-                  ),
-                )}
-                <option value={0}>{t('settings.trashNever')}</option>
-              </Select>
-            </div>
-
-            <p className="hint">{t('settings.trashHint')}</p>
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <div>
-                <h2>{t('settings.shortcuts')}</h2>
-                <p>{t('settings.shortcutsSub')}</p>
-              </div>
-            </div>
-            <div className="shortcuts">
-              <div>
-                <kbd>{t('settings.keySpace')}</kbd>
-                <span>{t('settings.shortcutFlip')}</span>
-              </div>
-              <div>
-                <kbd>1</kbd>
-                <span>{t('settings.shortcutAgain')}</span>
-              </div>
-              <div>
-                <kbd>2</kbd>
-                <span>{t('settings.shortcutHard')}</span>
-              </div>
-              <div>
-                <kbd>3</kbd>
-                <span>{t('settings.shortcutGood')}</span>
-              </div>
-              <div>
-                <kbd>4</kbd>
-                <span>{t('settings.shortcutEasy')}</span>
-              </div>
-              <div>
-                <kbd>esc</kbd>
-                <span>{t('settings.shortcutEscape')}</span>
-              </div>
-            </div>
-          </section>
-        </div>
+                <Icon name={theme.icon} size={16} />
+                {t(theme.labelKey)}
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
 
       <footer className="about">

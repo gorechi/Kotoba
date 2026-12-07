@@ -552,8 +552,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Откройте «Настройки»',
         'Open Settings',
-        'В боковом меню выберите «Настройки». Отдельной кнопки «Сохранить» нет: изменения применяются сразу.',
-        'Choose Settings in the sidebar. There is no Save button; changes apply immediately.',
+        'В боковом меню выберите «Настройки». Сверху страницы три вкладки: «Приложение», «Обучение» и «Карточки». Отдельной кнопки «Сохранить» нет: изменения применяются сразу.',
+        'Choose Settings in the sidebar. The page has three tabs: App, Study, and Cards. There is no Save button; changes apply immediately.',
       ),
       step(
         'Язык и тема',

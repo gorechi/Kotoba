@@ -652,6 +652,21 @@ describe('normalizeData: свои наборы', () => {
     expect(options.status).toBe('all')
     expect(options.jlpt).toBeUndefined()
     expect(options.limit).toBe(0)
+    expect(options.knownCharsOnly).toBeUndefined()
+  })
+
+  it('сохраняет фильтр изученных знаков', () => {
+    const data = normalizeData({
+      studySets: [
+        {
+          id: 'known',
+          name: 'Знакомые',
+          options: { knownCharsOnly: true },
+        },
+      ],
+    })
+
+    expect(data.studySets[0].options.knownCharsOnly).toBe(true)
   })
 })
 

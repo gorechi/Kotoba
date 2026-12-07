@@ -525,6 +525,7 @@ function normalizeStudySetOptions(raw: unknown): CustomStudyOptions {
     // Для кандзи фильтр по письменности не имеет смысла.
     script: kind === 'kanji' ? undefined : script,
     tag,
+    knownCharsOnly: value.knownCharsOnly === true ? true : undefined,
     limit,
     sessionSize,
     order,

@@ -28,6 +28,12 @@ const PRESETS: {
 }[] = [
   { id: 'overdue', labelKey: 'customStudy.overdue', descKey: 'customStudy.overdueDesc', icon: 'rotate' },
   { id: 'new', labelKey: 'customStudy.new', descKey: 'customStudy.newDesc', icon: 'sparkles' },
+  {
+    id: 'knownCharacters',
+    labelKey: 'customStudy.knownCharacters',
+    descKey: 'customStudy.knownCharactersDesc',
+    icon: 'check',
+  },
   { id: 'jlpt5', labelKey: 'customStudy.jlpt5', descKey: 'customStudy.jlpt5Desc', icon: 'target' },
   { id: 'jlpt4', labelKey: 'customStudy.jlpt4', descKey: 'customStudy.jlpt4Desc', icon: 'trophy' },
   { id: 'kanji', labelKey: 'customStudy.kanji', descKey: 'customStudy.kanjiDesc', icon: 'kanji' },
@@ -188,6 +194,7 @@ export function CustomStudy({
   const titleForOptions = (options: CustomStudyOptions): string => {
     if (options.tag) return t('customStudy.tagTitle', { tag: options.tag })
     if (options.jlpt) return `JLPT N${options.jlpt}`
+    if (options.knownCharsOnly) return t('customStudy.knownCharacters')
     if (options.status === 'overdue') return t('customStudy.overdue')
     if (options.status === 'new') return t('customStudy.new')
     if (options.status === 'mistakes') return t('customStudy.mistakes')
@@ -216,6 +223,7 @@ export function CustomStudy({
       )
     }
     if (options.tag) parts.push(t('customStudy.tagTitle', { tag: options.tag }))
+    if (options.knownCharsOnly) parts.push(t('customStudy.knownCharactersSummary'))
     if (options.limit > 0) parts.push(t('customStudy.limitN', { n: options.limit }))
     if (options.sessionSize && options.sessionSize > 0) {
       parts.push(t('customStudy.sessionSizeSummary', { n: options.sessionSize }))
@@ -488,6 +496,24 @@ export function CustomStudy({
                   <option value="1">N1</option>
                 </Select>
               </div>
+            </div>
+
+            <div className="field">
+              <label className="custom-study-check" htmlFor="custom-known-chars">
+                <input
+                  id="custom-known-chars"
+                  type="checkbox"
+                  checked={Boolean(form.knownCharsOnly)}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      knownCharsOnly: event.target.checked || undefined,
+                    })
+                  }
+                />
+                <span>{t('customStudy.knownCharsOnly')}</span>
+              </label>
+              <p className="field-hint">{t('customStudy.knownCharsHint')}</p>
             </div>
 
             <div className="form-row">

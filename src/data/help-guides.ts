@@ -96,6 +96,12 @@ export const HELP_GUIDES: HelpGuide[] = [
         'Deck, status, type, JLPT, tag, and set size. “Overdue” picks cards already waiting for review, “New” picks cards not introduced yet, and “Mistakes” picks cards rated Again in the last 7 days.',
       ),
       step(
+        'Включите изученные знаки',
+        'Enable known characters',
+        'Отдельный фильтр оставляет карточки, где все каны и кандзи уже зелёные на карте каны. Кандзи считаются изученными по тому же правилу, что и кана. Такой же готовый набор есть среди готовых.',
+        'A separate filter keeps cards whose kana and kanji are already green on the kana map. Kanji follow the same rule as kana. There is also a preset set with this condition.',
+      ),
+      step(
         'Проверьте счётчик',
         'Check the counter',
         'Под фильтрами видно, сколько карточек подходит. Если карточек 0, ослабьте фильтры или выберите другую колоду.',

@@ -385,6 +385,8 @@ export interface CustomStudyOptions {
   tag?: string
   /** Только карточки на выбранной письменности. */
   script?: KanaScriptFilter
+  /** Только карточки, все знаки которых уже изучены. */
+  knownCharsOnly?: boolean
   /** 0 — без ограничения. */
   limit: number
   /** Сколько карточек показывать за одну сессию; 0 — весь набор. */

@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { CustomStudy } from './CustomStudy'
+import { makeCard, makeData, makeDeck, makeSrs } from '../test/factories'
+
+const { store } = vi.hoisted(() => ({
+  store: {
+    data: null as unknown,
+    update: vi.fn(),
+  },
+}))
+
+vi.mock('../state/store', () => ({
+  useStore: () => store,
+}))
+
+vi.mock('../lib/i18n-react', () => ({
+  useI18n: () => ({ t: (key: string) => key, locale: { intl: 'en-US' } }),
+}))
+
+const NOW = Date.now()
+
+beforeEach(() => {
+  const learned = makeSrs({
+    introduced: true,
+    due: NOW + 86_400_000,
+    interval: 10,
+    lastRating: 'easy',
+  })
+  store.data = makeData({
+    decks: [
+      makeDeck({ id: 'kana', defaultTemplate: 'kana' }),
+      makeDeck({ id: 'words', defaultTemplate: 'word' }),
+    ],
+    cards: [
+      makeCard({ id: 'ne', deckId: 'kana', template: 'kana', front: 'ね', srs: learned }),
+      makeCard({ id: 'ko', deckId: 'kana', template: 'kana', front: 'こ', srs: learned }),
+      makeCard({ id: 'neko', deckId: 'words', template: 'word', front: 'ねこ' }),
+    ],
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  store.update.mockClear()
+})
+
+describe('CustomStudy', () => {
+  it('запускает готовый набор из изученных знаков', () => {
+    const onStart = vi.fn(() => true)
+    render(<CustomStudy onStart={onStart} />)
+
+    fireEvent.click(screen.getByText('customStudy.knownCharacters'))
+
+    expect(onStart).toHaveBeenCalledWith(
+      expect.objectContaining({ knownCharsOnly: true }),
+      'customStudy.knownCharacters',
+    )
+  })
+
+  it('передаёт фильтр изученных знаков из конструктора', () => {
+    const onStart = vi.fn(() => true)
+    render(<CustomStudy onStart={onStart} />)
+
+    fireEvent.click(screen.getByText('customStudy.create'))
+    fireEvent.click(screen.getByLabelText('customStudy.knownCharsOnly'))
+    fireEvent.click(screen.getByText('customStudy.start'))
+
+    expect(onStart).toHaveBeenCalledWith(
+      expect.objectContaining({ knownCharsOnly: true }),
+      'customStudy.knownCharacters',
+    )
+  })
+})

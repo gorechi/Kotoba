@@ -8,6 +8,7 @@ import type {
 } from '../types'
 import { isProblemCard } from './problems'
 import { detectKanaScript } from './kana-script'
+import { buildKnownCharacterIndex, hasOnlyKnownCharacters } from './known-characters'
 import { DAY } from './srs'
 import { shuffle } from './utils'
 
@@ -28,6 +29,7 @@ export type CustomStudyPreset =
   | 'marathon'
   | 'mistakes'
   | 'problems'
+  | 'knownCharacters'
 
 /** Готовые наборы с главного экрана. */
 export function presetOptions(preset: CustomStudyPreset, tag?: string): CustomStudyOptions {
@@ -48,6 +50,8 @@ export function presetOptions(preset: CustomStudyPreset, tag?: string): CustomSt
       return { deckId: 'all', status: 'mistakes', kind: 'all', limit: 50 }
     case 'problems':
       return { deckId: 'all', status: 'problems', kind: 'all', limit: 0 }
+    case 'knownCharacters':
+      return { deckId: 'all', status: 'all', kind: 'all', knownCharsOnly: true, limit: 0 }
     default:
       return {
         deckId: 'all',
@@ -108,6 +112,9 @@ export function buildCustomStudyQueue(
   now = Date.now(),
 ): QueueItem[] {
   const deckMap = new Map(decks.map((deck) => [deck.id, deck]))
+  const characterIndex = options.knownCharsOnly
+    ? buildKnownCharacterIndex(cards, now)
+    : null
   const weekAgo = now - 7 * DAY
 
   const pool = cards.filter((card) => {
@@ -122,6 +129,7 @@ export function buildCustomStudyQueue(
     }
     if (options.jlpt !== undefined && card.jlpt !== options.jlpt) return false
     if (options.tag && !card.tags.includes(options.tag)) return false
+    if (characterIndex && !hasOnlyKnownCharacters(card, characterIndex)) return false
 
     if (options.status === 'new') return !card.srs.introduced
     if (options.status === 'overdue') {

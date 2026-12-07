@@ -151,6 +151,47 @@ describe('buildCustomStudyQueue', () => {
     expect(queue({ tag: 'еда' })).toEqual(['problem'])
   })
 
+  it('оставляет карточки только из изученных знаков', () => {
+    const decks = [
+      makeDeck({ id: 'chars', defaultTemplate: 'kana' }),
+      makeDeck({ id: 'words', defaultTemplate: 'word' }),
+    ]
+    const learned = makeSrs({
+      introduced: true,
+      due: NOW + DAY,
+      interval: 10,
+      lastRating: 'easy',
+    })
+    const cards = [
+      makeCard({ id: 'ne', deckId: 'chars', template: 'kana', front: 'ね', srs: learned }),
+      makeCard({ id: 'ko', deckId: 'chars', template: 'kana', front: 'こ', srs: learned }),
+      makeCard({
+        id: 'n',
+        deckId: 'chars',
+        template: 'kana',
+        front: 'ん',
+        srs: makeSrs(),
+      }),
+      makeCard({ id: 'cat', deckId: 'chars', template: 'kanji', front: '猫', srs: learned }),
+      makeCard({ id: 'neko', deckId: 'words', template: 'word', front: 'ねこ' }),
+      makeCard({ id: 'nen', deckId: 'words', template: 'word', front: 'ねん' }),
+      makeCard({ id: 'cat-word', deckId: 'words', template: 'word', front: '猫' }),
+      makeCard({ id: 'cat-dog', deckId: 'words', template: 'word', front: '猫犬' }),
+    ]
+    const data = makeData({ decks, cards })
+    const ids = buildCustomStudyQueue(
+      data.cards,
+      data.decks,
+      { deckId: 'all', status: 'all', kind: 'all', knownCharsOnly: true, limit: 0 },
+      NOW,
+    ).map((item) => item.cardId)
+
+    expect(ids).toEqual(expect.arrayContaining(['ne', 'ko', 'cat', 'neko', 'cat-word']))
+    expect(ids).not.toContain('n')
+    expect(ids).not.toContain('nen')
+    expect(ids).not.toContain('cat-dog')
+  })
+
   it('фильтрует по письменности', () => {
     expect(queue({ script: 'hiragana' })).toEqual(
       expect.arrayContaining(['hira', 'no-script']),
@@ -183,5 +224,11 @@ describe('presetOptions', () => {
     expect(presetOptions('kanji')).toMatchObject({ kind: 'kanji', limit: 50 })
     expect(presetOptions('problems')).toMatchObject({ status: 'problems', limit: 0 })
     expect(presetOptions('mistakes')).toMatchObject({ status: 'mistakes', limit: 50 })
+    expect(presetOptions('knownCharacters')).toMatchObject({
+      knownCharsOnly: true,
+      status: 'all',
+      kind: 'all',
+      limit: 0,
+    })
   })
 })

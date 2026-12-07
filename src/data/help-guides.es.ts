@@ -14,6 +14,8 @@ export const HELP_ES: Record<string, string> = {
   "For example, “Kanji before bed” or “Mistakes this week”. A name is required to save the set.": "Por ejemplo, “Kanji antes de dormir” o “Errores de esta semana”. El nombre es obligatorio para guardar el conjunto.",
   "Choose the rules": "Elige las reglas",
   "Deck, status, type, JLPT, tag, and set size. “Overdue” picks cards already waiting for review, “New” picks cards not introduced yet, and “Mistakes” picks cards rated Again in the last 7 days.": "Mazo, estado, tipo, JLPT, etiqueta y tamaño del conjunto. “Pendientes” elige las tarjetas que ya esperan repaso, “Nuevas” las que aún no se han introducido y “Errores” las calificadas como Otra vez en los últimos 7 días.",
+  "Enable known characters": "Activa los caracteres aprendidos",
+  "A separate filter keeps cards whose kana and kanji are already green on the kana map. Kanji follow the same rule as kana. There is also a preset set with this condition.": "Un filtro aparte deja las tarjetas cuyos kana y kanji ya están en verde en el mapa de kana. Los kanji siguen la misma regla que los kana. También hay un conjunto predefinido con esta condición.",
   "Check the counter": "Comprueba el contador",
   "The builder shows how many cards match. If the count is 0, relax the filters or choose another deck.": "El creador muestra cuántas tarjetas coinciden. Si el número es 0, relaja los filtros o elige otro mazo.",
   "Save or start": "Guarda o empieza",

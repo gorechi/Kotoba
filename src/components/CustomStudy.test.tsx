@@ -89,12 +89,14 @@ describe('CustomStudy', () => {
     )
   })
 
-  it('не показывает сообщение после обновления набора', () => {
+  it('не вставляет статус между заголовком и наборами после обновления', () => {
     render(<CustomStudy onStart={vi.fn(() => true)} />)
 
     fireEvent.click(screen.getByLabelText('customStudy.editSet'))
     fireEvent.click(screen.getByText('common.save'))
 
-    expect(document.querySelector('.custom-study-empty')).toBeNull()
+    const section = screen.getByText('customStudy.title').closest('section')
+    const head = section?.querySelector('.section-head')
+    expect(head?.nextElementSibling?.classList.contains('custom-study-group')).toBe(true)
   })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { IconName } from './Icon'
 import type { StudySet } from '../types'
 import type {
@@ -77,7 +77,6 @@ export function CustomStudy({
 }) {
   const { data, update } = useStore()
   const { t } = useI18n()
-  const [notice, setNotice] = useState<string | null>(null)
   const [builderOpen, setBuilderOpen] = useState(false)
   const [editingSet, setEditingSet] = useState<StudySet | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<StudySet | null>(null)
@@ -95,12 +94,6 @@ export function CustomStudy({
 
   const studySets = data.studySets ?? []
 
-  useEffect(() => {
-    if (!notice) return
-    const timer = window.setTimeout(() => setNotice(null), 4500)
-    return () => window.clearTimeout(timer)
-  }, [notice])
-
   const countForPreset = (preset: HomePreset): number | null => {
     if (preset === 'tag') return null
     return buildCustomStudyQueue(
@@ -112,18 +105,14 @@ export function CustomStudy({
   }
 
   const startPreset = (preset: HomePreset) => {
-    setNotice(null)
     if (preset === 'tag') {
       openBuilder()
       return
     }
-    const options = presetOptions(preset)
-    const started = onStart(options, t(`customStudy.${preset}`))
-    if (!started) setNotice(t('customStudy.empty'))
+    onStart(presetOptions(preset), t(`customStudy.${preset}`))
   }
 
   const openBuilder = (set?: StudySet) => {
-    setNotice(null)
     setEditingSet(set ?? null)
     setForm(
       set
@@ -140,9 +129,7 @@ export function CustomStudy({
   }
 
   const startSavedSet = (set: StudySet) => {
-    setNotice(null)
-    const started = onStart(set.options, set.name)
-    if (!started) setNotice(t('customStudy.empty'))
+    onStart(set.options, set.name)
   }
 
   const saveSet = () => {
@@ -172,7 +159,6 @@ export function CustomStudy({
           },
         ],
       }))
-      setNotice(t('customStudy.saved'))
     }
     setBuilderOpen(false)
   }
@@ -182,7 +168,6 @@ export function CustomStudy({
       ...current,
       studySets: (current.studySets ?? []).filter((item) => item.id !== set.id),
     }))
-    setNotice(t('customStudy.deleted'))
   }
 
   const builderQueue = builderOpen
@@ -233,12 +218,7 @@ export function CustomStudy({
   const startCustom = () => {
     if (!available) return
     const title = setName.trim() || titleForOptions(form)
-    const started = onStart(form, title)
-    if (started) {
-      setBuilderOpen(false)
-      return
-    }
-    setNotice(t('customStudy.empty'))
+    if (onStart(form, title)) setBuilderOpen(false)
   }
 
   const presetCards = PRESETS.map((preset) => {
@@ -282,13 +262,6 @@ export function CustomStudy({
           {t('customStudy.create')}
         </button>
       </div>
-
-      {notice && (
-        <p className="custom-study-empty">
-          <Icon name="bulb" size={15} />
-          <span>{notice}</span>
-        </p>
-      )}
 
       <div className="custom-study-group">
         <div className="custom-study-group-head">

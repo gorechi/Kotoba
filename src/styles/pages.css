@@ -446,25 +446,6 @@
   color: var(--red);
 }
 
-.custom-study-empty {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
-.custom-study-empty svg {
-  flex: none;
-  margin-top: 1px;
-  color: var(--amber);
-}
-
 /* ============================================================
    Азбуки
    ============================================================ */

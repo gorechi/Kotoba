@@ -602,7 +602,6 @@ export const messages: Record<string, string> = {
   "data.fieldExampleTranslation": "Traducción del ejemplo",
   "data.noDataRows": "El archivo no tiene filas de datos.",
   "data.template": "Plantilla de tarjetas",
-  "data.templateHint": "Elige cómo organizar las tarjetas importadas.",
   "data.wordSub": "Importa palabras, verbos o adjetivos desde un archivo.",
   "data.wordMappingHint": "Las palabras y formas necesitan al menos columnas de palabra y traducción.",
   "data.importNoCards": "No se pudo crear ninguna tarjeta. Revisa las asignaciones y los datos del archivo.",

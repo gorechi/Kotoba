@@ -619,24 +619,6 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             <span className="hint">{t('data.fileHint')}</span>
           </div>
 
-          <div className="field">
-            <label htmlFor="import-template">{t('data.template')}</label>
-            <Select
-              id="import-template"
-              value={template}
-              onChange={(event) =>
-                setTemplate(event.target.value as CardTemplate)
-              }
-            >
-              {CARD_TEMPLATES.map((item) => (
-                <option key={item} value={item}>
-                  {cardTemplateName(t, item)}
-                </option>
-              ))}
-            </Select>
-            <p className="field-hint">{t('data.templateHint')}</p>
-          </div>
-
           {notice && (
             <p className="notice">
               <Icon name="check" size={15} />
@@ -673,6 +655,24 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         </div>
 
         <div className="data-file-options">
+          <div className="data-option">
+            <span>{t('data.template')}</span>
+            <Select
+              aria-label={t('data.template')}
+              value={template}
+              onChange={(event) => {
+                setTemplate(event.target.value as CardTemplate)
+                setMapping({})
+              }}
+            >
+              {CARD_TEMPLATES.map((item) => (
+                <option key={item} value={item}>
+                  {cardTemplateName(t, item)}
+                </option>
+              ))}
+            </Select>
+          </div>
+
           <label className="data-option">
             <span>{t('data.delimiter')}</span>
             <Select

@@ -604,7 +604,6 @@ export const messages: Record<string, string> = {
   "data.fieldExampleTranslation": "Example translation",
   "data.noDataRows": "The file has no data rows.",
   "data.template": "Card template",
-  "data.templateHint": "Choose how to lay out the imported cards.",
   "data.wordSub": "Import words, verbs or adjectives from a file.",
   "data.wordMappingHint": "Words and forms need at least word and translation columns.",
   "data.importNoCards": "No cards could be created. Check the mappings and file data.",

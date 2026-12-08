@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CsvImport } from './CsvImport'
 
 const { store } = vi.hoisted(() => ({
@@ -26,8 +26,20 @@ vi.mock('../lib/i18n-react', () => ({
 afterEach(cleanup)
 
 describe('CsvImport', () => {
-  it('позволяет выбрать шаблон загружаемых карточек', () => {
+  it('выбирает шаблон уже после загрузки файла', async () => {
     render(<CsvImport initialTemplate="word" />)
+
+    expect(screen.queryByLabelText('data.template')).toBeNull()
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    const file = new File(['front,meaning\nね,кошка'], 'cards.csv', {
+      type: 'text/csv',
+    })
+    fireEvent.change(input, { target: { files: [file] } })
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('data.template')).toBeTruthy()
+    })
 
     const trigger = screen.getByLabelText('data.template')
     expect(trigger.textContent).toContain('word')

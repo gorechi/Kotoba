@@ -604,7 +604,6 @@ export const messages: Record<string, string> = {
   "data.fieldExampleTranslation": "Перевод примера",
   "data.noDataRows": "В файле нет строк с данными.",
   "data.template": "Шаблон карточек",
-  "data.templateHint": "Выбери, как разложить загружаемые карточки.",
   "data.wordSub": "Загрузи слова, глаголы или прилагательные из файла.",
   "data.wordMappingHint": "Для слов и форм нужны хотя бы колонки со словом и переводом.",
   "data.importNoCards": "Не удалось создать ни одной карточки. Проверьте соответствия и данные в файле.",

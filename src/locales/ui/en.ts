@@ -164,7 +164,6 @@ export const messages: Record<string, string> = {
   "customStudy.mySetsGroup": "My sets",
   "customStudy.defaultTitle": "Custom set",
   "customStudy.saved": "Study set saved.",
-  "customStudy.updated": "Changes saved.",
   "customStudy.deleted": "Study set deleted.",
   "customStudy.editTitle": "Edit study set",
   "customStudy.editSub": "Adjust the filters, save, or start right away.",

@@ -38,6 +38,22 @@ beforeEach(() => {
       makeCard({ id: 'ko', deckId: 'kana', template: 'kana', front: 'こ', srs: learned }),
       makeCard({ id: 'neko', deckId: 'words', template: 'word', front: 'ねこ' }),
     ],
+    studySets: [
+      {
+        id: 'set-1',
+        name: 'Мой набор',
+        options: {
+          deckId: 'all',
+          status: 'all',
+          kind: 'all',
+          limit: 50,
+          sessionSize: 0,
+          order: 'random',
+        },
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    ],
   })
 })
 
@@ -71,5 +87,14 @@ describe('CustomStudy', () => {
       expect.objectContaining({ knownCharsOnly: true }),
       'customStudy.knownCharacters',
     )
+  })
+
+  it('не показывает сообщение после обновления набора', () => {
+    render(<CustomStudy onStart={vi.fn(() => true)} />)
+
+    fireEvent.click(screen.getByLabelText('customStudy.editSet'))
+    fireEvent.click(screen.getByText('common.save'))
+
+    expect(document.querySelector('.custom-study-empty')).toBeNull()
   })
 })

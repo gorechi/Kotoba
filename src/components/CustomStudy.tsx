@@ -158,7 +158,6 @@ export function CustomStudy({
             : item,
         ),
       }))
-      setNotice(t('customStudy.updated'))
     } else {
       update((current) => ({
         ...current,

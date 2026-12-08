@@ -164,7 +164,6 @@ export const messages: Record<string, string> = {
   "customStudy.mySetsGroup": "Мои наборы",
   "customStudy.defaultTitle": "Свой набор",
   "customStudy.saved": "Набор сохранён.",
-  "customStudy.updated": "Изменения сохранены.",
   "customStudy.deleted": "Набор удалён.",
   "customStudy.editTitle": "Изменить набор",
   "customStudy.editSub": "Измените фильтры, сохраните или начните сразу.",

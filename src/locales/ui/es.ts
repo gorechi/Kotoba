@@ -164,7 +164,6 @@ export const messages: Record<string, string> = {
   "customStudy.mySetsGroup": "Mis conjuntos",
   "customStudy.defaultTitle": "Conjunto propio",
   "customStudy.saved": "Conjunto de estudio guardado.",
-  "customStudy.updated": "Cambios guardados.",
   "customStudy.deleted": "Conjunto de estudio eliminado.",
   "customStudy.editTitle": "Editar conjunto de estudio",
   "customStudy.editSub": "Ajusta los filtros, guarda o empieza ya.",

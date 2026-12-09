@@ -33,8 +33,9 @@ describe('kanaModes', () => {
 describe('extraSigns', () => {
   it('предлагает знаки для выбранной каны', () => {
     expect(extraSigns('hiragana')).toContain('っ')
-    expect(extraSigns('hiragana')).toContain('ー')
+    expect(extraSigns('hiragana')).not.toContain('ー')
     expect(extraSigns('katakana')).toContain('ッ')
+    expect(extraSigns('katakana')).toContain('ー')
   })
 })
 
@@ -47,6 +48,11 @@ describe('convertRomajiTail', () => {
 
   it('сразу превращает конечную n в ん', () => {
     expect(convertRomajiTail('kan', 'hiragana')).toBe('かん')
+  })
+
+  it('не превращает дефис в ー в хирагане', () => {
+    expect(convertRomajiTail('ka-', 'hiragana')).toBe('か-')
+    expect(convertRomajiTail('ka-', 'katakana')).toBe('カー')
   })
 
   it('переосмысляет ん как начало слога при вводе гласной', () => {

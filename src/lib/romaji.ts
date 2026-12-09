@@ -18,7 +18,7 @@ export function kanaModes(): KanaModeOption[] {
 }
 
 const EXTRA_SIGNS: Record<KanaMode, string[]> = {
-  hiragana: ['っ', 'ゃ', 'ゅ', 'ょ', 'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'ゔ', 'ー'],
+  hiragana: ['っ', 'ゃ', 'ゅ', 'ょ', 'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'ゔ'],
   katakana: ['ッ', 'ャ', 'ュ', 'ョ', 'ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ヴ', 'ー'],
 }
 
@@ -53,16 +53,17 @@ const JAPANESE_PUNCTUATION: Record<string, string> = {
 const LATIN_PUNCTUATION = /[,\.\?!:;\(\)\[\]\{\}~\/-]/g
 
 /** Переводит знаки препинания по всей строке, не трогая апостроф-разделитель. */
-export function toJapanesePunctuation(value: string): string {
-  return value.replace(
-    LATIN_PUNCTUATION,
-    (char) => JAPANESE_PUNCTUATION[char] ?? char,
-  )
+export function toJapanesePunctuation(value: string, mode?: KanaMode): string {
+  return value.replace(LATIN_PUNCTUATION, (char) => {
+    // ー — знак долготы катаканы. В хирагане дефис оставляем дефисом.
+    if (char === '-' && mode === 'hiragana') return char
+    return JAPANESE_PUNCTUATION[char] ?? char
+  })
 }
 
 /** Финальная обработка каны: убираем служебные апострофы и японизируем пунктуацию. */
-function finalizeConverted(value: string): string {
-  return toJapanesePunctuation(cleanKanaApostrophes(value))
+function finalizeConverted(value: string, mode: KanaMode): string {
+  return toJapanesePunctuation(cleanKanaApostrophes(value), mode)
 }
 /** После этих символов висящая «n» уже точно читается как ん. */
 const SEPARATOR = /[\s、。，．！？!?.,:;：；()（）\[\]［］{}｛｝「」『』・〜…]/
@@ -112,6 +113,14 @@ function normalizeRomaji(text: string): string {
 }
 
 function convert(text: string, mode: KanaMode, live: boolean): string {
+  // wanakana превращает дефис в ー даже в хирагане.
+  // В хирагане обрабатываем части по отдельности и оставляем дефис как есть.
+  if (mode === 'hiragana' && text.includes('-')) {
+    return text
+      .split('-')
+      .map((part) => convert(part, mode, live))
+      .join('-')
+  }
   const converter = kanaConverter(mode)
   return live ? converter(normalizeRomaji(text), { IMEMode: true }) : converter(normalizeRomaji(text))
 }
@@ -178,12 +187,12 @@ export function convertRomajiTail(value: string, mode: KanaMode): string {
   if (tail) {
     const prefix = value.slice(0, value.length - tail.length)
     const merged = mergeTrailingN(prefix, tail, mode)
-    if (merged !== null) return finalizeConverted(merged)
+    if (merged !== null) return finalizeConverted(merged, mode)
 
     // Вторая «n» после ん — это начало следующего слога (konn + i → こんに).
-    if (endsWithN(prefix) && /^n$/i.test(tail)) return finalizeConverted(value)
+    if (endsWithN(prefix) && /^n$/i.test(tail)) return finalizeConverted(value, mode)
 
-    return finalizeConverted(prefix + convertLiveTail(tail, mode))
+    return finalizeConverted(prefix + convertLiveTail(tail, mode), mode)
   }
 
   // Пробел или знак препинания фиксирует отложенную «n».
@@ -191,11 +200,13 @@ export function convertRomajiTail(value: string, mode: KanaMode): string {
   const before = value.slice(0, -1).match(ROMAJI_TAIL)?.[0]
   if (last && SEPARATOR.test(last) && before && /n$/i.test(before)) {
     const prefix = value.slice(0, value.length - last.length - before.length)
-    if (endsWithN(prefix) && /^n$/i.test(before)) return finalizeConverted(prefix + last)
-    return finalizeConverted(prefix + convert(before, mode, false) + last)
+    if (endsWithN(prefix) && /^n$/i.test(before)) {
+      return finalizeConverted(prefix + last, mode)
+    }
+    return finalizeConverted(prefix + convert(before, mode, false) + last, mode)
   }
 
-  return finalizeConverted(value)
+  return finalizeConverted(value, mode)
 }
 
 /** Полное превращение хвоста — при уходе из поля, Tab и сохранении. */
@@ -203,11 +214,11 @@ export function finalizeRomajiTail(value: string, mode: KanaMode): string {
   if (!value) return value
   const withoutApostrophes = value.replace(/'/g, '')
   const tail = withoutApostrophes.match(ROMAJI_TAIL)?.[0]
-  if (!tail) return finalizeConverted(withoutApostrophes)
+  if (!tail) return finalizeConverted(withoutApostrophes, mode)
   const prefix = withoutApostrophes.slice(0, withoutApostrophes.length - tail.length)
   // Отложенная вторая «n» после ん уже ничего не добавляет: konn → こん.
-  if (endsWithN(prefix) && /^n$/i.test(tail)) return finalizeConverted(prefix)
-  return finalizeConverted(prefix + convert(tail, mode, false))
+  if (endsWithN(prefix) && /^n$/i.test(tail)) return finalizeConverted(prefix, mode)
+  return finalizeConverted(prefix + convert(tail, mode, false), mode)
 }
 
 /** Аккуратно переводит уже введённый текст в выбранный режим. */
@@ -216,6 +227,7 @@ export function convertForModeSwitch(value: string, from: KanaMode, to: KanaMode
   const converter = to === 'katakana' ? toKatakana : toHiragana
   return finalizeConverted(
     converter(value, { passRomaji: true, convertLongVowelMark: false }),
+    to,
   )
 }
 

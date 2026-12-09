@@ -76,7 +76,7 @@ export function KanaInput({
     const atEnd =
       input.selectionStart === next.length && input.selectionEnd === next.length
     if (!atEnd) {
-      onChange(toJapanesePunctuation(next))
+      onChange(toJapanesePunctuation(next, mode))
       return
     }
     const converted = convertKanaInput(next, mode)

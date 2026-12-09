@@ -50,15 +50,22 @@ describe('convertCyrillicInput', () => {
 
   it('делает っ из удвоенной согласной', () => {
     expect(convertCyrillicInput('кка', 'hiragana')).toBe('っか')
-    expect(convertCyrillicInput('гаккоо', 'hiragana')).toBe('がっこー')
+    expect(convertCyrillicInput('гаккоо', 'hiragana')).toBe('がっこお')
+    expect(convertCyrillicInput('гаккоу', 'hiragana')).toBe('がっこう')
     expect(convertCyrillicInput('кка', 'katakana')).toBe('ッカ')
   })
 
-  it('удлиняет гласную повтором или двоеточием', () => {
-    expect(convertCyrillicInput('каа', 'hiragana')).toBe('かー')
+  it('в хирагане повторяет гласную, а в катакане ставит ー', () => {
+    expect(convertCyrillicInput('каа', 'hiragana')).toBe('かあ')
     expect(convertCyrillicInput('коо', 'katakana')).toBe('コー')
-    expect(convertCyrillicInput('ка:', 'hiragana')).toBe('かー')
-    expect(convertCyrillicInput('кааа', 'hiragana')).toBe('かーあ')
+    expect(convertCyrillicInput('ка:', 'hiragana')).toBe('かあ')
+    expect(convertCyrillicInput('кааа', 'hiragana')).toBe('かああ')
+  })
+
+  it('не вставляет ー в хирагану в слове とおい', () => {
+    expect(convertCyrillicInput('тоои', 'hiragana')).toBe('とおい')
+    expect(convertCyrillicInput('то:и', 'hiragana')).toBe('とおい')
+    expect(convertCyrillicInput('тоо', 'katakana')).toBe('トー')
   })
 
   it('понимает ん перед гласной через разделители', () => {

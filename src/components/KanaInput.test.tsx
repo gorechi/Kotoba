@@ -59,12 +59,12 @@ describe('KanaInput', () => {
     expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('こちら')
   })
 
-  it('удлиняет гласную повтором', async () => {
+  it('повторяет гласную в хирагане без знака ー', async () => {
     const user = userEvent.setup()
     render(<Harness />)
 
-    await user.type(screen.getByRole('textbox'), 'каа')
-    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('かー')
+    await user.type(screen.getByRole('textbox'), 'тоои')
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('とおい')
   })
 
   it('понимает разделитель для ん', async () => {

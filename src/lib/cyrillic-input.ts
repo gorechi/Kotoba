@@ -182,6 +182,15 @@ const VOWEL_SOUND: Record<string, string> = {
   й: 'i',
 }
 
+/** В хирагане долгота пишется гласной, а не знаком ー. */
+const HIRAGANA_VOWEL: Record<string, string> = {
+  a: 'あ',
+  i: 'い',
+  u: 'う',
+  e: 'え',
+  o: 'お',
+}
+
 const VOWELS = new Set(Object.keys(VOWEL_SOUND))
 const SEPARATORS = new Set(['ъ', 'ь', "'", '-'])
 const DOUBLING_CONSONANTS = new Set('бвгджзклмпрстфхцчшщ'.split(''))
@@ -268,7 +277,11 @@ function convertRun(
     }
 
     if (char === ':') {
-      out += '\u30FC'
+      if (mode === 'katakana') {
+        out += '\u30FC'
+      } else if (lastVowel) {
+        out += HIRAGANA_VOWEL[lastVowel] ?? ''
+      }
       lastVowel = null
       index += 1
       continue
@@ -304,7 +317,7 @@ function convertRun(
     if (VOWELS.has(char)) {
       const sound = VOWEL_SOUND[char]
       if (sound && lastVowel === sound) {
-        out += '\u30FC'
+        out += mode === 'katakana' ? '\u30FC' : (HIRAGANA_VOWEL[sound] ?? '')
         lastVowel = null
         index += 1
         continue

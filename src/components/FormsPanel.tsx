@@ -100,6 +100,28 @@ export function FormsPanel({
             <p className="field-hint">{classHint}</p>
           </div>
 
+          {observedForms && observedForms.length > 0 && (
+            <div className="forms-observed">
+              <h4>{observedTitle}</h4>
+              <div className="forms-observed-list">
+                {observedForms.map((value) => (
+                  <span className="forms-observed-item" key={value}>
+                    {value}
+                    <button
+                      type="button"
+                      className="forms-observed-remove"
+                      title={removeObservedTitle?.(value)}
+                      aria-label={removeObservedTitle?.(value)}
+                      onClick={() => onRemoveObserved?.(value)}
+                    >
+                      <Icon name="x" size={11} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {fields.length ? (
             <div className="forms-edit-grid">
               {fields.map((field) => {
@@ -124,28 +146,6 @@ export function FormsPanel({
             <p className="empty-note">{emptyLabel}</p>
           )}
         </>
-      )}
-
-      {observedForms && observedForms.length > 0 && (
-        <div className="forms-observed">
-          <h4>{observedTitle}</h4>
-          <div className="forms-observed-list">
-            {observedForms.map((value) => (
-              <span className="forms-observed-item" key={value}>
-                {value}
-                <button
-                  type="button"
-                  className="forms-observed-remove"
-                  title={removeObservedTitle?.(value)}
-                  aria-label={removeObservedTitle?.(value)}
-                  onClick={() => onRemoveObserved?.(value)}
-                >
-                  <Icon name="x" size={11} />
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
       )}
     </div>
   )

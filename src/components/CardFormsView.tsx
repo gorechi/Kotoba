@@ -85,14 +85,6 @@ export function CardFormsView({
         <span className="card-forms-title">{title}</span>
         <span className="card-forms-class">{classLabel}</span>
       </div>
-      <div className="card-forms-grid">
-        {forms.map((form) => (
-          <div className="card-forms-item" key={form.key}>
-            <span>{t(form.labelKey)}</span>
-            <strong>{form.value}</strong>
-          </div>
-        ))}
-      </div>
 
       {!compact && card.observedForms && card.observedForms.length > 0 && (
         <div className="card-forms-observed">
@@ -106,6 +98,15 @@ export function CardFormsView({
           </div>
         </div>
       )}
+
+      <div className="card-forms-grid">
+        {forms.map((form) => (
+          <div className="card-forms-item" key={form.key}>
+            <span>{t(form.labelKey)}</span>
+            <strong>{form.value}</strong>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }

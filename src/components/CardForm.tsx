@@ -199,7 +199,17 @@ export function CardForm({
   }, [front, defaultTranscription, isKanji, card])
 
   useEffect(() => {
-    const cleanFront = front.trim()
+    return () => {
+      suggestionRequestRef.current += 1
+    }
+  }, [])
+
+  /**
+   * Проверяем слово, когда пользователь закончил ввод: на blur, а не на
+   * каждый символ. Иначе «いただ» успевает превратиться в «いる».
+   */
+  const checkBaseForm = () => {
+    const cleanFront = (frontRef.current?.value ?? front).trim()
     if (
       !cleanFront ||
       (template !== 'verb' && template !== 'adjective') ||
@@ -209,32 +219,24 @@ export function CardForm({
       return
     }
 
-    let cancelled = false
     const request = suggestionRequestRef.current + 1
     suggestionRequestRef.current = request
     setBaseCandidates([])
 
-    const timer = window.setTimeout(() => {
-      void findBaseFormCandidates(cleanFront, template)
-        .then((candidates) => {
-          if (cancelled || request !== suggestionRequestRef.current) return
-          setBaseCandidateIndex(0)
-          setBaseCandidates(candidates)
-        })
-        .catch(() => {
-          if (!cancelled && request === suggestionRequestRef.current) {
-            setBaseCandidates([])
-          }
-        })
-    }, 350)
-
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [front, template])
+    void findBaseFormCandidates(cleanFront, template)
+      .then((candidates) => {
+        if (request !== suggestionRequestRef.current) return
+        setBaseCandidateIndex(0)
+        setBaseCandidates(candidates)
+      })
+      .catch(() => {
+        if (request === suggestionRequestRef.current) setBaseCandidates([])
+      })
+  }
 
   const changeFront = (value: string) => {
+    suggestionRequestRef.current += 1
+    setBaseCandidates([])
     if (value !== front && observedForms.length) setObservedForms([])
     setFront(value)
     setError('')
@@ -755,6 +757,7 @@ export function CardForm({
                   maxLength={80}
                   autoFocus
                   inputRef={frontRef}
+                  onBlur={checkBaseForm}
                 />
               )}
             </div>

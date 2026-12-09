@@ -18,6 +18,10 @@ describe('findBaseFormCandidates', () => {
     ])
   })
 
+  it('ничего не предлагает для незаконченного слова', async () => {
+    expect(await findBaseFormCandidates('いただ', 'verb')).toEqual([])
+  })
+
   it('ничего не предлагает для неизвестного слова', async () => {
     expect(await findBaseFormCandidates('ぱぱます', 'verb')).toEqual([])
   })
@@ -28,12 +32,9 @@ describe('findBaseFormCandidates', () => {
     expect(await findBaseFormCandidates('食べ始める', 'verb')).toEqual([])
   })
 
-  it('предлагает несколько кандидатов, если их действительно несколько', async () => {
+  it('предпочитает полную словарную форму составного глагола', async () => {
     const candidates = await findBaseFormCandidates('食べ始めた', 'verb')
-    expect(candidates.map((item) => item.base)).toEqual([
-      '食べ始める',
-      '食べる',
-    ])
+    expect(candidates.map((item) => item.base)).toEqual(['食べ始める'])
   })
 
   it('собирает словарную форму составного глагола на する', async () => {

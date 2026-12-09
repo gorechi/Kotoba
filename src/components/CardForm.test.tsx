@@ -163,6 +163,7 @@ describe('CardForm', () => {
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: '食べさせられた' },
     })
+    fireEvent.blur(screen.getByLabelText('cardForm.front'))
 
     await waitFor(() => {
       expect(screen.getByText('cardForm.baseSuggestionVerb')).toBeTruthy()
@@ -205,6 +206,7 @@ describe('CardForm', () => {
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: 'いただきます' },
     })
+    fireEvent.blur(screen.getByLabelText('cardForm.front'))
 
     await waitFor(() => {
       expect(screen.getByText('cardForm.baseSuggestionVerb')).toBeTruthy()
@@ -215,6 +217,21 @@ describe('CardForm', () => {
       (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
     ).toBe('いただきます')
     expect(screen.queryByText('cardForm.baseSuggestionVerb')).toBeNull()
+  })
+
+  it('проверяет форму только после окончания ввода', () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    fireEvent.change(front, { target: { value: 'いただ' } })
+
+    expect(findBaseFormCandidates).not.toHaveBeenCalled()
+
+    fireEvent.blur(front)
+
+    expect(findBaseFormCandidates).toHaveBeenCalledWith('いただ', 'verb')
   })
 
   it('даёт выбрать базовую форму, если кандидатов несколько', async () => {
@@ -233,6 +250,7 @@ describe('CardForm', () => {
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: 'よかった' },
     })
+    fireEvent.blur(screen.getByLabelText('cardForm.front'))
 
     await waitFor(() => {
       expect(screen.getByText('cardForm.baseSuggestionAdjective')).toBeTruthy()

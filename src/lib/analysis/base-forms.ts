@@ -189,6 +189,22 @@ async function baseCandidate(
   return null
 }
 
+/** Проверяет, что ввод действительно раскладывается в эту словарную форму. */
+function isKnownForm(
+  base: string,
+  original: string,
+  template: MorphologyTemplate,
+  reversed: string[],
+): boolean {
+  if (reversed.includes(base)) return true
+  if (template === 'verb') {
+    const forms = generateVerbForms(base, detectVerbClass(base))
+    return VERB_FORMS.some((form) => forms[form.key].trim() === original)
+  }
+  const forms = generateAdjectiveForms(base, detectAdjectiveClass(base))
+  return ADJECTIVE_FORMS.some((form) => forms[form.key].trim() === original)
+}
+
 /**
  * Ищет словарные формы для введённого слова.
  * Пустой массив означает «слово уже выглядит как базовая форма или не разобралось».
@@ -213,6 +229,7 @@ export async function findBaseFormCandidates(
   if (index > 0 && !isSuru) return []
   if (isTeCompoundExpression(tokens, index)) return []
 
+  const reversed = deinflect(value).slice(0, 20)
   const result: BaseFormCandidate[] = []
   const seen = new Set<string>([value])
 
@@ -229,12 +246,15 @@ export async function findBaseFormCandidates(
         template,
       ),
     )
-  } else if (content.base !== value) {
+  } else if (
+    content.base !== value &&
+    isKnownForm(content.base, value, template, reversed)
+  ) {
     add(await baseCandidate(content.base, template))
   }
 
   const expectedType = template === 'verb' ? content.conjugatedType : ''
-  for (const candidate of deinflect(value).slice(0, 20)) {
+  for (const candidate of reversed) {
     if (candidate === value || seen.has(candidate)) continue
     if (isSuru && candidate === content.base) continue
     add(await baseCandidate(candidate, template, expectedType))

@@ -68,6 +68,20 @@ describe('CardFormsView', () => {
     expect(screen.getByText('食べさせられた')).toBeTruthy()
   })
 
+  it('показывает словарную форму, если она отличается от слова', () => {
+    const card = makeCard({
+      front: 'いただきます',
+      template: 'verb',
+      verbClass: 'godan',
+      verbForms: { dictionary: 'いただく' },
+    })
+
+    render(<CardFormsView card={card} />)
+
+    expect(screen.getByText('verbForm.dictionary')).toBeTruthy()
+    expect(screen.getByText('いただく')).toBeTruthy()
+  })
+
   it('не показывает блок для обычной карточки', () => {
     const card = makeCard({ front: 'ねこ', template: 'word' })
     const { container } = render(<CardFormsView card={card} />)

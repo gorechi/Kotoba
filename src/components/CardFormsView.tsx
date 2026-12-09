@@ -51,7 +51,8 @@ export function CardFormsView({
       card.reading,
     ).filter(
       (form) =>
-        form.key !== 'dictionary' &&
+        (form.key !== 'dictionary' ||
+          form.value.trim() !== card.front.trim()) &&
         (!compact || COMPACT_VERB_FORM_KEYS.includes(form.key)),
     )
   } else if (card.template === 'adjective') {
@@ -66,7 +67,9 @@ export function CardFormsView({
       card.adjectiveForms,
     ).filter(
       (form) =>
-        allowed.has(form.key) &&
+        (allowed.has(form.key) || form.key === 'dictionary') &&
+        (form.key !== 'dictionary' ||
+          form.value.trim() !== card.front.trim()) &&
         (!compact ||
           COMPACT_ADJECTIVE_FORM_KEYS[adjectiveClass].includes(form.key)),
     )

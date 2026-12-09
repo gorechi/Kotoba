@@ -1,6 +1,8 @@
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { Icon } from './Icon'
 import { Select } from './Select'
+
+type FormsPanelMode = 'idle' | 'notice' | 'ready'
 
 interface FormsPanelOption {
   value: string
@@ -29,8 +31,9 @@ interface FormsPanelProps {
   fields: FormsPanelField[]
   fieldIdPrefix: string
   onFieldChange: (key: string, value: string) => void
-  /** Показывать только подсказку, пока не выбрана базовая форма. */
-  pending?: boolean
+  /** Что показать вместо полей: ничего, предложение базовой формы или формы. */
+  mode: FormsPanelMode
+  notice?: ReactNode
   observedForms?: string[]
   observedTitle?: string
   onRemoveObserved?: (value: string) => void
@@ -55,7 +58,8 @@ export function FormsPanel({
   fields,
   fieldIdPrefix,
   onFieldChange,
-  pending,
+  mode,
+  notice,
   observedForms,
   observedTitle,
   onRemoveObserved,
@@ -67,7 +71,7 @@ export function FormsPanel({
       <div className="forms-panel-head">
         <div>
           <h3>{title}</h3>
-          <p className="field-hint">{hint}</p>
+          {hint && <p className="field-hint">{hint}</p>}
         </div>
         <button
           type="button"
@@ -80,9 +84,13 @@ export function FormsPanel({
         </button>
       </div>
 
-      {pending ? (
+      {mode === 'notice' && notice}
+
+      {mode === 'idle' && emptyLabel && (
         <p className="empty-note">{emptyLabel}</p>
-      ) : (
+      )}
+
+      {mode === 'ready' && (
         <>
           <div className="field">
             <label htmlFor={classFieldId}>{classLabel}</label>

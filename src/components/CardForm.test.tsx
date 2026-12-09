@@ -47,6 +47,14 @@ afterEach(() => {
   store.update.mockClear()
 })
 
+const waitForForms = async () => {
+  await waitFor(() => {
+    expect(
+      document.querySelector('#verb-class, #adjective-class'),
+    ).toBeTruthy()
+  })
+}
+
 describe('CardForm', () => {
   it('помечает обязательное поле и не подписывает остальные «необязательно»', () => {
     render(<CardForm deckId="deck-1" onClose={() => {}} />)
@@ -113,7 +121,7 @@ describe('CardForm', () => {
     expect(next.cards[0].template).toBe('kanji')
   })
 
-  it('генерирует и сохраняет формы глагола', () => {
+  it('генерирует и сохраняет формы глагола', async () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
     )
@@ -121,6 +129,9 @@ describe('CardForm', () => {
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: '行く' },
     })
+    fireEvent.blur(screen.getByLabelText('cardForm.front'))
+    await waitForForms()
+
     fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
       target: { value: 'идти' },
     })
@@ -172,6 +183,8 @@ describe('CardForm', () => {
       (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
     ).toBe('食べさせられた')
     expect(document.querySelector('#verb-class')).toBeNull()
+    expect(document.querySelector('.modal-side .base-suggestion')).toBeTruthy()
+    expect(document.querySelector('#card-form .base-suggestion')).toBeNull()
 
     fireEvent.click(screen.getByText('cardForm.baseUse'))
 
@@ -180,6 +193,7 @@ describe('CardForm', () => {
         (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
       ).toBe('食べる')
     })
+    expect(document.querySelector('#verb-form-dictionary')).toBeNull()
     expect(document.querySelector('.forms-observed-item')?.textContent).toContain(
       '食べさせられた',
     )
@@ -217,9 +231,20 @@ describe('CardForm', () => {
       (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
     ).toBe('いただきます')
     expect(screen.queryByText('cardForm.baseSuggestionVerb')).toBeNull()
+    await waitForForms()
+
+    expect(
+      (screen.getByLabelText('verbForm.dictionary') as HTMLInputElement).value,
+    ).toBe('いただく')
+    expect(
+      (screen.getByLabelText('verbForm.masu') as HTMLInputElement).value,
+    ).toBe('いただきます')
+    expect(
+      (screen.getByLabelText('cardForm.meaning') as HTMLInputElement).value,
+    ).toBe('(verbForm.masu)')
   })
 
-  it('проверяет форму только после окончания ввода', () => {
+  it('проверяет форму только после окончания ввода', async () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
     )
@@ -228,10 +253,12 @@ describe('CardForm', () => {
     fireEvent.change(front, { target: { value: 'いただ' } })
 
     expect(findBaseFormCandidates).not.toHaveBeenCalled()
+    expect(document.querySelector('#verb-class')).toBeNull()
 
     fireEvent.blur(front)
 
     expect(findBaseFormCandidates).toHaveBeenCalledWith('いただ', 'verb')
+    await waitForForms()
   })
 
   it('даёт выбрать базовую форму, если кандидатов несколько', async () => {
@@ -265,7 +292,7 @@ describe('CardForm', () => {
     })
   })
 
-  it('определяет класс по чтению для кандзи-глагола', () => {
+  it('определяет класс по чтению для кандзи-глагола', async () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
     )
@@ -273,6 +300,8 @@ describe('CardForm', () => {
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: '見る' },
     })
+    fireEvent.blur(screen.getByLabelText('cardForm.front'))
+    await waitForForms()
     fireEvent.change(screen.getByLabelText('cardForm.reading'), {
       target: { value: 'miru' },
     })
@@ -329,7 +358,7 @@ describe('CardForm', () => {
     expect(document.querySelector('.forms-observed-item')).toBeNull()
   })
 
-  it('выносит формы глагола в боковую колонку', () => {
+  it('выносит формы глагола в боковую колонку', async () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
     )
@@ -337,6 +366,8 @@ describe('CardForm', () => {
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: '行く' },
     })
+    fireEvent.blur(screen.getByLabelText('cardForm.front'))
+    await waitForForms()
 
     const side = document.querySelector('.modal-side')
     expect(side?.querySelector('.forms-panel')).toBeTruthy()
@@ -344,7 +375,7 @@ describe('CardForm', () => {
     expect(document.querySelector('#card-form .forms-panel')).toBeNull()
   })
 
-  it('генерирует и сохраняет формы прилагательного', () => {
+  it('генерирует и сохраняет формы прилагательного', async () => {
     render(
       <CardForm
         deckId="deck-1"
@@ -356,6 +387,9 @@ describe('CardForm', () => {
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: '高い' },
     })
+    fireEvent.blur(screen.getByLabelText('cardForm.front'))
+    await waitForForms()
+
     fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
       target: { value: 'высокий' },
     })
@@ -391,7 +425,7 @@ describe('CardForm', () => {
     })
   })
 
-  it('определяет на-прилагательное на -い', () => {
+  it('определяет на-прилагательное на -い', async () => {
     render(
       <CardForm
         deckId="deck-1"
@@ -403,6 +437,8 @@ describe('CardForm', () => {
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: 'きれい' },
     })
+    fireEvent.blur(screen.getByLabelText('cardForm.front'))
+    await waitForForms()
 
     expect(screen.getByLabelText('adjectiveForm.class').textContent).toContain(
       'adjectiveForm.classNa',

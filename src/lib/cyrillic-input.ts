@@ -192,6 +192,8 @@ const HIRAGANA_VOWEL: Record<string, string> = {
 }
 
 const VOWELS = new Set(Object.keys(VOWEL_SOUND))
+/** я/ю/ё — это слоги с «й», они не участвуют в удлинении гласной. */
+const PLAIN_VOWELS = new Set(['а', 'и', 'у', 'э', 'е', 'о'])
 const SEPARATORS = new Set(['ъ', 'ь', "'", '-'])
 const DOUBLING_CONSONANTS = new Set('бвгджзклмпрстфхцчшщ'.split(''))
 const CYRILLIC_RUN = /[ъь'\-:]*[а-яё][а-яёъь'\-:]*|[ъь'\-:]+/gi
@@ -316,7 +318,7 @@ function convertRun(
 
     if (VOWELS.has(char)) {
       const sound = VOWEL_SOUND[char]
-      if (sound && lastVowel === sound) {
+      if (PLAIN_VOWELS.has(char) && sound && lastVowel === sound) {
         out += mode === 'katakana' ? '\u30FC' : (HIRAGANA_VOWEL[sound] ?? '')
         lastVowel = null
         index += 1

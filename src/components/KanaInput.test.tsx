@@ -67,6 +67,14 @@ describe('KanaInput', () => {
     expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('とおい')
   })
 
+  it('не путает ё с долгой гласной', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+
+    await user.type(screen.getByRole('textbox'), 'оёгу')
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('およぐ')
+  })
+
   it('понимает разделитель для ん', async () => {
     const user = userEvent.setup()
     render(<Harness />)

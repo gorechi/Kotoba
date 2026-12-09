@@ -48,6 +48,13 @@ describe('convertCyrillicInput', () => {
     expect(convertCyrillicInput('че', 'katakana')).toBe('チェ')
   })
 
+  it('не принимает я/ю/ё за долгую гласную', () => {
+    expect(convertCyrillicInput('оёгу', 'hiragana')).toBe('およぐ')
+    expect(convertCyrillicInput('оёгу', 'katakana')).toBe('オヨグ')
+    expect(convertCyrillicInput('ая', 'hiragana')).toBe('あや')
+    expect(convertCyrillicInput('ую', 'hiragana')).toBe('うゆ')
+  })
+
   it('делает っ из удвоенной согласной', () => {
     expect(convertCyrillicInput('кка', 'hiragana')).toBe('っか')
     expect(convertCyrillicInput('гаккоо', 'hiragana')).toBe('がっこお')

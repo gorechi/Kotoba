@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CardForm } from './CardForm'
 import { makeCard } from '../test/factories'
 
-const { store } = vi.hoisted(() => ({
+const { store, findBaseFormCandidates } = vi.hoisted(() => ({
   store: {
     data: {
       decks: [],
@@ -14,7 +14,16 @@ const { store } = vi.hoisted(() => ({
     update: vi.fn(),
     trackWork: vi.fn(),
   },
+  findBaseFormCandidates: vi.fn(),
 }))
+
+vi.mock('../lib/analysis', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/analysis')>()
+  return {
+    ...actual,
+    findBaseFormCandidates,
+  }
+})
 
 vi.mock('../state/store', () => ({
   useStore: () => store,
@@ -27,6 +36,11 @@ vi.mock('../lib/i18n-react', () => ({
 vi.mock('./FitText', () => ({
   FitText: () => null,
 }))
+
+beforeEach(() => {
+  findBaseFormCandidates.mockReset()
+  findBaseFormCandidates.mockResolvedValue([])
+})
 
 afterEach(() => {
   cleanup()
@@ -138,6 +152,101 @@ describe('CardForm', () => {
     })
   })
 
+  it('предлагает базовую форму и сохраняет исходную форму', async () => {
+    findBaseFormCandidates.mockResolvedValue([
+      { base: '食べる', reading: 'タベル', pos: '動詞' },
+    ])
+    render(
+      <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '食べさせられた' },
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.baseSuggestionVerb')).toBeTruthy()
+    })
+    expect(
+      (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
+    ).toBe('食べさせられた')
+    expect(document.querySelector('#verb-class')).toBeNull()
+
+    fireEvent.click(screen.getByText('cardForm.baseUse'))
+
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
+      ).toBe('食べる')
+    })
+    expect(document.querySelector('.forms-observed-item')?.textContent).toContain(
+      '食べさせられた',
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'съесть' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: { observedForms?: string[] }[]
+    }
+    expect(update(store.data).cards[0].observedForms).toContain('食べさせられた')
+  })
+
+  it('не меняет слово без согласия', async () => {
+    findBaseFormCandidates.mockResolvedValue([
+      { base: 'いただく', reading: 'イタダク', pos: '動詞' },
+    ])
+    render(
+      <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: 'いただきます' },
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.baseSuggestionVerb')).toBeTruthy()
+    })
+    fireEvent.click(screen.getByText('cardForm.baseKeep'))
+
+    expect(
+      (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
+    ).toBe('いただきます')
+    expect(screen.queryByText('cardForm.baseSuggestionVerb')).toBeNull()
+  })
+
+  it('даёт выбрать базовую форму, если кандидатов несколько', async () => {
+    findBaseFormCandidates.mockResolvedValue([
+      { base: 'よい', reading: 'ヨイ', pos: '形容詞' },
+      { base: 'いい', reading: 'イイ', pos: '形容詞' },
+    ])
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="adjective"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: 'よかった' },
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.baseSuggestionAdjective')).toBeTruthy()
+    })
+    fireEvent.click(screen.getByText('いい'))
+    fireEvent.click(screen.getByText('cardForm.baseUseSelected'))
+
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
+      ).toBe('いい')
+    })
+  })
+
   it('определяет класс по чтению для кандзи-глагола', () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
@@ -179,6 +288,27 @@ describe('CardForm', () => {
     expect((screen.getByLabelText('verbForm.te') as HTMLInputElement).value).toBe(
       '見って',
     )
+  })
+
+  it('сбрасывает встреченные формы при смене слова', () => {
+    const card = makeCard({
+      front: '食べる',
+      template: 'verb',
+      verbClass: 'ichidan',
+      observedForms: ['食べさせられた'],
+    })
+
+    render(<CardForm deckId="deck-1" card={card} onClose={() => {}} />)
+
+    expect(document.querySelector('.forms-observed-item')?.textContent).toContain(
+      '食べさせられた',
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '行く' },
+    })
+
+    expect(document.querySelector('.forms-observed-item')).toBeNull()
   })
 
   it('выносит формы глагола в боковую колонку', () => {

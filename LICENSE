@@ -45,3 +45,21 @@ Full license text: `public/fonts/OFL-Caveat.txt`.
 The full text of the SIL Open Font License 1.1 is included in the files above
 and is also available at https://scripts.sil.org/OFL.
 
+### kuromojin
+
+kuromojin is used for offline morphological analysis.
+
+Copyright (c) 2015 azu
+License: MIT.
+
+The analyzer includes parts derived from kuromoji.js 0.1.2
+(Copyright 2014 Takuya Asano, Copyright 2010-2014 Atilika Inc. and
+contributors), licensed under the Apache License, Version 2.0.
+
+The dictionary is derived from mecab-ipadic-2.7.0-20070801
+(Copyright 2000-2003 Nara Institute of Science and Technology, with parts
+originating from ICOT Free Software).
+
+Full notices and license texts:
+`public/licenses/kuromojin.txt`.
+

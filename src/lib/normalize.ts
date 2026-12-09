@@ -253,6 +253,13 @@ function normalizeAdjectiveForms(
   return Object.keys(forms).length ? forms : undefined
 }
 
+function normalizeObservedForms(raw: unknown): string[] | undefined {
+  const values = [
+    ...new Set(strArray(raw).map((value) => value.trim()).filter(Boolean)),
+  ]
+  return values.length ? values : undefined
+}
+
 function normalizeCard(
   raw: unknown,
   templateByDeck?: Map<string, CardTemplate>,
@@ -296,6 +303,7 @@ function normalizeCard(
     reading: str(raw.reading),
     meaning: str(raw.meaning),
     note: str(raw.note),
+    observedForms: normalizeObservedForms(raw.observedForms),
     mnemonic: str(raw.mnemonic),
     tags: strArray(raw.tags),
     jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,

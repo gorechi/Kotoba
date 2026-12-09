@@ -42,6 +42,12 @@ import { guessKanaMode, suggestReading, type KanaMode } from '../lib/romaji'
 import { convertKanaInput, finalizeKanaInput } from '../lib/cyrillic-input'
 import { toCyrillic } from '../lib/cyrillic'
 import { findDuplicateCards, duplicateOutcome } from '../lib/duplicates'
+import {
+  findBaseFormCandidates,
+  matchingAdjectiveForm,
+  matchingVerbForm,
+  type BaseFormCandidate,
+} from '../lib/analysis'
 import { uid } from '../lib/utils'
 import { toRomaji } from 'wanakana'
 import { FitText } from './FitText'
@@ -109,6 +115,14 @@ export function CardForm({
     card?.frequency ? String(card.frequency) : '',
   )
   const [tags, setTags] = useState<string[]>(card?.tags ?? [])
+  const [observedForms, setObservedForms] = useState<string[]>(
+    card?.observedForms ?? [],
+  )
+  const [baseCandidates, setBaseCandidates] = useState<BaseFormCandidate[]>([])
+  const [baseCandidateIndex, setBaseCandidateIndex] = useState(0)
+  const dismissedBaseRef = useRef('')
+  const suggestionRequestRef = useRef(0)
+  const skipAutoReadingRef = useRef(false)
   const [frontMode, setFrontMode] = useState<KanaMode>(() =>
     guessKanaMode(startFront, 'hiragana'),
   )
@@ -167,6 +181,10 @@ export function CardForm({
 
   useEffect(() => {
     if (isKanji) return
+    if (skipAutoReadingRef.current) {
+      skipAutoReadingRef.current = false
+      return
+    }
     if (card && front === card.front) return
     const cleanFront = front.trim()
     if (!cleanFront) {
@@ -180,7 +198,44 @@ export function CardForm({
     }
   }, [front, defaultTranscription, isKanji, card])
 
+  useEffect(() => {
+    const cleanFront = front.trim()
+    if (
+      !cleanFront ||
+      (template !== 'verb' && template !== 'adjective') ||
+      dismissedBaseRef.current === `${template}\u0000${cleanFront}`
+    ) {
+      setBaseCandidates([])
+      return
+    }
+
+    let cancelled = false
+    const request = suggestionRequestRef.current + 1
+    suggestionRequestRef.current = request
+    setBaseCandidates([])
+
+    const timer = window.setTimeout(() => {
+      void findBaseFormCandidates(cleanFront, template)
+        .then((candidates) => {
+          if (cancelled || request !== suggestionRequestRef.current) return
+          setBaseCandidateIndex(0)
+          setBaseCandidates(candidates)
+        })
+        .catch(() => {
+          if (!cancelled && request === suggestionRequestRef.current) {
+            setBaseCandidates([])
+          }
+        })
+    }, 350)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [front, template])
+
   const changeFront = (value: string) => {
+    if (value !== front && observedForms.length) setObservedForms([])
     setFront(value)
     setError('')
     verbForms.setManual(false)
@@ -191,6 +246,40 @@ export function CardForm({
     setReading(value)
     verbForms.setManual(false)
     adjectiveForms.setManual(false)
+  }
+
+  const dismissBaseSuggestion = () => {
+    dismissedBaseRef.current = `${template}\u0000${front.trim()}`
+    setBaseCandidates([])
+  }
+
+  const useBaseSuggestion = () => {
+    const candidate = baseCandidates[baseCandidateIndex]
+    if (!candidate) return
+    const original = front.trim()
+    const base = candidate.base
+    const nextReading = candidate.reading
+      ? defaultTranscription === 'cyrillic'
+        ? toCyrillic(candidate.reading)
+        : toRomaji(candidate.reading).toLowerCase()
+      : suggestReading(base)
+    const matchedKey =
+      template === 'verb'
+        ? matchingVerbForm(base, nextReading, original)
+        : matchingAdjectiveForm(base, original)
+    skipAutoReadingRef.current = true
+    setFront(base)
+    setReading(nextReading)
+    setFrontMode(guessKanaMode(base, frontMode))
+    verbForms.setManual(false)
+    adjectiveForms.setManual(false)
+    setBaseCandidates([])
+    setBaseCandidateIndex(0)
+    if (!matchedKey) {
+      setObservedForms((current) =>
+        current.includes(original) ? current : [...current, original],
+      )
+    }
   }
 
   const transcriptionFor = (kana: string) =>
@@ -343,6 +432,7 @@ export function CardForm({
           reading: cleanReading,
           meaning: nextMeaning,
           note: note.trim(),
+          observedForms: observedForms.length ? observedForms : undefined,
           mnemonic: '',
           tags,
           script: detectKanaScript(cleanFront) ?? undefined,
@@ -372,6 +462,7 @@ export function CardForm({
                   reading: cleanReading,
                   meaning: nextMeaning,
                   note: note.trim(),
+                  observedForms: observedForms.length ? observedForms : undefined,
                   tags,
                   script: detectKanaScript(cleanFront) ?? undefined,
                   jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
@@ -404,6 +495,10 @@ export function CardForm({
     setJlpt(0)
     setFrequency('')
     setError('')
+    setObservedForms([])
+    setBaseCandidates([])
+    setBaseCandidateIndex(0)
+    dismissedBaseRef.current = ''
     resetRows()
     verbForms.setManual(false)
     adjectiveForms.setManual(false)
@@ -457,13 +552,14 @@ export function CardForm({
     }
   }
 
+  const formsPending = baseCandidates.length > 0
   const formsPanel =
     template === 'verb' ? (
       <FormsPanel
         title={t('verbForm.title')}
         hint={t('verbForm.hint')}
         resetLabel={t('verbForm.reset')}
-        canReset={Boolean(front.trim())}
+        canReset={!formsPending && Boolean(front.trim())}
         onReset={verbForms.reset}
         classFieldId="verb-class"
         classLabel={t('verbForm.class')}
@@ -474,10 +570,12 @@ export function CardForm({
           label: t(VERB_CLASS_LABEL_KEYS[item]),
         }))}
         onClassChange={(value) => verbForms.changeClass(value as VerbClass)}
-        emptyLabel={t('verbForm.empty')}
+        emptyLabel={
+          formsPending ? t('cardForm.baseFormsPending') : t('verbForm.empty')
+        }
         fieldIdPrefix="verb-form"
         fields={
-          front.trim()
+          front.trim() && !formsPending
             ? VERB_FORMS.filter((form) => form.key !== 'dictionary').map(
                 (form) => ({
                   key: form.key,
@@ -490,6 +588,15 @@ export function CardForm({
         onFieldChange={(key, value) =>
           verbForms.changeValue(key as VerbFormKey, value)
         }
+        pending={formsPending}
+        observedForms={observedForms}
+        observedTitle={t('cardForm.observedForms')}
+        onRemoveObserved={(value) =>
+          setObservedForms((current) => current.filter((item) => item !== value))
+        }
+        removeObservedTitle={(value) =>
+          t('cardForm.observedFormRemove', { form: value })
+        }
         onKeyDown={handleKeyDown}
       />
     ) : template === 'adjective' ? (
@@ -497,7 +604,7 @@ export function CardForm({
         title={t('adjectiveForm.title')}
         hint={t('adjectiveForm.hint')}
         resetLabel={t('adjectiveForm.reset')}
-        canReset={Boolean(front.trim())}
+        canReset={!formsPending && Boolean(front.trim())}
         onReset={adjectiveForms.reset}
         classFieldId="adjective-class"
         classLabel={t('adjectiveForm.class')}
@@ -510,10 +617,14 @@ export function CardForm({
         onClassChange={(value) =>
           adjectiveForms.changeClass(value as AdjectiveClass)
         }
-        emptyLabel={t('adjectiveForm.empty')}
+        emptyLabel={
+          formsPending
+            ? t('cardForm.baseFormsPending')
+            : t('adjectiveForm.empty')
+        }
         fieldIdPrefix="adjective-form"
         fields={
-          front.trim()
+          front.trim() && !formsPending
             ? adjectiveFormDefs(adjectiveForms.cls).map((form) => ({
                 key: form.key,
                 label: t(form.labelKey),
@@ -523,6 +634,15 @@ export function CardForm({
         }
         onFieldChange={(key, value) =>
           adjectiveForms.changeValue(key as AdjectiveFormKey, value)
+        }
+        pending={formsPending}
+        observedForms={observedForms}
+        observedTitle={t('cardForm.observedForms')}
+        onRemoveObserved={(value) =>
+          setObservedForms((current) => current.filter((item) => item !== value))
+        }
+        removeObservedTitle={(value) =>
+          t('cardForm.observedFormRemove', { form: value })
         }
         onKeyDown={handleKeyDown}
       />
@@ -668,6 +788,76 @@ export function CardForm({
               </div>
             )}
           </div>
+
+          {baseCandidates.length > 0 && (
+            <div className="base-suggestion" role="status" aria-live="polite">
+              <div className="base-suggestion-head">
+                <Icon name="sparkles" size={14} />
+                <strong>
+                  {t(
+                    template === 'verb'
+                      ? 'cardForm.baseSuggestionVerb'
+                      : 'cardForm.baseSuggestionAdjective',
+                  )}
+                </strong>
+              </div>
+
+              {baseCandidates.length > 1 ? (
+                <div
+                  className="base-suggestion-options"
+                  role="radiogroup"
+                  aria-label={t('cardForm.baseChoose')}
+                >
+                  {baseCandidates.map((candidate, index) => (
+                    <label
+                      key={candidate.base}
+                      className={`base-suggestion-option${
+                        index === baseCandidateIndex ? ' is-selected' : ''
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="base-form-suggestion"
+                        checked={index === baseCandidateIndex}
+                        onChange={() => setBaseCandidateIndex(index)}
+                      />
+                      <span>{candidate.base}</span>
+                      {candidate.reading && (
+                        <small>{transcriptionFor(candidate.reading)}</small>
+                      )}
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <div className="base-suggestion-value">
+                  <span>{baseCandidates[0].base}</span>
+                  {baseCandidates[0].reading && (
+                    <small>{transcriptionFor(baseCandidates[0].reading)}</small>
+                  )}
+                </div>
+              )}
+
+              <div className="base-suggestion-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-small"
+                  onClick={useBaseSuggestion}
+                >
+                  {baseCandidates.length > 1
+                    ? t('cardForm.baseUseSelected')
+                    : t('cardForm.baseUse', { base: baseCandidates[0].base })}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  onClick={dismissBaseSuggestion}
+                >
+                  {t('cardForm.baseKeep')}
+                </button>
+              </div>
+              <p className="field-hint">{t('cardForm.baseHint')}</p>
+            </div>
+          )}
 
           {!isKanji && (
             <div className="field">

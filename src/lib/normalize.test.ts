@@ -677,6 +677,23 @@ describe('normalizeData: шаблоны карточек', () => {
     expect(data.cards[0].adjectiveClass).toBe('na')
     expect(data.cards[0].adjectiveForms).toEqual({ past: '静かだった' })
   })
+
+  it('сохраняет встреченные формы без дублей', () => {
+    const data = normalizeData({
+      decks: [{ id: 'verbs', name: 'Глаголы', defaultTemplate: 'verb' }],
+      cards: [
+        {
+          id: 'verb-card',
+          deckId: 'verbs',
+          front: '食べる',
+          template: 'verb',
+          observedForms: ['食べさせられた', ' 食べさせられた ', ''],
+        },
+      ],
+    })
+
+    expect(data.cards[0].observedForms).toEqual(['食べさせられた'])
+  })
 })
 
 describe('normalizeData: свои наборы', () => {

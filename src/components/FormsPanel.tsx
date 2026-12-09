@@ -29,6 +29,12 @@ interface FormsPanelProps {
   fields: FormsPanelField[]
   fieldIdPrefix: string
   onFieldChange: (key: string, value: string) => void
+  /** Показывать только подсказку, пока не выбрана базовая форма. */
+  pending?: boolean
+  observedForms?: string[]
+  observedTitle?: string
+  onRemoveObserved?: (value: string) => void
+  removeObservedTitle?: (value: string) => string
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
 }
 
@@ -49,6 +55,11 @@ export function FormsPanel({
   fields,
   fieldIdPrefix,
   onFieldChange,
+  pending,
+  observedForms,
+  observedTitle,
+  onRemoveObserved,
+  removeObservedTitle,
   onKeyDown,
 }: FormsPanelProps) {
   return (
@@ -69,44 +80,72 @@ export function FormsPanel({
         </button>
       </div>
 
-      <div className="field">
-        <label htmlFor={classFieldId}>{classLabel}</label>
-        <Select
-          id={classFieldId}
-          value={classValue}
-          onChange={(event) => onClassChange(event.target.value)}
-        >
-          {classOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-        <p className="field-hint">{classHint}</p>
-      </div>
-
-      {fields.length ? (
-        <div className="forms-edit-grid">
-          {fields.map((field) => {
-            const inputId = `${fieldIdPrefix}-${field.key}`
-            return (
-              <div className="field" key={field.key}>
-                <label htmlFor={inputId}>{field.label}</label>
-                <input
-                  id={inputId}
-                  className="jp-input"
-                  value={field.value}
-                  onChange={(event) =>
-                    onFieldChange(field.key, event.target.value)
-                  }
-                  spellCheck={false}
-                />
-              </div>
-            )
-          })}
-        </div>
-      ) : (
+      {pending ? (
         <p className="empty-note">{emptyLabel}</p>
+      ) : (
+        <>
+          <div className="field">
+            <label htmlFor={classFieldId}>{classLabel}</label>
+            <Select
+              id={classFieldId}
+              value={classValue}
+              onChange={(event) => onClassChange(event.target.value)}
+            >
+              {classOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+            <p className="field-hint">{classHint}</p>
+          </div>
+
+          {fields.length ? (
+            <div className="forms-edit-grid">
+              {fields.map((field) => {
+                const inputId = `${fieldIdPrefix}-${field.key}`
+                return (
+                  <div className="field" key={field.key}>
+                    <label htmlFor={inputId}>{field.label}</label>
+                    <input
+                      id={inputId}
+                      className="jp-input"
+                      value={field.value}
+                      onChange={(event) =>
+                        onFieldChange(field.key, event.target.value)
+                      }
+                      spellCheck={false}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="empty-note">{emptyLabel}</p>
+          )}
+        </>
+      )}
+
+      {observedForms && observedForms.length > 0 && (
+        <div className="forms-observed">
+          <h4>{observedTitle}</h4>
+          <div className="forms-observed-list">
+            {observedForms.map((value) => (
+              <span className="forms-observed-item" key={value}>
+                {value}
+                <button
+                  type="button"
+                  className="forms-observed-remove"
+                  title={removeObservedTitle?.(value)}
+                  aria-label={removeObservedTitle?.(value)}
+                  onClick={() => onRemoveObserved?.(value)}
+                >
+                  <Icon name="x" size={11} />
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   )

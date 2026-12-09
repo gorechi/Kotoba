@@ -54,6 +54,20 @@ describe('CardFormsView', () => {
     expect(screen.getByText('高くない')).toBeTruthy()
   })
 
+  it('показывает встреченные формы в полном просмотре', () => {
+    const card = makeCard({
+      front: '食べる',
+      template: 'verb',
+      verbClass: 'ichidan',
+      observedForms: ['食べさせられた'],
+    })
+
+    render(<CardFormsView card={card} />)
+
+    expect(screen.getByText('cardForm.observedForms')).toBeTruthy()
+    expect(screen.getByText('食べさせられた')).toBeTruthy()
+  })
+
   it('не показывает блок для обычной карточки', () => {
     const card = makeCard({ front: 'ねこ', template: 'word' })
     const { container } = render(<CardFormsView card={card} />)

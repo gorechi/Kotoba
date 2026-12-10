@@ -2,9 +2,9 @@
  * Локализованный контент встроенных колод и карточек.
  *
  * Данные в хранилище не зависят от языка: названия встроенных колод,
- * переводы примеров каны и заметки берутся из файлов локалей при отображении.
+ * переводы кандзи и заметки берутся из файлов локалей при отображении.
  */
-import type { Card, CardExample, Deck } from '../types'
+import type { Card, Deck } from '../types'
 import type { Translate } from './i18n'
 import { N4_KANJI_DECK_ID, N5_KANJI_DECK_ID } from '../data/kanji-ids'
 import {
@@ -52,22 +52,6 @@ export function cardMeaning(card: Card, t: Translate): string {
   const key = builtinKanjiKey(card)
   if (!key) return ''
   const message = `kanji.${key.pack}.${key.number}.meaning`
-  const localized = t(message)
-  return localized === message ? '' : localized
-}
-
-/** Перевод примера: пользовательский текст или локализованный N5/N4. */
-export function cardExampleTranslation(
-  card: Card,
-  example: CardExample,
-  t: Translate,
-): string {
-  if (example.translation.trim()) return example.translation
-  const key = builtinKanjiKey(card)
-  if (!key) return ''
-  const exampleNumber = example.id.match(/^example-\d{3}-(\d+)$/)?.[1]
-  if (!exampleNumber) return ''
-  const message = `kanji.${key.pack}.${key.number}.example.${exampleNumber}`
   const localized = t(message)
   return localized === message ? '' : localized
 }

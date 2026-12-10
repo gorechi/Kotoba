@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Card } from '../../types'
 import type { Translate } from '../../lib/i18n'
-import { cardExampleTranslation, cardMeaning } from '../../lib/content'
+import { cardMeaning } from '../../lib/content'
 
 type DeckStatusFilter = 'all' | 'new' | 'due' | 'learned'
 
@@ -42,14 +42,8 @@ export function useDeckCardFilters(cards: Card[], now: number, t: Translate) {
         const readingsText = card.readings
           .map((item) => `${item.kana} ${item.transcription}`)
           .join(' ')
-        const examplesText = card.examples
-          .map(
-            (item) =>
-              `${item.text} ${item.transcription} ${cardExampleTranslation(card, item, t)}`,
-          )
-          .join(' ')
         const text =
-          `${card.front} ${card.reading} ${cardMeaning(card, t)} ${card.note} ${card.mnemonic} ${readingsText} ${examplesText}`.toLowerCase()
+          `${card.front} ${card.reading} ${cardMeaning(card, t)} ${card.note} ${card.mnemonic} ${readingsText}`.toLowerCase()
         if (!text.includes(search)) return false
       }
       if (activeTags.size > 0 && !card.tags.some((tag) => activeTags.has(tag))) {

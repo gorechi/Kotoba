@@ -168,8 +168,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Посмотрите карточку',
         'Preview a card',
-        'Иконка глаза открывает просмотр: шаблон, чтения, примеры, формы глаголов и прилагательных, статус, интервал, дата создания и теги. Это не редактирование.',
-        'The eye icon opens a preview with the template, readings, examples, forms for verbs and adjectives, status, interval, creation date, and tags. It does not edit the card.',
+        'Иконка глаза открывает просмотр: шаблон, чтения, слова с этим кандзи, формы глаголов и прилагательных, статус, интервал, дата создания и теги. Это не редактирование.',
+        'The eye icon opens a preview with the template, readings, words with this kanji, forms for verbs and adjectives, status, interval, creation date, and tags. It does not edit the card.',
       ),
       step(
         'Выберите карточки',
@@ -263,8 +263,8 @@ export const HELP_GUIDES: HelpGuide[] = [
     note: {
       title: L('Совет', 'Tip'),
       text: L(
-        'Во встроенных колодах каны карточки защищены от изменений. Создайте свою колоду каны — и добавляйте в неё любые знаки, слова и примеры.',
-        'Cards in built-in kana decks are protected. Create your own kana deck to add any characters, words, and examples.',
+        'Во встроенных колодах каны карточки защищены от изменений. Создайте свою колоду каны — и добавляйте в неё любые знаки и слова.',
+        'Cards in built-in kana decks are protected. Create your own kana deck to add any characters and words.',
       ),
     },
     target: {
@@ -278,13 +278,13 @@ export const HELP_GUIDES: HelpGuide[] = [
     icon: 'kanji',
     title: L('Заполнение карточки кандзи', 'Filling in a kanji card'),
     description: L(
-      'Иероглиф, чтения, примеры и всё, что делает карточку понятной.',
-      'The character, readings, examples, and everything that makes a card clear.',
+      'Иероглиф, чтения, слова с этим кандзи и всё, что делает карточку понятной.',
+      'The character, readings, words with this kanji, and everything that makes a card clear.',
     ),
     time: L('3 минуты', '3 min'),
     intro: L(
-      'Карточка кандзи хранит сам иероглиф, значение, варианты чтения и до двух примеров использования. Встроенные колоды N5 и N4 уже наполнены, но их можно свободно редактировать.',
-      'A kanji card stores the character, meaning, readings, and up to two usage examples. The built-in N5 and N4 decks are filled in, but you can edit them freely.',
+      'Карточка кандзи хранит сам иероглиф, значение и варианты чтения. Слова с этим кандзи подтягиваются автоматически из карточек «Слово», «Глагол» и «Прилагательное». Встроенные колоды N5 и N4 уже наполнены, но их можно свободно редактировать.',
+      'A kanji card stores the character, meaning, and readings. Words with this kanji are pulled automatically from Word, Verb, and Adjective cards. The built-in N5 and N4 decks are filled in, but you can edit them freely.',
     ),
     steps: [
       step(
@@ -308,14 +308,14 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Добавьте чтения',
         'Add readings',
-        'Кнопка «Добавить» в блоке чтений создаёт строку: кана и транскрипция. Можно добавить несколько вариантов — они пригодятся при повторении.',
-        'Add in the Readings block creates a row for kana and transcription. Add several readings if the kanji has more than one.',
+        'Кнопка «Добавить» в блоке чтений создаёт строку для каны. Можно добавить несколько вариантов. Кнопка «⋯» открывает дополнительные знаки и переключение хирагана/катакана.',
+        'Add in the Readings block creates a row for kana. Add several readings if the kanji has more than one. The ⋯ button opens auxiliary signs and the hiragana/katakana switch.',
       ),
       step(
-        'Добавьте примеры',
-        'Add examples',
-        'До двух примеров: слово или фраза, ромадзи и перевод. Кнопка «Добавить» создаёт новую строку, крестик удаляет её.',
-        'Up to two examples: a word or phrase, romaji, and translation. Add creates another row; the cross removes it.',
+        'Добавьте слова',
+        'Add words',
+        'Слова с этим кандзи — это карточки «Слово», «Глагол» и «Прилагательное». Нажмите «Добавить слово», выберите колоду и введите слово, в котором есть этот иероглиф. Карточка появится в списке автоматически.',
+        'Words with this kanji are Word, Verb, and Adjective cards. Click Add word, choose a deck, and enter a word that contains the kanji. The card appears in the list automatically.',
       ),
       step(
         'Дополните карточку',
@@ -640,8 +640,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Что даёт шаблон',
         'What a template changes',
-        'Кана — знак и чтение; кандзи — иероглиф, чтения и примеры; слово — слово, чтение и перевод; глагол и прилагательное добавляют блок форм.',
-        'Kana has the character and reading; kanji has the character, readings, and examples; word has the word, reading, and meaning; verb and adjective add the forms panel.',
+        'Кана — знак и чтение; кандзи — иероглиф, чтения и слова с этим кандзи; слово — слово, чтение и перевод; глагол и прилагательное добавляют блок форм. У слова, глагола и прилагательного справа показываются карточки кандзи, которые встречаются в слове; отсутствующие можно создать оттуда же.',
+        'Kana has the character and reading; kanji has the character, readings, and words with it; word has the word, reading, and meaning; verb and adjective add the forms panel. Word, verb, and adjective cards show the kanji cards found in the word on the right; missing ones can be created there.',
       ),
       step(
         'Смените у карточки',
@@ -738,8 +738,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Переверните карточку',
         'Flip the card',
-        'Нажмите на карточку или пробел. Появится ответ: чтение, перевод, примеры и, для глаголов и прилагательных, формы.',
-        'Click the card or press Space. The answer appears: reading, meaning, examples, and forms for verbs and adjectives.',
+        'Нажмите на карточку или пробел. Появится ответ: чтение, перевод и, для глаголов и прилагательных, формы.',
+        'Click the card or press Space. The answer appears: reading, meaning, and forms for verbs and adjectives.',
       ),
       step(
         'Поставьте оценку',

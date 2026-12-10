@@ -57,9 +57,6 @@ describe('cardSearchText', () => {
       mnemonic: 'мнемоника',
       tags: ['Еда', 'Глагол'],
       readings: [{ id: 'r1', kana: 'たべる', transcription: 'taberu' }],
-      examples: [
-        { id: 'e1', text: 'ご飯を食べる', transcription: 'гохан о табэру', translation: 'есть рис' },
-      ],
     })
 
     const text = cardSearchText(card, t)
@@ -73,8 +70,6 @@ describe('cardSearchText', () => {
       'глагол',
       'たべる',
       'taberu',
-      'ご飯を食べる',
-      'есть рис',
     ]) {
       expect(text).toContain(part.toLowerCase())
     }

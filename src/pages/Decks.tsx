@@ -3,7 +3,6 @@ import type { Card, Route } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import {
-  cardExampleTranslation,
   cardMeaning,
   cardNote,
   cardSpeakText,
@@ -483,16 +482,6 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
                       .filter(Boolean)
                       .join('  ·  ') || '—'}
                   </div>
-                  {cardIsKanji && card.examples[0] && (
-                    <div className="row-note">
-                      {[
-                        card.examples[0].text,
-                        cardExampleTranslation(card, card.examples[0], t),
-                      ]
-                        .filter(Boolean)
-                        .join(' — ')}
-                    </div>
-                  )}
                   {!cardIsKanji && note && <div className="row-note">{note}</div>}
                   {card.tags.length > 0 && (
                     <div className="row-tags">

@@ -350,7 +350,6 @@ describe('normalizeData: карточки', () => {
           jlpt: 9,
           frequency: -5,
           readings: [{ id: '', kana: '  ', transcription: '' }],
-          examples: [{ id: '', text: ' ', transcription: '', translation: '' }],
         }),
       ],
     })
@@ -358,7 +357,6 @@ describe('normalizeData: карточки', () => {
     expect(card?.jlpt).toBeUndefined()
     expect(card?.frequency).toBeUndefined()
     expect(card?.readings).toEqual([])
-    expect(card?.examples).toEqual([])
   })
 
   it('сохраняет последнюю оценку карточки', () => {

@@ -158,15 +158,11 @@ export function Modal({
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        {side ? (
-          <>
-            <div className="modal-main">{content}</div>
-            <div className="modal-side">
-              <div className="modal-side-scroll">{side}</div>
-            </div>
-          </>
-        ) : (
-          content
+        <div className="modal-main">{content}</div>
+        {side && (
+          <div className="modal-side">
+            <div className="modal-side-scroll">{side}</div>
+          </div>
         )}
       </div>
     </div>,

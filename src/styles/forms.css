@@ -38,6 +38,12 @@
   padding-right: 420px;
 }
 
+/* Без боковой колонки обёртка не участвует в раскладке, но структура
+   остаётся стабильной: появление панели не пересоздаёт форму. */
+.modal-main {
+  display: contents;
+}
+
 .modal-split .modal-main {
   display: flex;
   flex-direction: column;
@@ -78,6 +84,13 @@
   margin: 22px 0;
   padding: 0 20px 0 22px;
   overflow-y: auto;
+}
+
+/* Несколько независимых блоков в правой колонке: кандзи и формы. */
+.side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
 .modal-head {
@@ -705,6 +718,155 @@
 .kanji-example + .kanji-example {
   padding-top: 10px;
   border-top: 1px dashed var(--line);
+}
+
+.kanji-word-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kanji-word {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.kanji-word:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--surface-2);
+}
+
+.kanji-word-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kanji-word-front {
+  font-family: var(--font-jp);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.kanji-word-template {
+  flex: none;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kanji-word-reading {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.kanji-word-meaning {
+  color: var(--text-soft);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.word-kanji-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.word-kanji {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.word-kanji:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--surface-2);
+}
+
+.word-kanji--missing {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  cursor: default;
+}
+
+.word-kanji--missing:hover {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
+.word-kanji-char {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-family: var(--font-jp);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.word-kanji--missing .word-kanji-char {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+}
+
+.word-kanji-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.word-kanji-meaning {
+  color: var(--text-soft);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.word-kanji-readings {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.word-kanji-missing {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.word-kanji > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.word-kanji--missing .btn {
+  flex: none;
 }
 
 .field input.kanji-input {

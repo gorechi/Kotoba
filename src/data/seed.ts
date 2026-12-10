@@ -119,7 +119,6 @@ function seedCards(
     tags: [],
     script: detectKanaScript(seed.kana) ?? undefined,
     readings: [],
-    examples: [],
     group,
     order: startIndex + index,
     srs: freshSrs(),

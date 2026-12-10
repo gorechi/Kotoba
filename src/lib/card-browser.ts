@@ -1,6 +1,6 @@
 import type { Card, CardTemplate } from '../types'
 import type { Translate } from './i18n'
-import { cardExampleTranslation, cardMeaning } from './content'
+import { cardMeaning } from './content'
 
 export type SortKey =
   | 'created-desc'
@@ -70,11 +70,5 @@ export function cardSearchText(card: Card, t: Translate): string {
   const readings = card.readings
     .map((item) => `${item.kana} ${item.transcription}`)
     .join(' ')
-  const examples = card.examples
-    .map(
-      (item) =>
-        `${item.text} ${item.transcription} ${cardExampleTranslation(card, item, t)}`,
-    )
-    .join(' ')
-  return `${card.front} ${card.reading} ${cardMeaning(card, t)} ${card.note} ${card.mnemonic} ${card.tags.join(' ')} ${readings} ${examples}`.toLowerCase()
+  return `${card.front} ${card.reading} ${cardMeaning(card, t)} ${card.note} ${card.mnemonic} ${card.tags.join(' ')} ${readings}`.toLowerCase()
 }

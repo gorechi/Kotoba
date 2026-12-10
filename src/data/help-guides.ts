@@ -640,8 +640,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Что даёт шаблон',
         'What a template changes',
-        'Кана — знак и чтение; кандзи — иероглиф, чтения и слова с этим кандзи; слово — слово, чтение и перевод; глагол и прилагательное добавляют блок форм.',
-        'Kana has the character and reading; kanji has the character, readings, and words with it; word has the word, reading, and meaning; verb and adjective add the forms panel.',
+        'Кана — знак и чтение; кандзи — иероглиф, чтения и слова с этим кандзи; слово — слово, чтение и перевод; глагол и прилагательное добавляют блок форм. У слова, глагола и прилагательного справа показываются карточки кандзи, которые встречаются в слове; отсутствующие можно создать оттуда же.',
+        'Kana has the character and reading; kanji has the character, readings, and words with it; word has the word, reading, and meaning; verb and adjective add the forms panel. Word, verb, and adjective cards show the kanji cards found in the word on the right; missing ones can be created there.',
       ),
       step(
         'Смените у карточки',

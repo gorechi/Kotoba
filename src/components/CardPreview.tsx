@@ -1,15 +1,18 @@
+import { useState } from 'react'
 import type { Card, Deck } from '../types'
 import { useI18n } from '../lib/i18n-react'
 import { useStore } from '../state/store'
 import { cardMeaning, cardSpeakText, deckTitle } from '../lib/content'
 import { cardTemplateName } from '../lib/card-templates'
-import { linkedWordsForKanji } from '../lib/card-links'
+import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
 import { STATUS_LABEL_KEY, cardStatus } from '../lib/card-browser'
 import { dueLabel, formatDate } from '../lib/utils'
 import { speakJa } from '../lib/tts'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { CardFormsView } from './CardFormsView'
+import { CardForm } from './CardForm'
+import { WordKanjiPanel } from './WordKanjiPanel'
 
 interface CardPreviewProps {
   card: Card
@@ -21,12 +24,29 @@ interface CardPreviewProps {
 export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
   const { t } = useI18n()
   const { data } = useStore()
+  const [kanjiPreview, setKanjiPreview] = useState<Card | null>(null)
+  const [createKanji, setCreateKanji] = useState<string | null>(null)
   const now = Date.now()
   const hasForms = card.template === 'verb' || card.template === 'adjective'
   const linkedWords =
     card.template === 'kanji'
       ? linkedWordsForKanji(data.cards, card.front)
       : []
+  const wordKanjiLinks =
+    card.template === 'kanji'
+      ? []
+      : kanjiCardsForWord(data.cards, card.front, card.deckId)
+  const side =
+    hasForms || wordKanjiLinks.length > 0 ? (
+      <div className="side-stack">
+        <WordKanjiPanel
+          links={wordKanjiLinks}
+          onPreview={setKanjiPreview}
+          onCreate={setCreateKanji}
+        />
+        {hasForms && <CardFormsView card={card} panel />}
+      </div>
+    ) : undefined
 
   return (
     <Modal
@@ -34,7 +54,7 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
       subtitle={deck ? deckTitle(deck, t) : undefined}
       onClose={onClose}
       className={hasForms ? 'modal-preview-forms' : undefined}
-      side={hasForms ? <CardFormsView card={card} panel /> : undefined}
+      side={side}
       footer={
         <button className="btn btn-ghost" onClick={onClose}>
           {t('common.close')}
@@ -156,6 +176,27 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
           </div>
         )}
       </div>
+      {kanjiPreview && (
+        <CardPreview
+          card={kanjiPreview}
+          deck={data.decks.find(
+            (item) => item.id === kanjiPreview.deckId,
+          )}
+          onClose={() => setKanjiPreview(null)}
+        />
+      )}
+      {createKanji && (
+        <CardForm
+          deckId={card.deckId}
+          allowDeckChange
+          initialDeckId={card.deckId}
+          initialTemplate="kanji"
+          initialFront={createKanji}
+          allowedTemplates={['kanji']}
+          idPrefix="create-kanji"
+          onClose={() => setCreateKanji(null)}
+        />
+      )}
     </Modal>
   )
 }

@@ -286,6 +286,127 @@ describe('CardForm', () => {
     expect(store.update).not.toHaveBeenCalled()
   })
 
+  it('показывает карточку кандзи для слова', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'kanji-water',
+        deckId: 'deck-1',
+        template: 'kanji',
+        front: '水',
+        meaning: 'вода',
+      }),
+    ]
+
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        initialFront="水"
+        onClose={() => {}}
+      />,
+    )
+
+    const side = document.querySelector('.modal-side')
+    expect(side?.textContent).toContain('kanjiLinks.title')
+    expect(document.querySelector('.word-kanji--missing')).toBeNull()
+
+    fireEvent.click(document.querySelector('.word-kanji') as Element)
+    expect(screen.getByText('browser.previewTitle')).toBeTruthy()
+    expect(screen.getAllByRole('dialog')).toHaveLength(2)
+  })
+
+  it('открывает форму кандзи для слова без карточки', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        initialFront="水"
+        onClose={() => {}}
+      />,
+    )
+
+    expect(document.querySelector('.word-kanji--missing')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('kanjiLinks.create'))
+    const dialogs = screen.getAllByRole('dialog')
+    expect(dialogs).toHaveLength(2)
+
+    const nested = dialogs[1]
+    expect(
+      (within(nested).getByLabelText('kanjiForm.kanji') as HTMLInputElement)
+        .value,
+    ).toBe('水')
+  })
+
+  it('создаёт карточку кандзи из слова', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        initialFront="水"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.click(screen.getByText('kanjiLinks.create'))
+    const nested = screen.getAllByRole('dialog')[1]
+
+    fireEvent.change(within(nested).getByLabelText('kanjiForm.meaning'), {
+      target: { value: 'вода' },
+    })
+    fireEvent.click(within(nested).getByText('kanjiForm.add'))
+
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: { template: string; front: string; deckId: string }[]
+    }
+    const next = update(store.data)
+    expect(next.cards[0]).toMatchObject({
+      template: 'kanji',
+      front: '水',
+      deckId: 'deck-1',
+    })
+  })
+
+  it('не показывает кандзи для слова без иероглифов', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        initialFront="ひらがな"
+        onClose={() => {}}
+      />,
+    )
+
+    expect(document.querySelector('.modal-side')).toBeNull()
+  })
+
+  it('показывает кандзи выше форм глагола', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'kanji-eat',
+        deckId: 'deck-1',
+        template: 'kanji',
+        front: '食',
+        meaning: 'еда',
+      }),
+    ]
+
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="verb"
+        initialFront="食べる"
+        onClose={() => {}}
+      />,
+    )
+
+    const text = document.querySelector('.modal-side')?.textContent ?? ''
+    expect(text).toContain('kanjiLinks.title')
+    expect(text.indexOf('kanjiLinks.title')).toBeLessThan(
+      text.indexOf('verbForm.title'),
+    )
+  })
+
   it('отключает шаблон Кандзи, если слово не один иероглиф', () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
@@ -592,7 +713,8 @@ describe('CardForm', () => {
     expect(document.querySelector('.modal-side')).toBeTruthy()
 
     fireEvent.click(screen.getByText('cardForm.templateMismatchAction'))
-    expect(document.querySelector('.modal-side')).toBeNull()
+    expect(screen.queryByText('kanjiForm.sideTitle')).toBeNull()
+    expect(screen.getByText('kanjiLinks.title')).toBeTruthy()
     expect(
       document.querySelector('#card-template .select-value')?.textContent,
     ).toBe('word')

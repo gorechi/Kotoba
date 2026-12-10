@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { CardPreview } from './CardPreview'
 import { makeCard, makeDeck } from '../test/factories'
-import type { Card } from '../types'
+import type { Card, Deck } from '../types'
 
 const { store } = vi.hoisted(() => ({
   store: {
     data: {
       cards: [] as Card[],
+      decks: [] as Deck[],
+      settings: { defaultTranscription: 'romaji', duplicateAction: 'ask' },
     },
+    update: vi.fn(),
+    trackWork: vi.fn(),
   },
 }))
 
@@ -25,8 +29,14 @@ vi.mock('../lib/tts', () => ({
   speakJa: vi.fn(async () => ({ ok: true })),
 }))
 
+vi.mock('./FitText', () => ({
+  FitText: () => null,
+}))
+
 beforeEach(() => {
   store.data.cards = []
+  store.data.decks = []
+  store.update.mockClear()
 })
 
 afterEach(cleanup)
@@ -70,5 +80,97 @@ describe('CardPreview', () => {
     expect(screen.getByText('kanjiForm.words')).toBeTruthy()
     expect(screen.getByText('水曜 — suiyou — среда')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'session.listen' })).toBeTruthy()
+  })
+
+  it('показывает карточки кандзи для слова', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'kanji-water',
+        deckId: 'deck-1',
+        template: 'kanji',
+        front: '水',
+        meaning: 'вода',
+      }),
+    ]
+
+    render(
+      <CardPreview
+        card={makeCard({
+          id: 'word-water',
+          deckId: 'deck-1',
+          template: 'word',
+          front: '水',
+          reading: 'mizu',
+          meaning: 'вода',
+        })}
+        onClose={() => {}}
+      />,
+    )
+
+    expect(screen.getByText('kanjiLinks.title')).toBeTruthy()
+    expect(document.querySelector('.word-kanji--missing')).toBeNull()
+
+    fireEvent.click(document.querySelector('.word-kanji') as Element)
+    expect(screen.getAllByRole('dialog')).toHaveLength(2)
+  })
+
+  it('предлагает создать карточку для кандзи без карточки', () => {
+    render(
+      <CardPreview
+        card={makeCard({
+          id: 'word-water',
+          deckId: 'deck-1',
+          template: 'word',
+          front: '水',
+          reading: 'mizu',
+          meaning: 'вода',
+        })}
+        onClose={() => {}}
+      />,
+    )
+
+    expect(screen.getByText('kanjiLinks.create')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('kanjiLinks.create'))
+    const dialogs = screen.getAllByRole('dialog')
+    expect(dialogs).toHaveLength(2)
+
+    const nested = dialogs[1]
+    expect(
+      (within(nested).getByLabelText('kanjiForm.kanji') as HTMLInputElement)
+        .value,
+    ).toBe('水')
+  })
+
+  it('ставит кандзи выше форм прилагательного', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'kanji-water',
+        deckId: 'deck-1',
+        template: 'kanji',
+        front: '水',
+        meaning: 'вода',
+      }),
+    ]
+
+    render(
+      <CardPreview
+        card={makeCard({
+          id: 'adj-watery',
+          deckId: 'deck-1',
+          template: 'adjective',
+          front: '水っぽい',
+          reading: 'mizuppoi',
+          meaning: 'водянистый',
+        })}
+        onClose={() => {}}
+      />,
+    )
+
+    const text = document.querySelector('.modal-side')?.textContent ?? ''
+    expect(text.indexOf('kanjiLinks.title')).toBeGreaterThanOrEqual(0)
+    expect(text.indexOf('kanjiLinks.title')).toBeLessThan(
+      text.indexOf('adjectiveForm.title'),
+    )
   })
 })

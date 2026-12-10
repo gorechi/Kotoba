@@ -168,8 +168,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Посмотрите карточку',
         'Preview a card',
-        'Иконка глаза открывает просмотр: шаблон, чтения, примеры, формы глаголов и прилагательных, статус, интервал, дата создания и теги. Это не редактирование.',
-        'The eye icon opens a preview with the template, readings, examples, forms for verbs and adjectives, status, interval, creation date, and tags. It does not edit the card.',
+        'Иконка глаза открывает просмотр: шаблон, чтения, слова с этим кандзи, формы глаголов и прилагательных, статус, интервал, дата создания и теги. Это не редактирование.',
+        'The eye icon opens a preview with the template, readings, words with this kanji, forms for verbs and adjectives, status, interval, creation date, and tags. It does not edit the card.',
       ),
       step(
         'Выберите карточки',
@@ -263,8 +263,8 @@ export const HELP_GUIDES: HelpGuide[] = [
     note: {
       title: L('Совет', 'Tip'),
       text: L(
-        'Во встроенных колодах каны карточки защищены от изменений. Создайте свою колоду каны — и добавляйте в неё любые знаки, слова и примеры.',
-        'Cards in built-in kana decks are protected. Create your own kana deck to add any characters, words, and examples.',
+        'Во встроенных колодах каны карточки защищены от изменений. Создайте свою колоду каны — и добавляйте в неё любые знаки и слова.',
+        'Cards in built-in kana decks are protected. Create your own kana deck to add any characters and words.',
       ),
     },
     target: {
@@ -738,8 +738,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Переверните карточку',
         'Flip the card',
-        'Нажмите на карточку или пробел. Появится ответ: чтение, перевод, примеры и, для глаголов и прилагательных, формы.',
-        'Click the card or press Space. The answer appears: reading, meaning, examples, and forms for verbs and adjectives.',
+        'Нажмите на карточку или пробел. Появится ответ: чтение, перевод и, для глаголов и прилагательных, формы.',
+        'Click the card or press Space. The answer appears: reading, meaning, and forms for verbs and adjectives.',
       ),
       step(
         'Поставьте оценку',

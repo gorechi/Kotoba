@@ -192,8 +192,6 @@ export interface Card {
   script?: KanaScript
   /** Чтения иероглифа: кана + транскрипция (для карточек-иероглифов). */
   readings: CardReading[]
-  /** Примеры использования (для карточек-иероглифов). */
-  examples: CardExample[]
   group: CardGroup
   order: number
   srs: SrsState
@@ -205,17 +203,6 @@ export interface CardReading {
   id: string
   kana: string
   transcription: string
-}
-
-/** Пример использования иероглифа. */
-export interface CardExample {
-  id: string
-  /** Иероглифическое написание слова или фразы. */
-  text: string
-  /** Транскрипция. */
-  transcription: string
-  /** Перевод на русский. */
-  translation: string
 }
 
 export interface Deck {

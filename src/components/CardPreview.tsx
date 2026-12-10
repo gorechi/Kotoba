@@ -1,13 +1,14 @@
 import type { Card, Deck } from '../types'
 import { useI18n } from '../lib/i18n-react'
-import { cardExampleTranslation, cardMeaning, cardSpeakText, deckTitle } from '../lib/content'
+import { useStore } from '../state/store'
+import { cardMeaning, cardSpeakText, deckTitle } from '../lib/content'
 import { cardTemplateName } from '../lib/card-templates'
+import { linkedWordsForKanji } from '../lib/card-links'
 import { STATUS_LABEL_KEY, cardStatus } from '../lib/card-browser'
 import { dueLabel, formatDate } from '../lib/utils'
 import { speakJa } from '../lib/tts'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
-import { SpeakButton } from './SpeakButton'
 import { CardFormsView } from './CardFormsView'
 
 interface CardPreviewProps {
@@ -19,8 +20,13 @@ interface CardPreviewProps {
 /** Модалка просмотра карточки — общая для «Карточек» и экрана колоды. */
 export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
   const { t } = useI18n()
+  const { data } = useStore()
   const now = Date.now()
   const hasForms = card.template === 'verb' || card.template === 'adjective'
+  const linkedWords =
+    card.template === 'kanji'
+      ? linkedWordsForKanji(data.cards, card.front)
+      : []
 
   return (
     <Modal
@@ -130,22 +136,19 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
             </ul>
           </div>
         )}
-        {card.examples.length > 0 && (
-          <div className="browser-preview-section browser-preview-examples">
-            <span>{t('browser.examples')}</span>
+        {linkedWords.length > 0 && (
+          <div className="browser-preview-section">
+            <span>{t('kanjiForm.words')}</span>
             <ul>
-              {card.examples.map((item) => {
-                const translation = cardExampleTranslation(card, item, t)
+              {linkedWords.map((item) => {
+                const meaning = cardMeaning(item, t)
                 return (
                   <li key={item.id}>
-                    <span className="browser-preview-example-text">
-                      {item.text}
-                      {item.transcription ? ` — ${item.transcription}` : ''}
-                      {translation ? ` — ${translation}` : ''}
+                    <span className="browser-preview-word">
+                      {item.front}
+                      {item.reading ? ` — ${item.reading}` : ''}
+                      {meaning ? ` — ${meaning}` : ''}
                     </span>
-                    {item.text.trim() && (
-                      <SpeakButton text={item.text} label={t('session.listenExample')} />
-                    )}
                   </li>
                 )
               })}

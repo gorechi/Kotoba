@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cardExampleTranslation,
   cardMeaning,
   cardNote,
   cardSpeakText,
@@ -71,37 +70,6 @@ describe('cardMeaning', () => {
 
   it('возвращает пустую строку, если значения нет', () => {
     expect(cardMeaning(makeCard({ id: 'custom', meaning: '' }), translator())).toBe('')
-  })
-})
-
-describe('cardExampleTranslation', () => {
-  it('отдаёт приоритет своему переводу', () => {
-    const card = makeCard()
-    const example = {
-      id: 'example-001-1',
-      text: 'ご飯',
-      transcription: 'гохан',
-      translation: 'рис',
-    }
-    expect(cardExampleTranslation(card, example, translator())).toBe('рис')
-  })
-
-  it('берёт перевод встроенного примера', () => {
-    const card = makeCard({ id: 'kanji-n5-001' })
-    const example = {
-      id: 'example-001-1',
-      text: 'ご飯',
-      transcription: 'гохан',
-      translation: '',
-    }
-    expect(
-      cardExampleTranslation(card, example, translator({ 'kanji.n5.001.example.1': 'еда' })),
-    ).toBe('еда')
-  })
-
-  it('возвращает пустую строку для неизвестного примера', () => {
-    const example = { id: 'other', text: '', transcription: '', translation: '' }
-    expect(cardExampleTranslation(makeCard(), example, translator())).toBe('')
   })
 })
 

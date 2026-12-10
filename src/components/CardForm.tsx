@@ -19,6 +19,7 @@ import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { CARD_TEMPLATES, cardTemplateName } from '../lib/card-templates'
+import { linkedWordsForKanji } from '../lib/card-links'
 import {
   VERB_CLASSES,
   VERB_CLASS_LABEL_KEYS,
@@ -197,24 +198,10 @@ export function CardForm({
   const [linkedPreview, setLinkedPreview] = useState<Card | null>(null)
   const [addWordOpen, setAddWordOpen] = useState(false)
   const [error, setError] = useState('')
-  const linkedWords = useMemo(() => {
-    if (!isKanji) return []
-    const kanji = front.trim()
-    if (!isSingleKanji(kanji)) return []
-
-    return data.cards
-      .filter(
-        (item) =>
-          (item.template === 'word' ||
-            item.template === 'verb' ||
-            item.template === 'adjective') &&
-          item.front.includes(kanji),
-      )
-      .sort(
-        (a, b) =>
-          a.front.length - b.front.length || a.createdAt - b.createdAt,
-      )
-  }, [data.cards, front, isKanji])
+  const linkedWords = useMemo(
+    () => (isKanji ? linkedWordsForKanji(data.cards, front) : []),
+    [data.cards, front, isKanji],
+  )
   const [duplicateDialog, setDuplicateDialog] = useState<{
     mode: 'ask' | 'deny'
     cards: Card[]
@@ -566,7 +553,6 @@ export function CardForm({
         ? ''
         : meaning.trim()
     const savedReadings = isKanji ? cleanReadings : (card?.readings ?? [])
-    const savedExamples = card?.examples ?? []
     const formsMismatch = templateMismatch !== null
     const generatedVerbForms =
       template === 'verb' && !formsMismatch
@@ -634,7 +620,6 @@ export function CardForm({
           jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
           frequency: parsedFrequency > 0 ? parsedFrequency : undefined,
           readings: savedReadings,
-          examples: savedExamples,
           group: 'custom',
           order: maxOrder + 1,
           srs: freshSrs(),
@@ -663,7 +648,6 @@ export function CardForm({
                   jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
                   frequency: parsedFrequency > 0 ? parsedFrequency : undefined,
                   readings: savedReadings,
-                  examples: savedExamples,
                 }
               : item,
           ),

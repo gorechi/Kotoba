@@ -61,7 +61,6 @@ export function makeCard(patch: Partial<Card> = {}): Card {
     mnemonic: '',
     tags: [],
     readings: [],
-    examples: [],
     group: 'custom',
     order: 0,
     srs: makeSrs(),

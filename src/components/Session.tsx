@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { QueueItem, Rating, RatingUndo, StudyMode } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
-import { cardExampleTranslation, cardMeaning, deckTitle } from '../lib/content'
+import { cardMeaning, deckTitle } from '../lib/content'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
 import { requeueAgain } from '../lib/session-queue'
@@ -11,7 +11,6 @@ import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
 import { FitText } from './FitText'
 import { Icon } from './Icon'
 import { CardForm } from './CardForm'
-import { SpeakButton } from './SpeakButton'
 import { CardFormsView } from './CardFormsView'
 import { useSessionShortcuts } from './session/useSessionShortcuts'
 
@@ -768,42 +767,10 @@ export function Session({
                         ))}
                       </div>
                     )}
-                    {card.examples.length > 0 && (
-                      <div className="kanji-usages">
-                        <div className="kanji-usage-label">{t('session.examples')}</div>
-                        {card.examples.map((item) => {
-                          const translation = cardExampleTranslation(card, item, t)
-                          return (
-                            <div className="kanji-usage" key={item.id}>
-                              <div className="kanji-usage-line">
-                                <div className="kanji-usage-jp">
-                                  {item.text}
-                                  {item.transcription && (
-                                    <span className="kanji-usage-transcription">
-                                      {item.transcription}
-                                    </span>
-                                  )}
-                                </div>
-                                {item.text.trim() && (
-                                  <SpeakButton
-                                    text={item.text}
-                                    label={t('session.listenExample')}
-                                  />
-                                )}
-                              </div>
-                              {translation && (
-                                <div className="kanji-usage-translation">{translation}</div>
-                              )}
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
                     {card.note && <p className="answer-note">{card.note}</p>}
                     {!isWriting &&
                       !meaningText &&
                       card.readings.length === 0 &&
-                      card.examples.length === 0 &&
                       !card.note && <div className="answer-meaning">{card.front}</div>}
                   </div>
                 ) : (

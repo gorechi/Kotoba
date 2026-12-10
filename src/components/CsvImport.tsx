@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import type { Card, CardExample, CardReading, CardTemplate, Deck } from '../types'
+import type { Card, CardReading, CardTemplate, Deck } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { deckTitle, isProtectedDeck } from '../lib/content'
@@ -30,9 +30,6 @@ type ImportField =
   | 'frequency'
   | 'readingKana'
   | 'readingTranscription'
-  | 'exampleText'
-  | 'exampleTranscription'
-  | 'exampleTranslation'
 
 interface FieldDef {
   key: ImportField
@@ -55,9 +52,6 @@ const KANJI_FIELDS: FieldDef[] = [
   { key: 'meaning', labelKey: 'data.fieldMeaning', required: true },
   { key: 'readingKana', labelKey: 'data.fieldReadingKana' },
   { key: 'readingTranscription', labelKey: 'data.fieldReadingTranscription' },
-  { key: 'exampleText', labelKey: 'data.fieldExampleText' },
-  { key: 'exampleTranscription', labelKey: 'data.fieldExampleTranscription' },
-  { key: 'exampleTranslation', labelKey: 'data.fieldExampleTranslation' },
   { key: 'note', labelKey: 'data.fieldNote' },
   { key: 'tags', labelKey: 'data.fieldTags' },
   { key: 'jlpt', labelKey: 'data.fieldJlpt' },
@@ -314,7 +308,6 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         jlpt: parseJlpt(cell(row, 'jlpt')),
         frequency: parseFrequency(cell(row, 'frequency')),
         readings: [],
-        examples: [],
         group: 'custom',
         script: detectKanaScript(front) ?? undefined,
         order,
@@ -337,21 +330,6 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         ? [{ id: uid('reading'), kana: readingKana, transcription }]
         : []
 
-    const exampleText = cell(row, 'exampleText')
-    const exampleTranscription = cell(row, 'exampleTranscription')
-    const exampleTranslation = cell(row, 'exampleTranslation')
-    const examples: CardExample[] =
-      exampleText || exampleTranscription || exampleTranslation
-        ? [
-            {
-              id: uid('example'),
-              text: exampleText,
-              transcription: exampleTranscription,
-              translation: exampleTranslation,
-            },
-          ]
-        : []
-
     const meaning = cell(row, 'meaning')
     if (!meaning && !readings.length) return null
 
@@ -368,7 +346,6 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       jlpt: parseJlpt(cell(row, 'jlpt')),
       frequency: parseFrequency(cell(row, 'frequency')),
       readings,
-      examples,
       group: 'custom',
       script: detectKanaScript(front) ?? undefined,
       order,
@@ -528,13 +505,6 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         } else {
           if (mapped('readingKana') || mapped('readingTranscription')) {
             next.readings = draft.readings
-          }
-          if (
-            mapped('exampleText') ||
-            mapped('exampleTranscription') ||
-            mapped('exampleTranslation')
-          ) {
-            next.examples = draft.examples
           }
         }
         if (mapped('note')) next.note = draft.note

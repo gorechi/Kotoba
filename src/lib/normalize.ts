@@ -4,7 +4,6 @@ import type {
   AppData,
   AutoBackupFrequency,
   Card,
-  CardExample,
   CardGroup,
   CardReading,
   CustomStudyKind,
@@ -47,7 +46,7 @@ import { ADJECTIVE_CLASSES, ADJECTIVE_FORMS } from './adjective-forms'
 import { normalizeDuplicateAction } from './duplicate-action'
 import { DEFAULT_TRASH_RETENTION_DAYS, MAX_TRASH_RETENTION_DAYS, pruneTrash } from './trash'
 import { createBaseSeedData, createSeedData } from '../data/seed'
-import { LEGACY_N5_EXAMPLES, LEGACY_N5_MEANINGS } from '../data/legacy-n5'
+import { LEGACY_N5_MEANINGS } from '../data/legacy-n5'
 import { DEFAULT_LOCALE, isLocaleCode } from './i18n'
 
 const THEMES: Theme[] = ['light', 'dark', 'system']
@@ -200,25 +199,6 @@ function normalizeReadings(raw: unknown): CardReading[] {
   return result
 }
 
-function normalizeExamples(raw: unknown): CardExample[] {
-  if (!Array.isArray(raw)) return []
-  const result: CardExample[] = []
-  for (const item of raw) {
-    if (!isObj(item)) continue
-    const text = str(item.text).trim()
-    const transcription = str(item.transcription).trim()
-    const translation = str(item.translation).trim()
-    if (!text && !transcription && !translation) continue
-    result.push({
-      id: typeof item.id === 'string' && item.id ? item.id : uid('example'),
-      text,
-      transcription,
-      translation,
-    })
-  }
-  return result
-}
-
 function normalizeVerbClass(raw: unknown): VerbClass | undefined {
   return VERB_CLASSES.includes(raw as VerbClass) ? (raw as VerbClass) : undefined
 }
@@ -278,7 +258,6 @@ function normalizeCard(
     srs.lastMistakeAt = legacyMistakeAt
   }
   const readings = normalizeReadings(raw.readings)
-  const examples = normalizeExamples(raw.examples)
   const deckTemplate = templateByDeck?.get(raw.deckId)
   const singleKana =
     group !== 'custom' &&
@@ -286,7 +265,7 @@ function normalizeCard(
   const template: CardTemplate = isCardTemplate(raw.template)
     ? raw.template
     : deckTemplate ??
-      (readings.length || examples.length
+      (readings.length
         ? 'kanji'
         : singleKana
           ? 'kana'
@@ -313,7 +292,6 @@ function normalizeCard(
     // при каждой загрузке, чтобы старые карточки получили его автоматически.
     script: detectKanaScript(raw.front) ?? undefined,
     readings,
-    examples,
     group,
     order: num(raw.order, 0),
     srs,
@@ -733,15 +711,6 @@ function stripLegacyN5Text(cards: Card[]): void {
     const legacyMeaning = LEGACY_N5_MEANINGS[number]
     if (legacyMeaning && card.meaning === legacyMeaning) {
       card.meaning = ''
-    }
-
-    for (const example of card.examples) {
-      const exampleNumber = example.id.match(/^example-\d{3}-(\d+)$/)?.[1]
-      if (!exampleNumber) continue
-      const legacyText = LEGACY_N5_EXAMPLES[number]?.[exampleNumber]
-      if (legacyText && example.translation === legacyText) {
-        example.translation = ''
-      }
     }
   }
 }

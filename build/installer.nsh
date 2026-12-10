@@ -24,6 +24,15 @@
 
 ; Строки страницы. Вставляется после addLangs, когда языки уже загружены.
 !macro customHeader
+  ; electron-builder отключает сохранение ярлыков, если разрешено менять папку
+  ; установки, — но только когда установщик запущен без /updated. Ручной
+  ; установщик поверх старой версии поэтому удалял ярлыки и откреплял
+  ; приложение от панели задач. Страница выбора папки к этому моменту уже
+  ; объявлена, так что снимаем флаг только для логики обновления ярлыков.
+  !ifdef allowToChangeInstallationDirectory
+    !undef allowToChangeInstallationDirectory
+  !endif
+
   LangString KOTOBA_LANG_TITLE 1033 "Choose the installation language"
   LangString KOTOBA_LANG_TITLE 1049 "Выберите язык установки"
   LangString KOTOBA_LANG_TITLE 3082 "Elige el idioma de instalación"

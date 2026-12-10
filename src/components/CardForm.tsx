@@ -60,6 +60,7 @@ import { Select } from './Select'
 import { TagInput } from './TagInput'
 import { DuplicateCardsDialog, DuplicateDenyDialog } from './DuplicateCardsDialog'
 import { FormsPanel } from './FormsPanel'
+import { CardSidePanel } from './CardSidePanel'
 import { useGeneratedForms } from './useGeneratedForms'
 import { Modal } from './Modal'
 
@@ -218,11 +219,11 @@ export function CardForm({
     }
   }, [])
 
-  // Для уже заполненной карточки проверяем часть речи сразу, не дожидаясь
+  // Для уже заполненной карточки проверяем шаблон сразу, не дожидаясь
   // потери фокуса. Так сохранённая карточка с чужим шаблоном не покажет
   // ложные формы при открытии.
   useEffect(() => {
-    if (template !== 'verb' && template !== 'adjective') return
+    if (template === 'kana' || template === 'word') return
     const value = startFront.trim()
     if (!value) return
 
@@ -247,18 +248,44 @@ export function CardForm({
    * Проверяем слово, когда пользователь закончил ввод: на blur, а не на
    * каждый символ. Иначе «いただ» успевает превратиться в «いる».
    */
-  const checkBaseForm = (activeTemplate: CardTemplate = template) => {
+  const checkTemplate = (activeTemplate: CardTemplate = template) => {
     const cleanFront = (frontRef.current?.value ?? front).trim()
-    if (
-      !cleanFront ||
-      (activeTemplate !== 'verb' && activeTemplate !== 'adjective')
-    ) {
+
+    if (!cleanFront) {
       setBaseCandidates([])
       setKeptBase(null)
       setFormsVisible(false)
       setTemplateMismatch(null)
       return
     }
+
+    if (activeTemplate === 'kanji') {
+      const request = suggestionRequestRef.current + 1
+      suggestionRequestRef.current = request
+      setBaseCandidates([])
+      setKeptBase(null)
+      setFormsVisible(false)
+      void detectTemplateMismatch(cleanFront, 'kanji')
+        .then((mismatch) => {
+          if (request !== suggestionRequestRef.current) return
+          setTemplateMismatch(mismatch)
+        })
+        .catch(() => {
+          if (request === suggestionRequestRef.current) {
+            setTemplateMismatch(null)
+          }
+        })
+      return
+    }
+
+    if (activeTemplate !== 'verb' && activeTemplate !== 'adjective') {
+      setBaseCandidates([])
+      setKeptBase(null)
+      setFormsVisible(false)
+      setTemplateMismatch(null)
+      return
+    }
+
     if (dismissedBaseRef.current === `${activeTemplate}\u0000${cleanFront}`) {
       setBaseCandidates([])
       setFormsVisible(true)
@@ -352,8 +379,11 @@ export function CardForm({
     setFormsVisible(false)
     setTemplateMismatch(null)
     dismissedBaseRef.current = ''
-    if ((next === 'verb' || next === 'adjective') && front.trim()) {
-      checkBaseForm(next)
+    if (
+      (next === 'verb' || next === 'adjective' || next === 'kanji') &&
+      front.trim()
+    ) {
+      checkTemplate(next)
     }
   }
 
@@ -741,10 +771,14 @@ export function CardForm({
         <strong>{t('cardForm.templateMismatch')}</strong>
       </div>
       <p className="base-suggestion-body">
-        {t('cardForm.templateMismatchBody', {
-          pos: t(`pos.${templateMismatch.kind}`),
-          template: cardTemplateName(t, templateMismatch.suggested),
-        })}
+        {templateMismatch.reason === 'kanjiCount'
+          ? t('cardForm.kanjiMismatchBody', {
+              template: cardTemplateName(t, templateMismatch.suggested),
+            })
+          : t('cardForm.templateMismatchBody', {
+              pos: t(`pos.${templateMismatch.kind}`),
+              template: cardTemplateName(t, templateMismatch.suggested),
+            })}
       </p>
       <div className="base-suggestion-actions">
         <button
@@ -757,7 +791,9 @@ export function CardForm({
           })}
         </button>
       </div>
-      <p className="field-hint">{t('cardForm.templateMismatchHint')}</p>
+      {templateMismatch.reason === 'partOfSpeech' && (
+        <p className="field-hint">{t('cardForm.templateMismatchHint')}</p>
+      )}
     </div>
   ) : null
 
@@ -936,6 +972,11 @@ export function CardForm({
         }
         onKeyDown={handleKeyDown}
       />
+    ) : template === 'kanji' ? (
+      <CardSidePanel
+        title={t('kanjiForm.sideTitle')}
+        notice={mismatchNotice}
+      />
     ) : undefined
 
   const previewAnswer = (
@@ -1029,6 +1070,7 @@ export function CardForm({
                   className="jp-input"
                   value={front}
                   onChange={(event) => changeFront(event.target.value)}
+                  onBlur={() => checkTemplate()}
                   placeholder="水"
                   maxLength={40}
                   autoFocus
@@ -1045,7 +1087,7 @@ export function CardForm({
                   maxLength={80}
                   autoFocus
                   inputRef={frontRef}
-                  onBlur={checkBaseForm}
+                  onBlur={() => checkTemplate()}
                 />
               )}
             </div>

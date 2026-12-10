@@ -271,8 +271,9 @@ describe('CardForm', () => {
 
   it('предлагает сменить шаблон, если слово не подходит', async () => {
     detectTemplateMismatch.mockResolvedValue({
+      reason: 'partOfSpeech',
       kind: 'adverb',
-      suggested: 'word',
+      suggested: 'kana',
     })
     render(
       <CardForm
@@ -298,13 +299,14 @@ describe('CardForm', () => {
     expect(document.querySelector('.modal-side')).toBeNull()
     expect(
       document.querySelector('#card-template .select-value')?.textContent,
-    ).toBe('word')
+    ).toBe('kana')
   })
 
   it('прячет формы при открытии карточки с чужим шаблоном', async () => {
     detectTemplateMismatch.mockResolvedValue({
+      reason: 'partOfSpeech',
       kind: 'adverb',
-      suggested: 'word',
+      suggested: 'kana',
     })
     const card = makeCard({
       front: 'きちっと',
@@ -322,8 +324,9 @@ describe('CardForm', () => {
 
   it('не сохраняет формы, если слово не подходит к шаблону', async () => {
     detectTemplateMismatch.mockResolvedValue({
+      reason: 'partOfSpeech',
       kind: 'adverb',
-      suggested: 'word',
+      suggested: 'kana',
     })
     render(
       <CardForm
@@ -351,6 +354,56 @@ describe('CardForm', () => {
     const created = update(store.data).cards[0]
     expect(created.adjectiveClass).toBeUndefined()
     expect(created.adjectiveForms).toBeUndefined()
+  })
+
+  it('проверяет, что в шаблоне кандзи ровно один иероглиф', async () => {
+    detectTemplateMismatch.mockResolvedValueOnce(null)
+    detectTemplateMismatch.mockResolvedValueOnce({
+      reason: 'kanjiCount',
+      suggested: 'word',
+    })
+    render(
+      <CardForm deckId="deck-1" initialTemplate="kanji" onClose={() => {}} />,
+    )
+
+    expect(document.querySelector('.modal-side')).toBeTruthy()
+    expect(screen.getByText('kanjiForm.sideTitle')).toBeTruthy()
+
+    const front = screen.getByLabelText('kanjiForm.kanji')
+    fireEvent.change(front, { target: { value: '山' } })
+    fireEvent.blur(front)
+    await waitFor(() => {
+      expect(detectTemplateMismatch).toHaveBeenCalledWith('山', 'kanji')
+    })
+    expect(document.querySelector('.base-suggestion--warning')).toBeNull()
+
+    fireEvent.change(front, { target: { value: '山田' } })
+    fireEvent.blur(front)
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.kanjiMismatchBody')).toBeTruthy()
+    })
+    expect(document.querySelector('.modal-side')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('cardForm.templateMismatchAction'))
+    expect(document.querySelector('.modal-side')).toBeNull()
+    expect(
+      document.querySelector('#card-template .select-value')?.textContent,
+    ).toBe('word')
+  })
+
+  it('показывает предупреждение при открытии кандзи-карточки с несколькими иероглифами', async () => {
+    detectTemplateMismatch.mockResolvedValue({
+      reason: 'kanjiCount',
+      suggested: 'word',
+    })
+    const card = makeCard({ front: '山田', template: 'kanji' })
+
+    render(<CardForm deckId="deck-1" card={card} onClose={() => {}} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.kanjiMismatchBody')).toBeTruthy()
+    })
+    expect(document.querySelector('.modal-side')).toBeTruthy()
   })
 
   it('даёт выбрать базовую форму, если кандидатов несколько', async () => {

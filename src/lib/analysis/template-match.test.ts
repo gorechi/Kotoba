@@ -12,17 +12,20 @@ describe('detectTemplateMismatch', () => {
 
   it('узнаёт наречие в шаблоне прилагательного', async () => {
     expect(await detectTemplateMismatch('きちっと', 'adjective')).toEqual({
+      reason: 'partOfSpeech',
       kind: 'adverb',
-      suggested: 'word',
+      suggested: 'kana',
     })
   })
 
   it('предлагает глагол для глагольной формы в шаблоне прилагательного', async () => {
     expect(await detectTemplateMismatch('食べた', 'adjective')).toEqual({
+      reason: 'partOfSpeech',
       kind: 'verb',
       suggested: 'verb',
     })
     expect(await detectTemplateMismatch('勉強します', 'adjective')).toEqual({
+      reason: 'partOfSpeech',
       kind: 'verb',
       suggested: 'verb',
     })
@@ -30,18 +33,50 @@ describe('detectTemplateMismatch', () => {
 
   it('предлагает прилагательное для прилагательного в шаблоне глагола', async () => {
     expect(await detectTemplateMismatch('美しい', 'verb')).toEqual({
+      reason: 'partOfSpeech',
       kind: 'adjective',
       suggested: 'adjective',
     })
     expect(await detectTemplateMismatch('静か', 'verb')).toEqual({
+      reason: 'partOfSpeech',
       kind: 'naAdjective',
       suggested: 'adjective',
     })
   })
 
-  it('предлагает карточку-слово для существительного', async () => {
+  it('выбирает шаблон по написанию для остальных слов', async () => {
     expect(await detectTemplateMismatch('水', 'verb')).toEqual({
+      reason: 'partOfSpeech',
       kind: 'noun',
+      suggested: 'kanji',
+    })
+    expect(await detectTemplateMismatch('日本', 'verb')).toEqual({
+      reason: 'partOfSpeech',
+      kind: 'noun',
+      suggested: 'word',
+    })
+    expect(await detectTemplateMismatch('これ', 'adjective')).toEqual({
+      reason: 'partOfSpeech',
+      kind: 'noun',
+      suggested: 'kana',
+    })
+    expect(await detectTemplateMismatch('コーヒー', 'verb')).toEqual({
+      reason: 'partOfSpeech',
+      kind: 'noun',
+      suggested: 'kana',
+    })
+  })
+
+  it('проверяет, что в шаблоне кандзи ровно один иероглиф', async () => {
+    expect(await detectTemplateMismatch('山', 'kanji')).toBeNull()
+    expect(await detectTemplateMismatch(' 山 ', 'kanji')).toBeNull()
+    expect(await detectTemplateMismatch('', 'kanji')).toBeNull()
+    expect(await detectTemplateMismatch('山田', 'kanji')).toEqual({
+      reason: 'kanjiCount',
+      suggested: 'word',
+    })
+    expect(await detectTemplateMismatch('食べる', 'kanji')).toEqual({
+      reason: 'kanjiCount',
       suggested: 'word',
     })
   })

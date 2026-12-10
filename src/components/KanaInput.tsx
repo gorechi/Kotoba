@@ -27,6 +27,7 @@ interface KanaInputProps {
   autoFocus?: boolean
   inputRef?: RefObject<HTMLInputElement | null>
   tip?: string
+  ariaLabel?: string
   onBlur?: () => void
 }
 
@@ -41,6 +42,7 @@ export function KanaInput({
   autoFocus,
   inputRef,
   tip,
+  ariaLabel,
   onBlur,
 }: KanaInputProps) {
   const { t } = useI18n()
@@ -147,6 +149,7 @@ export function KanaInput({
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}
+          aria-label={ariaLabel}
         />
         <div className="kana-modes" role="group" aria-label={t('kanaInput.modeAria')}>
           {modes.map((option) => (

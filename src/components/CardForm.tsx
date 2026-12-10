@@ -179,6 +179,7 @@ export function CardForm({
   const [readings, setReadings] = useState<CardReading[]>(() =>
     card?.readings.length ? card.readings : [emptyReading()],
   )
+  const [readingModes, setReadingModes] = useState<Record<string, KanaMode>>({})
   const [examples, setExamples] = useState<CardExample[]>(() => {
     if (!card?.examples.length) return [emptyExample()]
     return card.examples.map((item) => ({
@@ -503,6 +504,12 @@ export function CardForm({
 
   const addReading = () => setReadings((prev) => [...prev, emptyReading()])
   const removeReading = (id: string) => {
+    setReadingModes((current) => {
+      if (!(id in current)) return current
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
     setReadings((prev) =>
       prev.length > 1 ? prev.filter((item) => item.id !== id) : [emptyReading()],
     )
@@ -517,6 +524,7 @@ export function CardForm({
 
   const resetRows = () => {
     setReadings([emptyReading()])
+    setReadingModes({})
     setExamples([emptyExample()])
   }
 
@@ -817,16 +825,23 @@ export function CardForm({
         </div>
         {readings.map((item, index) => (
           <div className="kanji-row" key={item.id}>
-            <input
-              className="jp-input"
+            <KanaInput
+              id={`reading-kana-${item.id}`}
               value={item.kana}
-              onChange={(event) =>
-                changeReadingKana(item.id, event.target.value)
+              onChange={(value) => changeReadingKana(item.id, value)}
+              mode={
+                readingModes[item.id] ??
+                guessKanaMode(item.kana, 'hiragana')
+              }
+              onModeChange={(mode) =>
+                setReadingModes((current) => ({
+                  ...current,
+                  [item.id]: mode,
+                }))
               }
               placeholder={index === 0 ? 'みず' : 'すい'}
-              aria-label={t('kanjiForm.readingKanaAria')}
               maxLength={60}
-              spellCheck={false}
+              ariaLabel={t('kanjiForm.readingKanaAria')}
             />
             <input
               value={item.transcription}
@@ -872,33 +887,35 @@ export function CardForm({
         </div>
         {examples.map((item, index) => (
           <div className="kanji-example" key={item.id}>
-            <input
-              className="jp-input"
-              value={item.text}
-              onChange={(event) =>
-                changeExampleText(item.id, event.target.value)
-              }
-              placeholder={index === 0 ? '水を飲む' : '水が冷たい'}
-              aria-label={t('kanjiForm.exampleJpAria')}
-              maxLength={160}
-              spellCheck={false}
-            />
-            <input
-              value={item.transcription}
-              onChange={(event) =>
-                updateExample(item.id, {
-                  transcription: event.target.value,
-                })
-              }
-              placeholder={
-                defaultTranscription === 'cyrillic'
-                  ? t('kanjiForm.exampleTranscriptionCyrillic')
-                  : t('kanjiForm.exampleTranscriptionRomaji')
-              }
-              aria-label={t('kanjiForm.exampleTranscriptionAria')}
-              maxLength={160}
-              spellCheck={false}
-            />
+            <div className="kanji-example-row">
+              <input
+                className="jp-input"
+                value={item.text}
+                onChange={(event) =>
+                  changeExampleText(item.id, event.target.value)
+                }
+                placeholder={index === 0 ? '水を飲む' : '水が冷たい'}
+                aria-label={t('kanjiForm.exampleJpAria')}
+                maxLength={160}
+                spellCheck={false}
+              />
+              <input
+                value={item.transcription}
+                onChange={(event) =>
+                  updateExample(item.id, {
+                    transcription: event.target.value,
+                  })
+                }
+                placeholder={
+                  defaultTranscription === 'cyrillic'
+                    ? t('kanjiForm.exampleTranscriptionCyrillic')
+                    : t('kanjiForm.exampleTranscriptionRomaji')
+                }
+                aria-label={t('kanjiForm.exampleTranscriptionAria')}
+                maxLength={160}
+                spellCheck={false}
+              />
+            </div>
             <input
               value={item.translation}
               onChange={(event) =>

@@ -587,9 +587,23 @@
 }
 
 .kanji-row {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 28px;
   gap: 6px;
+  align-items: start;
+}
+
+.kanji-row .kana-input {
+  min-width: 0;
+}
+
+.kanji-row .kana-input-shell > input {
+  padding-right: 76px;
+}
+
+.kanji-row .kanji-remove {
+  align-self: start;
+  justify-self: end;
 }
 
 .kanji-remove {
@@ -626,6 +640,12 @@
 .kanji-example {
   display: flex;
   flex-direction: column;
+  gap: 6px;
+}
+
+.kanji-example-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
 }
 

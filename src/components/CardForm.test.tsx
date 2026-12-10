@@ -123,6 +123,14 @@ describe('CardForm', () => {
         .querySelector('[aria-label="kanjiForm.exampleTranslationAria"]')
         ?.getAttribute('placeholder'),
     ).toBe('kanjiForm.exampleTranslationPlaceholder')
+
+    const readingRow = document.querySelector('.kanji-row')
+    expect(readingRow?.querySelector('.kana-input')).toBeTruthy()
+    expect(readingRow?.querySelector('.kana-signs')).toBeTruthy()
+    expect(readingRow?.querySelectorAll('input')).toHaveLength(2)
+
+    const exampleRow = document.querySelector('.kanji-example-row')
+    expect(exampleRow?.querySelectorAll('input')).toHaveLength(2)
   })
 
   it('делает поле кандзи квадратным', () => {

@@ -39,6 +39,7 @@ import {
 } from '../lib/adjective-forms'
 import { freshSrs } from '../lib/srs'
 import { detectKanaScript } from '../lib/kana-script'
+import { isSingleKanji } from '../lib/card-text'
 import { guessKanaMode, suggestReading, type KanaMode } from '../lib/romaji'
 import { convertKanaInput, finalizeKanaInput } from '../lib/cyrillic-input'
 import { toCyrillic } from '../lib/cyrillic'
@@ -797,6 +798,131 @@ export function CardForm({
     </div>
   ) : null
 
+  const kanjiSections = isKanji ? (
+    <>
+      <section className="kanji-block">
+        <div className="kanji-block-head">
+          <div>
+            <h3>{t('kanjiForm.readings')}</h3>
+            <p className="field-hint">{t('kanjiForm.readingsHint')}</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={addReading}
+          >
+            <Icon name="plus" size={14} />
+            {t('common.add')}
+          </button>
+        </div>
+        {readings.map((item, index) => (
+          <div className="kanji-row" key={item.id}>
+            <input
+              className="jp-input"
+              value={item.kana}
+              onChange={(event) =>
+                changeReadingKana(item.id, event.target.value)
+              }
+              placeholder={index === 0 ? 'みず' : 'すい'}
+              aria-label={t('kanjiForm.readingKanaAria')}
+              maxLength={60}
+              spellCheck={false}
+            />
+            <input
+              value={item.transcription}
+              onChange={(event) =>
+                updateReading(item.id, { transcription: event.target.value })
+              }
+              placeholder={
+                defaultTranscription === 'cyrillic'
+                  ? t('kanjiForm.readingTranscriptionCyrillic')
+                  : t('kanjiForm.readingTranscriptionRomaji')
+              }
+              aria-label={t('kanjiForm.readingTranscriptionAria')}
+              maxLength={120}
+              spellCheck={false}
+            />
+            <button
+              type="button"
+              className="icon-btn danger kanji-remove"
+              onClick={() => removeReading(item.id)}
+              title={t('kanjiForm.removeReading')}
+              aria-label={t('kanjiForm.removeReading')}
+            >
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+        ))}
+      </section>
+
+      <section className="kanji-block">
+        <div className="kanji-block-head">
+          <div>
+            <h3>{t('kanjiForm.examples')}</h3>
+            <p className="field-hint">{t('kanjiForm.examplesHint')}</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={addExample}
+          >
+            <Icon name="plus" size={14} />
+            {t('common.add')}
+          </button>
+        </div>
+        {examples.map((item, index) => (
+          <div className="kanji-example" key={item.id}>
+            <input
+              className="jp-input"
+              value={item.text}
+              onChange={(event) =>
+                changeExampleText(item.id, event.target.value)
+              }
+              placeholder={index === 0 ? '水を飲む' : '水が冷たい'}
+              aria-label={t('kanjiForm.exampleJpAria')}
+              maxLength={160}
+              spellCheck={false}
+            />
+            <input
+              value={item.transcription}
+              onChange={(event) =>
+                updateExample(item.id, {
+                  transcription: event.target.value,
+                })
+              }
+              placeholder={
+                defaultTranscription === 'cyrillic'
+                  ? t('kanjiForm.exampleTranscriptionCyrillic')
+                  : t('kanjiForm.exampleTranscriptionRomaji')
+              }
+              aria-label={t('kanjiForm.exampleTranscriptionAria')}
+              maxLength={160}
+              spellCheck={false}
+            />
+            <input
+              value={item.translation}
+              onChange={(event) =>
+                updateExample(item.id, { translation: event.target.value })
+              }
+              placeholder={t('kanjiForm.exampleTranslationPlaceholder')}
+              aria-label={t('kanjiForm.exampleTranslationAria')}
+              maxLength={160}
+            />
+            <button
+              type="button"
+              className="icon-btn danger kanji-remove"
+              onClick={() => removeExample(item.id)}
+              title={t('kanjiForm.removeExample')}
+              aria-label={t('kanjiForm.removeExample')}
+            >
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+        ))}
+      </section>
+    </>
+  ) : null
+
   const formsMode: 'idle' | 'notice' | 'ready' =
     mismatchNotice || baseCandidates.length
       ? 'notice'
@@ -976,8 +1102,12 @@ export function CardForm({
       <CardSidePanel
         title={t('kanjiForm.sideTitle')}
         notice={mismatchNotice}
-      />
-    ) : undefined
+      >
+        {kanjiSections}
+      </CardSidePanel>    ) : undefined
+
+  const kanjiTemplateDisabled =
+    template !== 'kanji' && Boolean(front.trim()) && !isSingleKanji(front)
 
   const previewAnswer = (
     isKanji
@@ -1051,14 +1181,18 @@ export function CardForm({
               }
             >
               {CARD_TEMPLATES.map((item) => (
-                <option key={item} value={item}>
+                <option
+                  key={item}
+                  value={item}
+                  disabled={item === 'kanji' && kanjiTemplateDisabled}
+                >
                   {cardTemplateName(t, item)}
                 </option>
               ))}
             </Select>
           </div>
 
-          <div className="form-row">
+          <div className={`form-row${isKanji ? ' form-row--kanji' : ''}`}>
             <div className="field is-required">
               <label htmlFor="card-front">
                 {t(isKanji ? 'kanjiForm.kanji' : 'cardForm.front')}
@@ -1067,7 +1201,7 @@ export function CardForm({
                 <input
                   ref={frontRef}
                   id="card-front"
-                  className="jp-input"
+                  className="jp-input kanji-input"
                   value={front}
                   onChange={(event) => changeFront(event.target.value)}
                   onBlur={() => checkTemplate()}
@@ -1165,133 +1299,6 @@ export function CardForm({
               <p className="field-hint">{t('cardForm.frequencyHint')}</p>
             </div>
           </div>
-
-          {isKanji && (
-            <>
-              <section className="kanji-block">
-                <div className="kanji-block-head">
-                  <div>
-                    <h3>{t('kanjiForm.readings')}</h3>
-                    <p className="field-hint">{t('kanjiForm.readingsHint')}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-small"
-                    onClick={addReading}
-                  >
-                    <Icon name="plus" size={14} />
-                    {t('common.add')}
-                  </button>
-                </div>
-                {readings.map((item, index) => (
-                  <div className="kanji-row" key={item.id}>
-                    <input
-                      className="jp-input"
-                      value={item.kana}
-                      onChange={(event) =>
-                        changeReadingKana(item.id, event.target.value)
-                      }
-                      placeholder={index === 0 ? 'みず' : 'すい'}
-                      aria-label={t('kanjiForm.readingKanaAria')}
-                      maxLength={60}
-                      spellCheck={false}
-                    />
-                    <input
-                      value={item.transcription}
-                      onChange={(event) =>
-                        updateReading(item.id, { transcription: event.target.value })
-                      }
-                      placeholder={
-                        defaultTranscription === 'cyrillic'
-                          ? t('kanjiForm.readingTranscriptionCyrillic')
-                          : t('kanjiForm.readingTranscriptionRomaji')
-                      }
-                      aria-label={t('kanjiForm.readingTranscriptionAria')}
-                      maxLength={120}
-                      spellCheck={false}
-                    />
-                    <button
-                      type="button"
-                      className="icon-btn danger"
-                      onClick={() => removeReading(item.id)}
-                      title={t('kanjiForm.removeReading')}
-                      aria-label={t('kanjiForm.removeReading')}
-                    >
-                      <Icon name="x" size={16} />
-                    </button>
-                  </div>
-                ))}
-              </section>
-
-              <section className="kanji-block">
-                <div className="kanji-block-head">
-                  <div>
-                    <h3>{t('kanjiForm.examples')}</h3>
-                    <p className="field-hint">{t('kanjiForm.examplesHint')}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-small"
-                    onClick={addExample}
-                  >
-                    <Icon name="plus" size={14} />
-                    {t('common.add')}
-                  </button>
-                </div>
-                {examples.map((item, index) => (
-                  <div className="kanji-example" key={item.id}>
-                    <div className="kanji-row kanji-row--example">
-                      <input
-                        className="jp-input"
-                        value={item.text}
-                        onChange={(event) =>
-                          changeExampleText(item.id, event.target.value)
-                        }
-                        placeholder={index === 0 ? '水を飲む' : '水が冷たい'}
-                        aria-label={t('kanjiForm.exampleJpAria')}
-                        maxLength={160}
-                        spellCheck={false}
-                      />
-                      <input
-                        value={item.transcription}
-                        onChange={(event) =>
-                          updateExample(item.id, {
-                            transcription: event.target.value,
-                          })
-                        }
-                        placeholder={
-                          defaultTranscription === 'cyrillic'
-                            ? t('kanjiForm.exampleTranscriptionCyrillic')
-                            : t('kanjiForm.exampleTranscriptionRomaji')
-                        }
-                        aria-label={t('kanjiForm.exampleTranscriptionAria')}
-                        maxLength={160}
-                        spellCheck={false}
-                      />
-                      <button
-                        type="button"
-                        className="icon-btn danger"
-                        onClick={() => removeExample(item.id)}
-                        title={t('kanjiForm.removeExample')}
-                        aria-label={t('kanjiForm.removeExample')}
-                      >
-                        <Icon name="x" size={16} />
-                      </button>
-                    </div>
-                    <input
-                      value={item.translation}
-                      onChange={(event) =>
-                        updateExample(item.id, { translation: event.target.value })
-                      }
-                      placeholder={t('kanjiForm.exampleTranslation')}
-                      aria-label={t('kanjiForm.exampleTranslationAria')}
-                      maxLength={160}
-                    />
-                  </div>
-                ))}
-              </section>
-            </>
-          )}
 
           <div className="field">
             <label htmlFor="card-note">{t('cardForm.note')}</label>

@@ -103,6 +103,66 @@ describe('CardForm', () => {
     ).toBe(true)
   })
 
+  it('переносит чтения и примеры в правую панель', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        onClose={() => {}}
+      />,
+    )
+
+    const side = document.querySelector('.modal-side')
+    const form = document.querySelector('#card-form')
+    expect(side?.textContent).toContain('kanjiForm.readings')
+    expect(side?.textContent).toContain('kanjiForm.examples')
+    expect(form?.textContent).not.toContain('kanjiForm.readings')
+    expect(form?.textContent).not.toContain('kanjiForm.examples')
+    expect(
+      document
+        .querySelector('[aria-label="kanjiForm.exampleTranslationAria"]')
+        ?.getAttribute('placeholder'),
+    ).toBe('kanjiForm.exampleTranslationPlaceholder')
+  })
+
+  it('делает поле кандзи квадратным', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        onClose={() => {}}
+      />,
+    )
+
+    expect(
+      document.querySelector('#card-front')?.classList.contains('kanji-input'),
+    ).toBe(true)
+  })
+
+  it('отключает шаблон Кандзи, если слово не один иероглиф', () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    const template = screen.getByLabelText('cardForm.template')
+
+    fireEvent.change(front, { target: { value: '山' } })
+    fireEvent.click(template)
+    const enabled = [...document.querySelectorAll('[role="option"]')].find(
+      (option) => option.textContent === 'kanji',
+    )
+    expect(enabled?.getAttribute('aria-disabled')).toBeNull()
+
+    fireEvent.click(template)
+    fireEvent.change(front, { target: { value: 'あ' } })
+    fireEvent.click(template)
+    const disabled = [...document.querySelectorAll('[role="option"]')].find(
+      (option) => option.textContent === 'kanji',
+    )
+    expect(disabled?.getAttribute('aria-disabled')).toBe('true')
+  })
+
   it('сохраняет шаблон новой карточки', () => {
     render(
       <CardForm

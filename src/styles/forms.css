@@ -198,6 +198,10 @@
   gap: 12px;
 }
 
+.form-row--kanji {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -565,9 +569,13 @@
 
 .kanji-block-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.kanji-block-head .btn {
+  align-self: flex-start;
 }
 
 .kanji-block-head h3 {
@@ -579,17 +587,17 @@
 }
 
 .kanji-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
-  gap: 8px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.kanji-row--example {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 32px;
+.kanji-remove {
+  align-self: flex-end;
 }
 
-.kanji-row input {
+.kanji-row input,
+.kanji-example input {
   width: 100%;
   height: 40px;
   border: 1px solid var(--line);
@@ -603,18 +611,16 @@
   transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
 
-.kanji-row input:focus {
+.kanji-row input:focus,
+.kanji-example input:focus {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
   background: var(--surface);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-.kanji-row input::placeholder {
+.kanji-row input::placeholder,
+.kanji-example input::placeholder {
   color: color-mix(in srgb, var(--muted) 75%, transparent);
-}
-
-.kanji-row .icon-btn {
-  justify-self: center;
 }
 
 .kanji-example {
@@ -626,6 +632,17 @@
 .kanji-example + .kanji-example {
   padding-top: 10px;
   border-top: 1px dashed var(--line);
+}
+
+.field input.kanji-input {
+  width: 112px;
+  height: 112px;
+  padding: 0;
+  font-family: var(--font-jp);
+  font-size: 48px;
+  line-height: 1;
+  text-align: center;
+  border-radius: 16px;
 }
 
 .deck-form-preview {

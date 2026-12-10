@@ -19,10 +19,10 @@ const NAV: {
   labelKey: string
   icon: IconName
 }[] = [
-  { id: 'home', labelKey: 'nav.study', icon: 'book' },
-  { id: 'decks', labelKey: 'nav.decks', icon: 'folder' },
-  { id: 'cards', labelKey: 'nav.cards', icon: 'layers' },
-  { id: 'texts', labelKey: 'nav.texts', icon: 'text' },
+  { id: 'home', labelKey: 'nav.study', icon: 'sprout' },
+  { id: 'decks', labelKey: 'nav.decks', icon: 'layers' },
+  { id: 'cards', labelKey: 'nav.cards', icon: 'text' },
+  { id: 'texts', labelKey: 'nav.texts', icon: 'book' },
   { id: 'problems', labelKey: 'nav.problems', icon: 'query' },
   { id: 'kanamap', labelKey: 'nav.kanamap', icon: 'grid' },
   { id: 'stats', labelKey: 'nav.stats', icon: 'chart' },

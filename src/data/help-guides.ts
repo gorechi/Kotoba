@@ -226,8 +226,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Откройте колоду каны',
         'Open a kana deck',
-        'В боковом меню выберите «Кана» и откройте колоду. Для своих карточек создайте отдельную колоду.',
-        'Choose Kana in the sidebar and open a deck. Create a separate deck for your own cards.',
+        'Открой раздел «Колоды» и вкладку «Кана», затем выбери колоду. Для своих карточек создай отдельную колоду.',
+        'Open Decks, choose the Kana tab, and open a deck. Create a separate deck for your own cards.',
       ),
       step(
         'Нажмите «Добавить карточку»',
@@ -268,8 +268,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       ),
     },
     target: {
-      label: L('Открыть кану', 'Open Kana'),
-      route: { name: 'decks' },
+      label: L('Открыть колоды', 'Open decks'),
+      route: { name: 'decks', tab: 'kana' },
     },
   },
   {
@@ -290,8 +290,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Откройте «Кандзи»',
         'Open Kanji',
-        'В боковом меню выберите «Кандзи» и откройте нужную колоду.',
-        'Choose Kanji in the sidebar and open the deck you need.',
+        'Открой раздел «Колоды» и вкладку «Кандзи», затем выбери нужную колоду.',
+        'Open Decks, choose the Kanji tab, and open the deck you need.',
       ),
       step(
         'Нажмите плюс',
@@ -338,8 +338,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       ),
     },
     target: {
-      label: L('Открыть кандзи', 'Open Kanji'),
-      route: { name: 'kanji' },
+      label: L('Открыть колоды', 'Open decks'),
+      route: { name: 'decks', tab: 'kanji' },
     },
   },
   {

@@ -125,8 +125,7 @@ export interface DeckStudySettings {
 
 export type Route =
   | { name: 'home' }
-  | { name: 'decks' }
-  | { name: 'kanji' }
+  | { name: 'decks'; tab?: CardTemplate }
   | { name: 'deck'; deckId: string }
   | { name: 'cards'; cardId?: string; query?: string; returnTo?: Route }
   | { name: 'texts' }

@@ -7,7 +7,6 @@ describe('маршрут тура', () => {
     expect(TOUR_STEPS.map((step) => step.nav)).toEqual([
       'home',
       'decks',
-      'kanji',
       'cards',
       'problems',
       'kanamap',
@@ -21,7 +20,7 @@ describe('маршрут тура', () => {
 
   it('включает приветствие и финальный экран в общее число шагов', () => {
     expect(TOUR_TOTAL).toBe(TOUR_STEPS.length + 1)
-    expect(TOUR_TOTAL).toBe(12)
+    expect(TOUR_TOTAL).toBe(11)
   })
 
   it('не открывает Дзен и подсвечивает для него только меню', () => {

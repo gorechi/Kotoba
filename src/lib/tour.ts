@@ -23,19 +23,11 @@ export const TOUR_STEPS: TourStep[] = [
     content: true,
   },
   {
-    id: 'kana',
-    titleKey: 'tour.kanaTitle',
-    textKey: 'tour.kanaText',
+    id: 'decks',
+    titleKey: 'tour.decksTitle',
+    textKey: 'tour.decksText',
     route: { name: 'decks' },
     nav: 'decks',
-    content: true,
-  },
-  {
-    id: 'kanji',
-    titleKey: 'tour.kanjiTitle',
-    textKey: 'tour.kanjiText',
-    route: { name: 'kanji' },
-    nav: 'kanji',
     content: true,
   },
   {

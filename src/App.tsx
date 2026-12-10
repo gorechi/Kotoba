@@ -18,9 +18,6 @@ const Decks = lazy(() => import('./pages/Decks').then((module) => ({ default: mo
 const DeckDetail = lazy(() =>
   import('./pages/Decks').then((module) => ({ default: module.DeckDetail })),
 )
-const KanjiDecks = lazy(() =>
-  import('./pages/KanjiDecks').then((module) => ({ default: module.KanjiDecks })),
-)
 const CardBrowser = lazy(() =>
   import('./pages/CardBrowser').then((module) => ({ default: module.CardBrowser })),
 )
@@ -478,8 +475,13 @@ function Shell() {
                 onCustomStudy={startCustomStudy}
               />
             )}
-            {route.name === 'decks' && <Decks onNavigate={navigate} onStudy={startStudy} />}
-            {route.name === 'kanji' && <KanjiDecks onNavigate={navigate} onStudy={startStudy} />}
+            {route.name === 'decks' && (
+              <Decks
+                tab={route.tab}
+                onNavigate={navigate}
+                onStudy={startStudy}
+              />
+            )}
             {route.name === 'cards' && (
               <CardBrowser
                 focusCardId={route.cardId}

@@ -15,13 +15,12 @@ interface SidebarProps {
 }
 
 const NAV: {
-  id: 'home' | 'decks' | 'kanji' | 'cards' | 'texts' | 'problems' | 'kanamap' | 'stats' | 'data'
+  id: 'home' | 'decks' | 'cards' | 'texts' | 'problems' | 'kanamap' | 'stats' | 'data'
   labelKey: string
   icon: IconName
 }[] = [
   { id: 'home', labelKey: 'nav.study', icon: 'book' },
-  { id: 'decks', labelKey: 'nav.kana', icon: 'kana' },
-  { id: 'kanji', labelKey: 'nav.kanji', icon: 'kanji' },
+  { id: 'decks', labelKey: 'nav.decks', icon: 'folder' },
   { id: 'cards', labelKey: 'nav.cards', icon: 'layers' },
   { id: 'texts', labelKey: 'nav.texts', icon: 'text' },
   { id: 'problems', labelKey: 'nav.problems', icon: 'query' },
@@ -54,16 +53,9 @@ export function Sidebar({ route, onNavigate, onZen, onSearch, forceExpanded }: S
 
   const isCollapsed = collapsed && !forceExpanded
 
-  const deckTemplate = route.name === 'deck'
-    ? data.decks.find((deck) => deck.id === route.deckId)?.defaultTemplate ?? 'word'
-    : null
-
   const isActive = (id: string) => {
     if (id === 'decks') {
-      return route.name === 'decks' || (route.name === 'deck' && deckTemplate !== 'kanji')
-    }
-    if (id === 'kanji') {
-      return route.name === 'kanji' || (route.name === 'deck' && deckTemplate === 'kanji')
+      return route.name === 'decks' || route.name === 'deck'
     }
     return route.name === id
   }

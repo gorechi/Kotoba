@@ -36,8 +36,7 @@ export function CommandPalette({ onClose, onNavigate }: CommandPaletteProps) {
   const pageItems = useMemo<PaletteItem[]>(
     () => [
       { id: 'page-home', label: t('nav.study'), icon: 'book', route: { name: 'home' } },
-      { id: 'page-decks', label: t('nav.kana'), icon: 'kana', route: { name: 'decks' } },
-      { id: 'page-kanji', label: t('nav.kanji'), icon: 'kanji', route: { name: 'kanji' } },
+      { id: 'page-decks', label: t('nav.decks'), icon: 'folder', route: { name: 'decks' } },
       { id: 'page-cards', label: t('nav.cards'), icon: 'layers', route: { name: 'cards' } },
       {
         id: 'page-kanamap',

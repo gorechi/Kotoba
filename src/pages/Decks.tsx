@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import type { Card, Route } from '../types'
+import type { Card, CardTemplate, Route } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import {
@@ -14,6 +14,7 @@ import { cardTemplateName } from '../lib/card-templates'
 import { speakJa } from '../lib/tts'
 import { DeckCard } from '../components/DeckCard'
 import { DeckForm } from '../components/DeckForm'
+import { DeckTabs } from '../components/DeckTabs'
 import { DeckSettingsForm } from '../components/DeckSettingsForm'
 import { MergeDecksDialog } from '../components/MergeDecksDialog'
 import { CardForm } from '../components/CardForm'
@@ -37,17 +38,19 @@ import { dueLabel } from '../lib/utils'
 import { trashCards, trashDeck } from '../lib/trash'
 
 interface DecksProps {
+  /** Вкладка по базовому шаблону колоды. */
+  tab?: CardTemplate
   onNavigate: (route: Route) => void
   onStudy: (deckId: string) => void
 }
 
-export function Decks({ onNavigate, onStudy }: DecksProps) {
+export function Decks({ tab = 'kana', onNavigate, onStudy }: DecksProps) {
   const { data } = useStore()
   const { t } = useI18n()
   const [creating, setCreating] = useState(false)
   const now = Date.now()
   const decks = data.decks
-    .filter((deck) => deck.defaultTemplate !== 'kanji')
+    .filter((deck) => deck.defaultTemplate === tab)
     .sort((a, b) => Number(b.builtin) - Number(a.builtin) || a.createdAt - b.createdAt)
 
   return (
@@ -67,7 +70,21 @@ export function Decks({ onNavigate, onStudy }: DecksProps) {
         </div>
       </header>
 
-      <div className="deck-grid">
+      <DeckTabs
+        value={tab}
+        onChange={(next) => onNavigate({ name: 'decks', tab: next })}
+      />
+
+      {decks.length === 0 && (
+        <p className="empty-note">{t('decks.empty')}</p>
+      )}
+
+      <div
+        className="deck-grid"
+        id="deck-tab-panel"
+        role="tabpanel"
+        aria-labelledby={`deck-tab-${tab}`}
+      >
         {decks.map((deck) => {
           const stat = deckStat(data.cards, deck.id, now)
           return (
@@ -99,11 +116,19 @@ export function Decks({ onNavigate, onStudy }: DecksProps) {
             <Icon name="plus" size={20} />
           </span>
           <strong>{t('home.newDeckTitle')}</strong>
-          <span>{t('home.newDeckKanaHint')}</span>
+          <span>{t(`decks.createHint.${tab}`)}</span>
         </button>
       </div>
 
-      {creating && <DeckForm onClose={() => setCreating(false)} />}
+      {creating && (
+        <DeckForm
+          template={tab}
+          onCreated={(deck) =>
+            onNavigate({ name: 'decks', tab: deck.defaultTemplate })
+          }
+          onClose={() => setCreating(false)}
+        />
+      )}
     </div>
   )
 }
@@ -150,7 +175,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
     return (
       <div className="page">
         <button className="back-btn" onClick={() => onNavigate({ name: 'decks' })}>
-          <Icon name="chevron-left" size={16} /> {t('deckDetail.backKana')}
+          <Icon name="chevron-left" size={16} /> {t('deckDetail.back')}
         </button>
         <p className="empty-note">{t('deckDetail.notFound')}</p>
       </div>
@@ -160,8 +185,8 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
   const isKanji = deck.defaultTemplate === 'kanji'
   const protectedDeck = isProtectedDeck(deck)
   const title = deckTitle(deck, t)
-  const listRoute: Route = isKanji ? { name: 'kanji' } : { name: 'decks' }
-  const listLabel = isKanji ? t('deckDetail.backKanji') : t('deckDetail.backKana')
+  const listRoute: Route = { name: 'decks', tab: deck.defaultTemplate }
+  const listLabel = t('deckDetail.back')
 
   const stat = deckStat(data.cards, deckId, now)
   const newCount = Math.min(

@@ -18,9 +18,6 @@ const Decks = lazy(() => import('./pages/Decks').then((module) => ({ default: mo
 const DeckDetail = lazy(() =>
   import('./pages/Decks').then((module) => ({ default: module.DeckDetail })),
 )
-const KanjiDecks = lazy(() =>
-  import('./pages/KanjiDecks').then((module) => ({ default: module.KanjiDecks })),
-)
 const CardBrowser = lazy(() =>
   import('./pages/CardBrowser').then((module) => ({ default: module.CardBrowser })),
 )
@@ -43,7 +40,6 @@ const ProblemCards = lazy(() =>
   import('./pages/ProblemCards').then((module) => ({ default: module.ProblemCards })),
 )
 const Texts = lazy(() => import('./pages/Texts').then((module) => ({ default: module.Texts })))
-import { ZenMode } from './components/ZenMode'
 import { effectiveStudyMode, sessionSizeForDeck } from './lib/deck-settings'
 import { practiceQueue, buildStudyQueue, limitStudySession } from './lib/study'
 import {
@@ -96,7 +92,6 @@ function Shell() {
   const { t } = useI18n()
   const [route, setRoute] = useState<Route>({ name: 'home' })
   const [session, setSession] = useState<ActiveSession | null>(null)
-  const [zen, setZen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [tour, setTour] = useState<'welcome' | 'running' | null>(null)
@@ -203,49 +198,6 @@ function Shell() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [session, tour])
-
-  useEffect(() => {
-    if (!data.settings.zenAuto || zen || tour) return
-
-    const delay = Math.max(1, data.settings.zenIdleMinutes) * 60_000
-    let timer: number | undefined
-    let lastActivity = 0
-
-    const schedule = () => {
-      if (timer) window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        if (document.visibilityState === 'visible') setZen(true)
-      }, delay)
-    }
-
-    const onActivity = () => {
-      const now = Date.now()
-      if (now - lastActivity < 1000) return
-      lastActivity = now
-      schedule()
-    }
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') schedule()
-    }
-
-    const events: (keyof WindowEventMap)[] = [
-      'pointerdown',
-      'pointermove',
-      'keydown',
-      'wheel',
-      'touchstart',
-    ]
-    events.forEach((name) => window.addEventListener(name, onActivity, { passive: true }))
-    document.addEventListener('visibilitychange', onVisibility)
-    schedule()
-
-    return () => {
-      if (timer) window.clearTimeout(timer)
-      events.forEach((name) => window.removeEventListener(name, onActivity))
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [data.settings.zenAuto, data.settings.zenIdleMinutes, zen, tour])
 
   const navigate = (next: Route) => {
     setPaletteOpen(false)
@@ -388,7 +340,7 @@ function Shell() {
 
   return (
     <>
-      {!zen && loadNotice && saveState.status !== 'error' && (
+      {loadNotice && saveState.status !== 'error' && (
         <div className="app-banner" role="status">
           <Icon name="alert" size={16} />
           <span>{loadNotice}</span>
@@ -412,7 +364,7 @@ function Shell() {
           </button>
         </div>
       )}
-      <div className={`app${zen ? ' app--zen' : ''}`} inert={zen ? true : undefined}>
+      <div className="app">
         <TitleBar />
       {session ? (
         <Session
@@ -465,7 +417,6 @@ function Shell() {
           <Sidebar
             route={route}
             onNavigate={navigate}
-            onZen={() => setZen(true)}
             onSearch={() => setPaletteOpen(true)}
             forceExpanded={tour !== null}
           />
@@ -478,8 +429,13 @@ function Shell() {
                 onCustomStudy={startCustomStudy}
               />
             )}
-            {route.name === 'decks' && <Decks onNavigate={navigate} onStudy={startStudy} />}
-            {route.name === 'kanji' && <KanjiDecks onNavigate={navigate} onStudy={startStudy} />}
+            {route.name === 'decks' && (
+              <Decks
+                tab={route.tab}
+                onNavigate={navigate}
+                onStudy={startStudy}
+              />
+            )}
             {route.name === 'cards' && (
               <CardBrowser
                 focusCardId={route.cardId}
@@ -514,7 +470,6 @@ function Shell() {
             {route.name === 'data' && <Data />}
             {route.name === 'settings' && (
               <Settings
-                onZen={() => setZen(true)}
                 onStartTour={openTour}
                 onOpenTtsHelp={() =>
                   navigate({ name: 'ttsHelp', returnTo: { name: 'settings' } })
@@ -561,7 +516,6 @@ function Shell() {
         </div>
       )}
       </div>
-      {zen && <ZenMode cards={data.cards} onClose={() => setZen(false)} />}
       {paletteOpen && (
         <CommandPalette onClose={() => setPaletteOpen(false)} onNavigate={navigate} />
       )}

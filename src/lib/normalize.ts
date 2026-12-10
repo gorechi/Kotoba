@@ -612,8 +612,6 @@ function normalizeSettings(raw: unknown): Settings {
     ttsRate: 0.85,
     ttsAutoplay: 'off',
     duplicateAction: 'ask',
-    zenAuto: true,
-    zenIdleMinutes: 5,
     language: DEFAULT_LOCALE,
     // Для уже существующих данных знакомство не показываем повторно.
     onboardingDone: true,
@@ -675,12 +673,6 @@ function normalizeSettings(raw: unknown): Settings {
       raw.duplicateAction,
       raw.duplicatePolicy,
       raw.duplicateChecks,
-    ),
-    zenAuto: raw.zenAuto !== false,
-    zenIdleMinutes: clamp(
-      Math.round(num(raw.zenIdleMinutes, base.zenIdleMinutes)),
-      1,
-      120,
     ),
     language: isLocaleCode(raw.language) ? raw.language : base.language,
     onboardingDone: raw.onboardingDone !== false,

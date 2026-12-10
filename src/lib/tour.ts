@@ -12,7 +12,7 @@ interface TourStep {
   content: boolean
 }
 
-/** Маршрут тура: по одному шагу на раздел, Дзен показываем только в меню. */
+/** Маршрут тура: по одному шагу на раздел. */
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'study',
@@ -23,19 +23,11 @@ export const TOUR_STEPS: TourStep[] = [
     content: true,
   },
   {
-    id: 'kana',
-    titleKey: 'tour.kanaTitle',
-    textKey: 'tour.kanaText',
+    id: 'decks',
+    titleKey: 'tour.decksTitle',
+    textKey: 'tour.decksText',
     route: { name: 'decks' },
     nav: 'decks',
-    content: true,
-  },
-  {
-    id: 'kanji',
-    titleKey: 'tour.kanjiTitle',
-    textKey: 'tour.kanjiText',
-    route: { name: 'kanji' },
-    nav: 'kanji',
     content: true,
   },
   {
@@ -77,13 +69,6 @@ export const TOUR_STEPS: TourStep[] = [
     route: { name: 'data' },
     nav: 'data',
     content: true,
-  },
-  {
-    id: 'zen',
-    titleKey: 'tour.zenTitle',
-    textKey: 'tour.zenText',
-    nav: 'zen',
-    content: false,
   },
   {
     id: 'settings',

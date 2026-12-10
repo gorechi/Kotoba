@@ -110,7 +110,7 @@ export function Help({
 
       <div className="help-overview">
         <span className="help-overview-icon">
-          <Icon name="help" size={24} />
+          <Icon name="compass" size={24} />
         </span>
         <div>
           <strong>{t('help.overviewTitle')}</strong>

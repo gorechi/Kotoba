@@ -2,6 +2,7 @@ import type { ReactNode, SVGProps } from 'react'
 
 export type IconName =
   | 'book'
+  | 'sprout'
   | 'kana'
   | 'layers'
   | 'text'
@@ -42,6 +43,7 @@ export type IconName =
   | 'expand'
   | 'bookmark'
   | 'help'
+  | 'compass'
   | 'alert'
   | 'pause'
   | 'query'
@@ -51,6 +53,13 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
       <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+    </>
+  ),
+  sprout: (
+    <>
+      <path d="M12 21v-9" />
+      <path d="M12 12c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6Z" />
+      <path d="M12 16c0-3.5-2.5-6-6-6 0 3.5 2.5 6 6 6Z" />
     </>
   ),
   kana: (
@@ -292,6 +301,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.2-3 4" />
       <path d="M12 17h.01" />
+    </>
+  ),
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2 5-5 2 2-5Z" />
     </>
   ),
   alert: (

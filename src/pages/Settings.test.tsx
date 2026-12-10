@@ -37,7 +37,6 @@ const UPDATE: UpdateState = { status: 'idle', currentVersion: '1.14.1' }
 function renderSettings() {
   return render(
     <Settings
-      onZen={vi.fn()}
       onStartTour={vi.fn()}
       onOpenTtsHelp={vi.fn()}
       update={UPDATE}

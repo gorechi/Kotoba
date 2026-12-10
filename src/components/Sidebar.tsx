@@ -8,22 +8,20 @@ import { Icon, type IconName } from './Icon'
 interface SidebarProps {
   route: Route
   onNavigate: (route: Route) => void
-  onZen: () => void
   onSearch: () => void
   /** Тур временно разворачивает меню, не меняя выбор пользователя. */
   forceExpanded?: boolean
 }
 
 const NAV: {
-  id: 'home' | 'decks' | 'kanji' | 'cards' | 'texts' | 'problems' | 'kanamap' | 'stats' | 'data'
+  id: 'home' | 'decks' | 'cards' | 'texts' | 'problems' | 'kanamap' | 'stats' | 'data'
   labelKey: string
   icon: IconName
 }[] = [
-  { id: 'home', labelKey: 'nav.study', icon: 'book' },
-  { id: 'decks', labelKey: 'nav.kana', icon: 'kana' },
-  { id: 'kanji', labelKey: 'nav.kanji', icon: 'kanji' },
-  { id: 'cards', labelKey: 'nav.cards', icon: 'layers' },
-  { id: 'texts', labelKey: 'nav.texts', icon: 'text' },
+  { id: 'home', labelKey: 'nav.study', icon: 'sprout' },
+  { id: 'decks', labelKey: 'nav.decks', icon: 'layers' },
+  { id: 'cards', labelKey: 'nav.cards', icon: 'text' },
+  { id: 'texts', labelKey: 'nav.texts', icon: 'book' },
   { id: 'problems', labelKey: 'nav.problems', icon: 'query' },
   { id: 'kanamap', labelKey: 'nav.kanamap', icon: 'grid' },
   { id: 'stats', labelKey: 'nav.stats', icon: 'chart' },
@@ -32,7 +30,7 @@ const NAV: {
 
 const SIDEBAR_STORAGE_KEY = 'kotoba.sidebarCollapsed'
 
-export function Sidebar({ route, onNavigate, onZen, onSearch, forceExpanded }: SidebarProps) {
+export function Sidebar({ route, onNavigate, onSearch, forceExpanded }: SidebarProps) {
   const { data } = useStore()
   const { t } = useI18n()
   const days = streak(data.history, Date.now(), data.settings.dayStartHour)
@@ -54,16 +52,9 @@ export function Sidebar({ route, onNavigate, onZen, onSearch, forceExpanded }: S
 
   const isCollapsed = collapsed && !forceExpanded
 
-  const deckTemplate = route.name === 'deck'
-    ? data.decks.find((deck) => deck.id === route.deckId)?.defaultTemplate ?? 'word'
-    : null
-
   const isActive = (id: string) => {
     if (id === 'decks') {
-      return route.name === 'decks' || (route.name === 'deck' && deckTemplate !== 'kanji')
-    }
-    if (id === 'kanji') {
-      return route.name === 'kanji' || (route.name === 'deck' && deckTemplate === 'kanji')
+      return route.name === 'decks' || route.name === 'deck'
     }
     return route.name === id
   }
@@ -113,16 +104,6 @@ export function Sidebar({ route, onNavigate, onZen, onSearch, forceExpanded }: S
               <span className="nav-label">{t(item.labelKey)}</span>
             </button>
           ))}
-          <button
-            type="button"
-            className="nav-item nav-zen"
-            onClick={onZen}
-            data-label={t('nav.zen')}
-            data-tour="nav-zen"
-          >
-            <Icon name="sparkles" size={19} />
-            <span className="nav-label">{t('nav.zen')}</span>
-          </button>
         </nav>
       </div>
 

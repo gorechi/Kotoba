@@ -125,8 +125,7 @@ export interface DeckStudySettings {
 
 export type Route =
   | { name: 'home' }
-  | { name: 'decks' }
-  | { name: 'kanji' }
+  | { name: 'decks'; tab?: CardTemplate }
   | { name: 'deck'; deckId: string }
   | { name: 'cards'; cardId?: string; query?: string; returnTo?: Route }
   | { name: 'texts' }
@@ -280,10 +279,6 @@ export interface Settings {
   ttsAutoplay: TtsAutoplay
   /** Что делать с дубликатами карточек. */
   duplicateAction: DuplicateAction
-  /** Автоматически включать режим Дзен при бездействии. */
-  zenAuto: boolean
-  /** Через сколько минут бездействия включать Дзен. */
-  zenIdleMinutes: number
   /** Код языка интерфейса. */
   language: string
   /** Показывать ли знакомство при запуске (первый запуск). */

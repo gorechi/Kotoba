@@ -19,7 +19,7 @@ const noop = () => {}
 
 function renderSidebar(route: Route = { name: 'home' }) {
   return render(
-    <Sidebar route={route} onNavigate={noop} onZen={noop} onSearch={noop} />,
+    <Sidebar route={route} onNavigate={noop} onSearch={noop} />,
   )
 }
 
@@ -50,7 +50,7 @@ describe('Sidebar', () => {
 
     const label = screen.getByText('nav.study')
     expect(label.className).toBe('nav-label')
-    expect(container.querySelectorAll('.nav-label').length).toBe(14)
+    expect(container.querySelectorAll('.nav-label').length).toBe(12)
   })
 
   it('помечает активный пункт', () => {
@@ -58,6 +58,13 @@ describe('Sidebar', () => {
     expect(screen.getByText('nav.study').closest('button')?.getAttribute('aria-current')).toBe(
       'page',
     )
+  })
+
+  it('подсвечивает «Колоды» на странице отдельной колоды', () => {
+    renderSidebar({ name: 'deck', deckId: 'deck-1' })
+    expect(
+      screen.getByText('nav.decks').closest('button')?.getAttribute('aria-current'),
+    ).toBe('page')
   })
 
   it('запоминает состояние между монтированиями', () => {

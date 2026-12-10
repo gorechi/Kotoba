@@ -536,7 +536,7 @@
   font-size: 14px;
 }
 
-.help-overview span {
+.help-overview > div > span {
   display: block;
   margin-top: 3px;
   color: var(--muted);

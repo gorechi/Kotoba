@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { CardForm } from './CardForm'
-import { makeCard } from '../test/factories'
+import { makeCard, makeDeck } from '../test/factories'
+import type { Card, Deck } from '../types'
 
 const { store, findBaseFormCandidates, detectTemplateMismatch } = vi.hoisted(
   () => ({
     store: {
       data: {
-        decks: [],
-        cards: [],
+        decks: [] as Deck[],
+        cards: [] as Card[],
         settings: { defaultTranscription: 'romaji', duplicateAction: 'ask' },
       },
       update: vi.fn(),
@@ -46,6 +47,8 @@ beforeEach(() => {
   findBaseFormCandidates.mockResolvedValue([])
   detectTemplateMismatch.mockReset()
   detectTemplateMismatch.mockResolvedValue(null)
+  store.data.cards = []
+  store.data.decks = []
 })
 
 afterEach(() => {
@@ -103,7 +106,7 @@ describe('CardForm', () => {
     ).toBe(true)
   })
 
-  it('переносит чтения и примеры в правую панель', () => {
+  it('переносит чтения и слова с кандзи в правую панель', () => {
     render(
       <CardForm
         deckId="deck-1"
@@ -115,14 +118,10 @@ describe('CardForm', () => {
     const side = document.querySelector('.modal-side')
     const form = document.querySelector('#card-form')
     expect(side?.textContent).toContain('kanjiForm.readings')
-    expect(side?.textContent).toContain('kanjiForm.examples')
+    expect(side?.textContent).toContain('kanjiForm.words')
+    expect(side?.textContent).toContain('kanjiForm.noKanji')
     expect(form?.textContent).not.toContain('kanjiForm.readings')
-    expect(form?.textContent).not.toContain('kanjiForm.examples')
-    expect(
-      document
-        .querySelector('[aria-label="kanjiForm.exampleTranslationAria"]')
-        ?.getAttribute('placeholder'),
-    ).toBe('kanjiForm.exampleTranslationPlaceholder')
+    expect(form?.textContent).not.toContain('kanjiForm.words')
 
     const readingRow = document.querySelector('.kanji-row')
     expect(readingRow?.querySelector('.kana-input--compact')).toBeTruthy()
@@ -133,9 +132,6 @@ describe('CardForm', () => {
     expect(trigger).toBeTruthy()
     fireEvent.click(trigger as Element)
     expect(readingRow?.querySelector('.kana-signs')).toBeTruthy()
-
-    const exampleRow = document.querySelector('.kanji-example-row')
-    expect(exampleRow?.querySelectorAll('input')).toHaveLength(2)
   })
 
   it('делает поле кандзи квадратным', () => {
@@ -150,6 +146,144 @@ describe('CardForm', () => {
     expect(
       document.querySelector('#card-front')?.classList.contains('kanji-input'),
     ).toBe(true)
+  })
+
+  it('показывает слова, в которых встречается кандзи', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'word-water',
+        deckId: 'deck-1',
+        front: '水',
+        template: 'word',
+        reading: 'mizu',
+        meaning: 'вода',
+      }),
+      makeCard({
+        id: 'word-wednesday',
+        deckId: 'deck-1',
+        front: '水曜',
+        template: 'word',
+        reading: 'suiyou',
+        meaning: 'среда',
+      }),
+      makeCard({
+        id: 'verb-bathe',
+        deckId: 'deck-1',
+        front: '水浴びる',
+        template: 'verb',
+        reading: 'mizuabiru',
+        meaning: 'обливаться',
+      }),
+      makeCard({
+        id: 'adj-watery',
+        deckId: 'deck-1',
+        front: '水っぽい',
+        template: 'adjective',
+        reading: 'mizuppoi',
+        meaning: 'водянистый',
+      }),
+      makeCard({
+        id: 'kanji-water',
+        deckId: 'deck-1',
+        front: '水',
+        template: 'kanji',
+      }),
+      makeCard({
+        id: 'word-fire',
+        deckId: 'deck-1',
+        front: '火',
+        template: 'word',
+        meaning: 'огонь',
+      }),
+    ]
+
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="水"
+        onClose={() => {}}
+      />,
+    )
+
+    const fronts = [...document.querySelectorAll('.kanji-word-front')].map(
+      (item) => item.textContent,
+    )
+    expect(fronts).toEqual(
+      expect.arrayContaining(['水', '水曜', '水浴びる', '水っぽい']),
+    )
+    expect(fronts).not.toContain('火')
+  })
+
+  it('открывает карточку слова из списка', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'word-wednesday',
+        deckId: 'deck-1',
+        front: '水曜',
+        template: 'word',
+        reading: 'suiyou',
+        meaning: 'среда',
+      }),
+    ]
+
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="水"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.click(document.querySelector('.kanji-word') as Element)
+
+    expect(screen.getByText('browser.previewTitle')).toBeTruthy()
+    expect(screen.getAllByRole('dialog')).toHaveLength(2)
+  })
+
+  it('добавляет слово через форму с выбором колоды', () => {
+    store.data.decks = [makeDeck({ id: 'words', name: 'Слова' })]
+
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="水"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.click(screen.getByText('kanjiForm.addWord'))
+
+    const dialogs = screen.getAllByRole('dialog')
+    expect(dialogs).toHaveLength(2)
+    const nested = dialogs[1]
+
+    expect(within(nested).getByLabelText('cardForm.deck')).toBeTruthy()
+    expect(
+      (within(nested).getByLabelText('cardForm.front') as HTMLInputElement)
+        .value,
+    ).toBe('水')
+
+    fireEvent.change(within(nested).getByLabelText('cardForm.meaning'), {
+      target: { value: 'слово' },
+    })
+    fireEvent.click(within(nested).getByText('cardForm.add'))
+
+    expect(within(nested).getByText('cardForm.deckError')).toBeTruthy()
+    expect(store.update).not.toHaveBeenCalled()
+
+    fireEvent.click(within(nested).getByLabelText('cardForm.deck'))
+    fireEvent.click(screen.getByText('Слова'))
+
+    fireEvent.change(within(nested).getByLabelText('cardForm.front'), {
+      target: { value: '火' },
+    })
+    fireEvent.click(within(nested).getByText('cardForm.add'))
+
+    expect(within(nested).getByText('cardForm.requireContain')).toBeTruthy()
+    expect(store.update).not.toHaveBeenCalled()
   })
 
   it('отключает шаблон Кандзи, если слово не один иероглиф', () => {

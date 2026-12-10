@@ -278,13 +278,13 @@ export const HELP_GUIDES: HelpGuide[] = [
     icon: 'kanji',
     title: L('Заполнение карточки кандзи', 'Filling in a kanji card'),
     description: L(
-      'Иероглиф, чтения, примеры и всё, что делает карточку понятной.',
-      'The character, readings, examples, and everything that makes a card clear.',
+      'Иероглиф, чтения, слова с этим кандзи и всё, что делает карточку понятной.',
+      'The character, readings, words with this kanji, and everything that makes a card clear.',
     ),
     time: L('3 минуты', '3 min'),
     intro: L(
-      'Карточка кандзи хранит сам иероглиф, значение, варианты чтения и до двух примеров использования. Встроенные колоды N5 и N4 уже наполнены, но их можно свободно редактировать.',
-      'A kanji card stores the character, meaning, readings, and up to two usage examples. The built-in N5 and N4 decks are filled in, but you can edit them freely.',
+      'Карточка кандзи хранит сам иероглиф, значение и варианты чтения. Слова с этим кандзи подтягиваются автоматически из карточек «Слово», «Глагол» и «Прилагательное». Встроенные колоды N5 и N4 уже наполнены, но их можно свободно редактировать.',
+      'A kanji card stores the character, meaning, and readings. Words with this kanji are pulled automatically from Word, Verb, and Adjective cards. The built-in N5 and N4 decks are filled in, but you can edit them freely.',
     ),
     steps: [
       step(
@@ -308,14 +308,14 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Добавьте чтения',
         'Add readings',
-        'Кнопка «Добавить» в блоке чтений создаёт строку: кана и транскрипция. Можно добавить несколько вариантов — они пригодятся при повторении.',
-        'Add in the Readings block creates a row for kana and transcription. Add several readings if the kanji has more than one.',
+        'Кнопка «Добавить» в блоке чтений создаёт строку для каны. Можно добавить несколько вариантов. Кнопка «⋯» открывает дополнительные знаки и переключение хирагана/катакана.',
+        'Add in the Readings block creates a row for kana. Add several readings if the kanji has more than one. The ⋯ button opens auxiliary signs and the hiragana/katakana switch.',
       ),
       step(
-        'Добавьте примеры',
-        'Add examples',
-        'До двух примеров: слово или фраза, ромадзи и перевод. Кнопка «Добавить» создаёт новую строку, крестик удаляет её.',
-        'Up to two examples: a word or phrase, romaji, and translation. Add creates another row; the cross removes it.',
+        'Добавьте слова',
+        'Add words',
+        'Слова с этим кандзи — это карточки «Слово», «Глагол» и «Прилагательное». Нажмите «Добавить слово», выберите колоду и введите слово, в котором есть этот иероглиф. Карточка появится в списке автоматически.',
+        'Words with this kanji are Word, Verb, and Adjective cards. Click Add word, choose a deck, and enter a word that contains the kanji. The card appears in the list automatically.',
       ),
       step(
         'Дополните карточку',
@@ -640,8 +640,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Что даёт шаблон',
         'What a template changes',
-        'Кана — знак и чтение; кандзи — иероглиф, чтения и примеры; слово — слово, чтение и перевод; глагол и прилагательное добавляют блок форм.',
-        'Kana has the character and reading; kanji has the character, readings, and examples; word has the word, reading, and meaning; verb and adjective add the forms panel.',
+        'Кана — знак и чтение; кандзи — иероглиф, чтения и слова с этим кандзи; слово — слово, чтение и перевод; глагол и прилагательное добавляют блок форм.',
+        'Kana has the character and reading; kanji has the character, readings, and words with it; word has the word, reading, and meaning; verb and adjective add the forms panel.',
       ),
       step(
         'Смените у карточки',

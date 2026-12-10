@@ -10,7 +10,6 @@ import type {
   AdjectiveClass,
   AdjectiveFormKey,
   Card,
-  CardExample,
   CardReading,
   CardTemplate,
   VerbClass,
@@ -18,7 +17,7 @@ import type {
 } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
-import { cardExampleTranslation, cardMeaning, deckTitle } from '../lib/content'
+import { cardMeaning, deckTitle } from '../lib/content'
 import { CARD_TEMPLATES, cardTemplateName } from '../lib/card-templates'
 import {
   VERB_CLASSES,
@@ -62,6 +61,7 @@ import { TagInput } from './TagInput'
 import { DuplicateCardsDialog, DuplicateDenyDialog } from './DuplicateCardsDialog'
 import { FormsPanel } from './FormsPanel'
 import { CardSidePanel } from './CardSidePanel'
+import { CardPreview } from './CardPreview'
 import { useGeneratedForms } from './useGeneratedForms'
 import { Modal } from './Modal'
 
@@ -72,16 +72,22 @@ interface CardFormProps {
   initialNote?: string
   /** Шаблон новой карточки. Для существующей берётся из card. */
   initialTemplate?: CardTemplate
+  /** Разрешить выбрать колоду для новой карточки. */
+  allowDeckChange?: boolean
+  /** Колода по умолчанию, если разрешён выбор. */
+  initialDeckId?: string
+  /** Новое слово должно содержать эту подстроку (например, кандзи). */
+  requireContain?: string
+  /** Какие шаблоны доступны в селекторе. */
+  allowedTemplates?: CardTemplate[]
+  /** Префикс DOM-id, чтобы вложенные формы не конфликтовали. */
+  idPrefix?: string
   onSaved?: (card: Card) => void
   onClose: () => void
 }
 
 function emptyReading(): CardReading {
   return { id: uid('reading'), kana: '', transcription: '' }
-}
-
-function emptyExample(): CardExample {
-  return { id: uid('example'), text: '', transcription: '', translation: '' }
 }
 
 /** Общая форма карточки: поля зависят от выбранного шаблона. */
@@ -91,20 +97,28 @@ export function CardForm({
   initialFront,
   initialNote,
   initialTemplate,
+  allowDeckChange = false,
+  initialDeckId,
+  requireContain,
+  allowedTemplates,
+  idPrefix = 'card',
   onSaved,
   onClose,
 }: CardFormProps) {
   const { data, update, trackWork } = useStore()
   const { t } = useI18n()
-  const deck = data.decks.find((item) => item.id === deckId)
+  const [selectedDeckId, setSelectedDeckId] = useState(() =>
+    allowDeckChange ? (initialDeckId ?? '') : deckId,
+  )
+  const deck = data.decks.find((item) => item.id === selectedDeckId)
   const defaultTranscription: 'romaji' | 'cyrillic' = data.settings.defaultTranscription
   const deckTags = useMemo(() => {
     const set = new Set<string>()
     data.cards
-      .filter((item) => item.deckId === deckId)
+      .filter((item) => item.deckId === selectedDeckId)
       .forEach((item) => item.tags.forEach((tag) => set.add(tag)))
     return [...set].sort()
-  }, [data.cards, deckId])
+  }, [data.cards, selectedDeckId])
 
   const startFront = card?.front ?? initialFront ?? ''
   const [template, setTemplate] = useState<CardTemplate>(
@@ -180,14 +194,27 @@ export function CardForm({
     card?.readings.length ? card.readings : [emptyReading()],
   )
   const [readingModes, setReadingModes] = useState<Record<string, KanaMode>>({})
-  const [examples, setExamples] = useState<CardExample[]>(() => {
-    if (!card?.examples.length) return [emptyExample()]
-    return card.examples.map((item) => ({
-      ...item,
-      translation: cardExampleTranslation(card, item, t),
-    }))
-  })
+  const [linkedPreview, setLinkedPreview] = useState<Card | null>(null)
+  const [addWordOpen, setAddWordOpen] = useState(false)
   const [error, setError] = useState('')
+  const linkedWords = useMemo(() => {
+    if (!isKanji) return []
+    const kanji = front.trim()
+    if (!isSingleKanji(kanji)) return []
+
+    return data.cards
+      .filter(
+        (item) =>
+          (item.template === 'word' ||
+            item.template === 'verb' ||
+            item.template === 'adjective') &&
+          item.front.includes(kanji),
+      )
+      .sort(
+        (a, b) =>
+          a.front.length - b.front.length || a.createdAt - b.createdAt,
+      )
+  }, [data.cards, front, isKanji])
   const [duplicateDialog, setDuplicateDialog] = useState<{
     mode: 'ask' | 'deny'
     cards: Card[]
@@ -491,17 +518,6 @@ export function CardForm({
     updateReading(id, { kana, transcription: transcriptionFor(kana) })
   }
 
-  const updateExample = (id: string, patch: Partial<CardExample>) => {
-    setExamples((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-    )
-  }
-
-  const changeExampleText = (id: string, value: string) => {
-    const text = convertKanaInput(value, guessKanaMode(value, 'hiragana'))
-    updateExample(id, { text })
-  }
-
   const addReading = () => setReadings((prev) => [...prev, emptyReading()])
   const removeReading = (id: string) => {
     setReadingModes((current) => {
@@ -515,17 +531,9 @@ export function CardForm({
     )
   }
 
-  const addExample = () => setExamples((prev) => [...prev, emptyExample()])
-  const removeExample = (id: string) => {
-    setExamples((prev) =>
-      prev.length > 1 ? prev.filter((item) => item.id !== id) : [emptyExample()],
-    )
-  }
-
   const resetRows = () => {
     setReadings([emptyReading()])
     setReadingModes({})
-    setExamples([emptyExample()])
   }
 
   const cleanRows = () => {
@@ -539,26 +547,16 @@ export function CardForm({
         transcription: item.transcription.trim(),
       }))
       .filter((item) => item.kana || item.transcription)
-    const cleanExamples = examples
-      .map((item) => ({
-        ...item,
-        text: finalizeKanaInput(
-          item.text,
-          guessKanaMode(item.text, 'hiragana'),
-        ).trim(),
-        transcription: item.transcription.trim(),
-        translation: item.translation.trim(),
-      }))
-      .filter((item) => item.text || item.transcription || item.translation)
-    return { cleanReadings, cleanExamples }
+    return { cleanReadings }
   }
 
   const commit = (cleanFront: string, keepOpen: boolean) => {
     const cleanReading = reading.trim()
-    const { cleanReadings, cleanExamples } = cleanRows()
+    const { cleanReadings } = cleanRows()
     const parsedFrequency = Math.round(Number(frequency))
     const maxOrder = data.cards.reduce(
-      (max, item) => (item.deckId === deckId ? Math.max(max, item.order) : max),
+      (max, item) =>
+        item.deckId === selectedDeckId ? Math.max(max, item.order) : max,
       0,
     )
     const frontChanged = Boolean(card && cleanFront !== card.front)
@@ -567,25 +565,8 @@ export function CardForm({
       card && !frontChanged && !card.meaning.trim() && meaning.trim() === localizedMeaning
         ? ''
         : meaning.trim()
-    const nextExamples = cleanExamples.map((item) => {
-      const original = card?.examples.find((example) => example.id === item.id)
-      if (!card || !original) return item
-      const localized = cardExampleTranslation(card, original, t)
-      const exampleChanged =
-        original.text.trim() !== item.text ||
-        original.transcription.trim() !== item.transcription
-      return {
-        ...item,
-        translation:
-          !exampleChanged &&
-          !original.translation.trim() &&
-          item.translation === localized
-            ? ''
-            : item.translation,
-      }
-    })
     const savedReadings = isKanji ? cleanReadings : (card?.readings ?? [])
-    const savedExamples = isKanji ? nextExamples : (card?.examples ?? [])
+    const savedExamples = card?.examples ?? []
     const formsMismatch = templateMismatch !== null
     const generatedVerbForms =
       template === 'verb' && !formsMismatch
@@ -636,7 +617,7 @@ export function CardForm({
       ? null
       : {
           id: uid('card'),
-          deckId,
+          deckId: selectedDeckId,
           template,
           verbClass: savedVerbClass,
           verbForms: savedVerbForms,
@@ -731,6 +712,15 @@ export function CardForm({
       frontRef.current?.focus()
       return
     }
+    if (!card && allowDeckChange && !selectedDeckId) {
+      setError(t('cardForm.deckError'))
+      return
+    }
+    if (requireContain && !cleanFront.includes(requireContain)) {
+      setError(t('cardForm.requireContain', { value: requireContain }))
+      frontRef.current?.focus()
+      return
+    }
     const { cleanReadings } = cleanRows()
     if (isKanji && !meaning.trim() && cleanReadings.length === 0) {
       setError(t('kanjiForm.contentError'))
@@ -806,6 +796,7 @@ export function CardForm({
     </div>
   ) : null
 
+  const validKanji = isSingleKanji(front.trim())
   const kanjiSections = isKanji ? (
     <>
       <section className="kanji-block">
@@ -860,69 +851,51 @@ export function CardForm({
       <section className="kanji-block">
         <div className="kanji-block-head">
           <div>
-            <h3>{t('kanjiForm.examples')}</h3>
-            <p className="field-hint">{t('kanjiForm.examplesHint')}</p>
+            <h3>{t('kanjiForm.words')}</h3>
+            <p className="field-hint">{t('kanjiForm.wordsHint')}</p>
           </div>
           <button
             type="button"
             className="btn btn-ghost btn-small"
-            onClick={addExample}
+            onClick={() => setAddWordOpen(true)}
+            disabled={!validKanji}
           >
             <Icon name="plus" size={14} />
-            {t('common.add')}
+            {t('kanjiForm.addWord')}
           </button>
         </div>
-        {examples.map((item, index) => (
-          <div className="kanji-example" key={item.id}>
-            <div className="kanji-example-row">
-              <input
-                className="jp-input"
-                value={item.text}
-                onChange={(event) =>
-                  changeExampleText(item.id, event.target.value)
-                }
-                placeholder={index === 0 ? '水を飲む' : '水が冷たい'}
-                aria-label={t('kanjiForm.exampleJpAria')}
-                maxLength={160}
-                spellCheck={false}
-              />
-              <input
-                value={item.transcription}
-                onChange={(event) =>
-                  updateExample(item.id, {
-                    transcription: event.target.value,
-                  })
-                }
-                placeholder={
-                  defaultTranscription === 'cyrillic'
-                    ? t('kanjiForm.exampleTranscriptionCyrillic')
-                    : t('kanjiForm.exampleTranscriptionRomaji')
-                }
-                aria-label={t('kanjiForm.exampleTranscriptionAria')}
-                maxLength={160}
-                spellCheck={false}
-              />
-            </div>
-            <input
-              value={item.translation}
-              onChange={(event) =>
-                updateExample(item.id, { translation: event.target.value })
-              }
-              placeholder={t('kanjiForm.exampleTranslationPlaceholder')}
-              aria-label={t('kanjiForm.exampleTranslationAria')}
-              maxLength={160}
-            />
-            <button
-              type="button"
-              className="icon-btn danger kanji-remove"
-              onClick={() => removeExample(item.id)}
-              title={t('kanjiForm.removeExample')}
-              aria-label={t('kanjiForm.removeExample')}
-            >
-              <Icon name="x" size={16} />
-            </button>
+        {linkedWords.length > 0 ? (
+          <div className="kanji-word-list">
+            {linkedWords.map((item) => {
+              const meaning = cardMeaning(item, t)
+              return (
+                <button
+                  type="button"
+                  className="kanji-word"
+                  key={item.id}
+                  onClick={() => setLinkedPreview(item)}
+                >
+                  <span className="kanji-word-head">
+                    <span className="kanji-word-front">{item.front}</span>
+                    <span className="kanji-word-template">
+                      {cardTemplateName(t, item.template)}
+                    </span>
+                  </span>
+                  {item.reading && (
+                    <span className="kanji-word-reading">{item.reading}</span>
+                  )}
+                  {meaning && (
+                    <span className="kanji-word-meaning">{meaning}</span>
+                  )}
+                </button>
+              )
+            })}
           </div>
-        ))}
+        ) : (
+          <p className="empty-note">
+            {validKanji ? t('kanjiForm.noWords') : t('kanjiForm.noKanji')}
+          </p>
+        )}
       </section>
     </>
   ) : null
@@ -1113,6 +1086,32 @@ export function CardForm({
   const kanjiTemplateDisabled =
     template !== 'kanji' && Boolean(front.trim()) && !isSingleKanji(front)
 
+  const templateOptions = allowedTemplates ?? CARD_TEMPLATES
+  const templateField = (
+    <div className="field">
+      <label htmlFor={`${idPrefix}-template`}>
+        {t('cardForm.template')}
+      </label>
+      <Select
+        id={`${idPrefix}-template`}
+        value={template}
+        onChange={(event) =>
+          changeTemplate(event.target.value as CardTemplate)
+        }
+      >
+        {templateOptions.map((item) => (
+          <option
+            key={item}
+            value={item}
+            disabled={item === 'kanji' && kanjiTemplateDisabled}
+          >
+            {cardTemplateName(t, item)}
+          </option>
+        ))}
+      </Select>
+    </div>
+  )
+
   const previewAnswer = (
     isKanji
       ? [meaning.trim(), readings[0]?.kana.trim()]
@@ -1154,7 +1153,11 @@ export function CardForm({
                 {t(isKanji ? 'kanjiForm.addMore' : 'cardForm.addMore')}
               </button>
             )}
-            <button type="submit" form="card-form" className="btn btn-primary">
+            <button
+              type="submit"
+              form={`${idPrefix}-form`}
+              className="btn btn-primary"
+            >
               {card
                 ? t('common.save')
                 : t(isKanji ? 'kanjiForm.add' : 'cardForm.add')}
@@ -1162,7 +1165,12 @@ export function CardForm({
           </>
         }
       >
-        <form id="card-form" className="form" onSubmit={submit} onKeyDown={handleKeyDown}>
+        <form
+          id={`${idPrefix}-form`}
+          className="form"
+          onSubmit={submit}
+          onKeyDown={handleKeyDown}
+        >
           <div className="card-preview">
             <FitText
               className="card-preview-jp"
@@ -1175,36 +1183,46 @@ export function CardForm({
             </span>
           </div>
 
-          <div className="field">
-            <label htmlFor="card-template">{t('cardForm.template')}</label>
-            <Select
-              id="card-template"
-              value={template}
-              onChange={(event) =>
-                changeTemplate(event.target.value as CardTemplate)
-              }
-            >
-              {CARD_TEMPLATES.map((item) => (
-                <option
-                  key={item}
-                  value={item}
-                  disabled={item === 'kanji' && kanjiTemplateDisabled}
+          {allowDeckChange && !card ? (
+            <div className="form-row">
+              <div className="field is-required">
+                <label htmlFor={`${idPrefix}-deck`}>
+                  {t('cardForm.deck')}
+                </label>
+                <Select
+                  id={`${idPrefix}-deck`}
+                  value={selectedDeckId}
+                  onChange={(event) => {
+                    setSelectedDeckId(event.target.value)
+                    setError('')
+                  }}
                 >
-                  {cardTemplateName(t, item)}
-                </option>
-              ))}
-            </Select>
-          </div>
+                  <option value="" disabled>
+                    {t('cardForm.deckPlaceholder')}
+                  </option>
+                  {data.decks.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {deckTitle(item, t)}
+                    </option>
+                  ))}
+                </Select>
+                <p className="field-hint">{t('cardForm.deckHint')}</p>
+              </div>
+              {templateField}
+            </div>
+          ) : (
+            templateField
+          )}
 
           <div className={`form-row${isKanji ? ' form-row--kanji' : ''}`}>
             <div className="field is-required">
-              <label htmlFor="card-front">
+              <label htmlFor={`${idPrefix}-front`}>
                 {t(isKanji ? 'kanjiForm.kanji' : 'cardForm.front')}
               </label>
               {isKanji ? (
                 <input
                   ref={frontRef}
-                  id="card-front"
+                  id={`${idPrefix}-front`}
                   className="jp-input kanji-input"
                   value={front}
                   onChange={(event) => changeFront(event.target.value)}
@@ -1216,7 +1234,7 @@ export function CardForm({
                 />
               ) : (
                 <KanaInput
-                  id="card-front"
+                  id={`${idPrefix}-front`}
                   value={front}
                   onChange={changeFront}
                   mode={frontMode}
@@ -1228,12 +1246,21 @@ export function CardForm({
                   onBlur={() => checkTemplate()}
                 />
               )}
+              {requireContain && (
+                <p className="field-hint">
+                  {t('cardForm.requireContainHint', {
+                    value: requireContain,
+                  })}
+                </p>
+              )}
             </div>
             {!isKanji && (
               <div className="field">
-                <label htmlFor="card-reading">{t('cardForm.reading')}</label>
+                <label htmlFor={`${idPrefix}-reading`}>
+                  {t('cardForm.reading')}
+                </label>
                 <input
-                  id="card-reading"
+                  id={`${idPrefix}-reading`}
                   value={reading}
                   onChange={(event) => changeReading(event.target.value)}
                   placeholder={
@@ -1248,9 +1275,11 @@ export function CardForm({
             )}
             {isKanji && (
               <div className="field">
-                <label htmlFor="card-meaning">{t('kanjiForm.meaning')}</label>
+                <label htmlFor={`${idPrefix}-meaning`}>
+                  {t('kanjiForm.meaning')}
+                </label>
                 <input
-                  id="card-meaning"
+                  id={`${idPrefix}-meaning`}
                   value={meaning}
                   onChange={(event) => setMeaning(event.target.value)}
                   placeholder={t('kanjiForm.meaningPlaceholder')}
@@ -1262,10 +1291,12 @@ export function CardForm({
 
           {!isKanji && (
             <div className="field">
-              <label htmlFor="card-meaning">{t('cardForm.meaning')}</label>
+              <label htmlFor={`${idPrefix}-meaning`}>
+                {t('cardForm.meaning')}
+              </label>
               <input
                 ref={meaningRef}
-                id="card-meaning"
+                id={`${idPrefix}-meaning`}
                 value={meaning}
                 onChange={(event) => setMeaning(event.target.value)}
                 placeholder={t('cardForm.meaningPlaceholder')}
@@ -1276,9 +1307,11 @@ export function CardForm({
 
           <div className="form-row">
             <div className="field">
-              <label htmlFor="card-jlpt">{t('cardForm.jlpt')}</label>
+              <label htmlFor={`${idPrefix}-jlpt`}>
+                {t('cardForm.jlpt')}
+              </label>
               <Select
-                id="card-jlpt"
+                id={`${idPrefix}-jlpt`}
                 value={jlpt}
                 onChange={(event) => setJlpt(Number(event.target.value))}
               >
@@ -1291,9 +1324,11 @@ export function CardForm({
               </Select>
             </div>
             <div className="field">
-              <label htmlFor="card-frequency">{t('cardForm.frequency')}</label>
+              <label htmlFor={`${idPrefix}-frequency`}>
+                {t('cardForm.frequency')}
+              </label>
               <input
-                id="card-frequency"
+                id={`${idPrefix}-frequency`}
                 type="number"
                 min={1}
                 value={frequency}
@@ -1305,9 +1340,9 @@ export function CardForm({
           </div>
 
           <div className="field">
-            <label htmlFor="card-note">{t('cardForm.note')}</label>
+            <label htmlFor={`${idPrefix}-note`}>{t('cardForm.note')}</label>
             <textarea
-              id="card-note"
+              id={`${idPrefix}-note`}
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder={t('cardForm.notePlaceholder')}
@@ -1317,7 +1352,7 @@ export function CardForm({
           </div>
 
           <TagInput
-            id="card-tag-input"
+            id={`${idPrefix}-tag-input`}
             label={t('cardForm.tags')}
             tags={tags}
             suggestions={deckTags}
@@ -1347,6 +1382,27 @@ export function CardForm({
       )}
       {duplicateDialog?.mode === 'deny' && (
         <DuplicateDenyDialog onClose={() => setDuplicateDialog(null)} />
+      )}
+      {linkedPreview && (
+        <CardPreview
+          card={linkedPreview}
+          deck={data.decks.find(
+            (item) => item.id === linkedPreview.deckId,
+          )}
+          onClose={() => setLinkedPreview(null)}
+        />
+      )}
+      {addWordOpen && (
+        <CardForm
+          deckId={deckId}
+          allowDeckChange
+          initialTemplate="word"
+          initialFront={front.trim()}
+          requireContain={front.trim()}
+          allowedTemplates={['word', 'verb', 'adjective']}
+          idPrefix="add-word"
+          onClose={() => setAddWordOpen(false)}
+        />
       )}
     </>
   )

@@ -12,7 +12,6 @@ describe('маршрут тура', () => {
       'kanamap',
       'stats',
       'data',
-      'zen',
       'settings',
       'help',
     ])
@@ -20,13 +19,7 @@ describe('маршрут тура', () => {
 
   it('включает приветствие и финальный экран в общее число шагов', () => {
     expect(TOUR_TOTAL).toBe(TOUR_STEPS.length + 1)
-    expect(TOUR_TOTAL).toBe(11)
-  })
-
-  it('не открывает Дзен и подсвечивает для него только меню', () => {
-    const zen = TOUR_STEPS.find((step) => step.id === 'zen')
-    expect(zen?.route).toBeUndefined()
-    expect(zen?.content).toBe(false)
+    expect(TOUR_TOTAL).toBe(10)
   })
 
   it('содержит заголовок и текст для каждого шага', () => {

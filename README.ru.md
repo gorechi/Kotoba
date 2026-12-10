@@ -214,12 +214,11 @@ Electron · React · TypeScript · Vite · wanakana. Без бэкенда и б
 
 Код проекта распространяется по лицензии **MIT**. Полный текст — в [`LICENSE`](LICENSE).
 
-Приложение работает офлайн и не загружает шрифты из сети — они встроены в сборку.
+Приложение работает офлайн и не загружает шрифты из сети. Лендинг также использует свой локальный шрифт.
 
-- **Klee One** — японская сторона карточек в режиме «Дзен». Автор: The Klee Project Authors. Лицензия: SIL Open Font License 1.1. Файл шрифта: `src/assets/fonts/KleeOne-Regular.ttf`, текст лицензии: [`public/fonts/OFL-KleeOne.txt`](public/fonts/OFL-KleeOne.txt).
-- **Caveat** — переводы на карточках «Дзен» (кириллица и латиница). Автор: The Caveat Project Authors. Лицензия: SIL Open Font License 1.1. Файл шрифта: `src/assets/fonts/Caveat-Regular.ttf`, текст лицензии: [`public/fonts/OFL-Caveat.txt`](public/fonts/OFL-Caveat.txt).
+- **Caveat** — рукописный шрифт на лендинге. Автор: The Caveat Project Authors. Лицензия: SIL Open Font License 1.1. Файл шрифта: `docs/assets/fonts/Caveat-Regular.ttf`, текст лицензии: [`public/fonts/OFL-Caveat.txt`](public/fonts/OFL-Caveat.txt).
 
-Оба шрифта распространяются по SIL OFL 1.1: их можно свободно использовать, изменять и встраивать в приложение. Лицензия MIT относится к коду приложения; на шрифты она не распространяется.
+Caveat распространяется по SIL OFL 1.1: его можно свободно использовать, изменять и встраивать. Лицензия MIT относится к коду приложения; на шрифт она не распространяется.
 
 Встроенные чтения, лексика и переводы примеров для кандзи N4 основаны на **KANJIDIC2** и **JMdict** (Electronic Dictionary Research and Development Group) и распространяются по **CC BY-SA 4.0**. Структура подбора слов адаптирована из открытого проекта [JLPT Kanji](https://github.com/vakho10/jlpt-kanji). Русские переводы и компактный формат карточек подготовлены для этого проекта. Производный контент N4 остаётся доступным по CC BY-SA 4.0.
 

@@ -77,8 +77,6 @@ export function createBaseSeedData(now = Date.now()) {
       ttsRate: 0.85,
       ttsAutoplay: 'off' as const,
       duplicateAction: 'ask' as const,
-      zenAuto: true,
-      zenIdleMinutes: 5,
       language: detectSystemLocale(),
       onboardingDone: false,
       tourDone: false,

@@ -279,10 +279,6 @@ export interface Settings {
   ttsAutoplay: TtsAutoplay
   /** Что делать с дубликатами карточек. */
   duplicateAction: DuplicateAction
-  /** Автоматически включать режим Дзен при бездействии. */
-  zenAuto: boolean
-  /** Через сколько минут бездействия включать Дзен. */
-  zenIdleMinutes: number
   /** Код языка интерфейса. */
   language: string
   /** Показывать ли знакомство при запуске (первый запуск). */

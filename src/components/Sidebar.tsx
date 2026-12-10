@@ -8,7 +8,6 @@ import { Icon, type IconName } from './Icon'
 interface SidebarProps {
   route: Route
   onNavigate: (route: Route) => void
-  onZen: () => void
   onSearch: () => void
   /** Тур временно разворачивает меню, не меняя выбор пользователя. */
   forceExpanded?: boolean
@@ -31,7 +30,7 @@ const NAV: {
 
 const SIDEBAR_STORAGE_KEY = 'kotoba.sidebarCollapsed'
 
-export function Sidebar({ route, onNavigate, onZen, onSearch, forceExpanded }: SidebarProps) {
+export function Sidebar({ route, onNavigate, onSearch, forceExpanded }: SidebarProps) {
   const { data } = useStore()
   const { t } = useI18n()
   const days = streak(data.history, Date.now(), data.settings.dayStartHour)
@@ -105,16 +104,6 @@ export function Sidebar({ route, onNavigate, onZen, onSearch, forceExpanded }: S
               <span className="nav-label">{t(item.labelKey)}</span>
             </button>
           ))}
-          <button
-            type="button"
-            className="nav-item nav-zen"
-            onClick={onZen}
-            data-label={t('nav.zen')}
-            data-tour="nav-zen"
-          >
-            <Icon name="sparkles" size={19} />
-            <span className="nav-label">{t('nav.zen')}</span>
-          </button>
         </nav>
       </div>
 

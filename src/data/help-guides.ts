@@ -592,10 +592,10 @@ export const HELP_GUIDES: HelpGuide[] = [
         'Two switches hide verb and adjective forms on the back of a card during study. The editor, preview, and the card data stay unchanged.',
       ),
       step(
-        'Дзен и горячие клавиши',
-        'Zen and shortcuts',
-        'Настройте автозапуск Дзена после бездействия. Список горячих клавиш находится внизу страницы настроек.',
-        'Configure automatic Zen mode after inactivity. The shortcut list is at the bottom of Settings.',
+        'Горячие клавиши',
+        'Shortcuts',
+        'Список горячих клавиш находится внизу страницы настроек.',
+        'The shortcut list is at the bottom of Settings.',
       ),
       step(
         'Данные и озвучка',
@@ -984,48 +984,6 @@ export const HELP_GUIDES: HelpGuide[] = [
     target: {
       label: L('Открыть проблемные', 'Open Problems'),
       route: { name: 'problems' },
-    },
-  },
-  {
-    id: 'zen',
-    section: 'learning',
-    icon: 'sparkles',
-    title: L('Режим Дзен', 'Zen mode'),
-    description: L(
-      'Медленный показ карточек без оценок.',
-      'A slow card show without ratings.',
-    ),
-    time: L('2 минуты', '2 min'),
-    intro: L(
-      'Дзен показывает карточки на спокойном фоне, сам переворачивает их и не меняет прогресс.',
-      'Zen shows cards on a calm background, flips them automatically, and does not change progress.',
-    ),
-    steps: [
-      step(
-        'Запустите',
-        'Start it',
-        'В боковом меню выберите «Дзен». Автозапуск после бездействия включается в настройках.',
-        'Choose Zen in the sidebar. Automatic start after inactivity is enabled in Settings.',
-      ),
-      step(
-        'Что происходит',
-        'What happens',
-        'Карточка показывается, затем переворачивается и уступает следующей. Оценок и кнопок ответа нет.',
-        'A card appears, then flips and gives way to the next one. There are no ratings or answer buttons.',
-      ),
-      step(
-        'Выйдите',
-        'Leave',
-        'Закройте Дзен крестиком или клавишей Esc. Автозапуск можно отключить в настройках.',
-        'Close Zen with the cross or Esc. Automatic start can be disabled in Settings.',
-      ),
-    ],
-    note: {
-      title: L('Полезно знать', 'Good to know'),
-      text: L(
-        'Дзен — только просмотр. Он не меняет SRS, не считает ответы и не добавляет ошибки.',
-        'Zen is viewing only. It does not change SRS, count answers, or add mistakes.',
-      ),
     },
   },
 ]

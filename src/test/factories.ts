@@ -93,8 +93,6 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
     ttsRate: 0.85,
     ttsAutoplay: 'off',
     duplicateAction: 'ask',
-    zenAuto: true,
-    zenIdleMinutes: 5,
     language: 'en',
     onboardingDone: true,
     tourDone: true,

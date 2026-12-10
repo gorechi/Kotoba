@@ -16,10 +16,6 @@
   z-index: 30;
 }
 
-.app--zen .titlebar {
-  -webkit-app-region: no-drag;
-}
-
 .brand {
   display: flex;
   align-items: center;

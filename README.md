@@ -214,12 +214,11 @@ Electron · React · TypeScript · Vite · wanakana. No backend and no telemetry
 
 The project code is distributed under the **MIT** license. The full text is in [`LICENSE`](LICENSE).
 
-The app works offline and does not download fonts from the network — they are bundled into the build.
+The app works offline and does not download fonts from the network. The landing page also self-hosts its font.
 
-- **Klee One** — the Japanese side of cards in Zen mode. Author: The Klee Project Authors. License: SIL Open Font License 1.1. Font file: `src/assets/fonts/KleeOne-Regular.ttf`, license text: [`public/fonts/OFL-KleeOne.txt`](public/fonts/OFL-KleeOne.txt).
-- **Caveat** — translations on Zen cards (Cyrillic and Latin). Author: The Caveat Project Authors. License: SIL Open Font License 1.1. Font file: `src/assets/fonts/Caveat-Regular.ttf`, license text: [`public/fonts/OFL-Caveat.txt`](public/fonts/OFL-Caveat.txt).
+- **Caveat** - the handwriting font on the landing page. Author: The Caveat Project Authors. License: SIL Open Font License 1.1. Font file: `docs/assets/fonts/Caveat-Regular.ttf`, license text: [`public/fonts/OFL-Caveat.txt`](public/fonts/OFL-Caveat.txt).
 
-Both fonts are distributed under SIL OFL 1.1: they can be freely used, modified, and embedded in the app. The MIT license applies to the app code; it does not apply to the fonts.
+Caveat is distributed under SIL OFL 1.1: it can be freely used, modified, and embedded. The MIT license applies to the app code; it does not apply to the font.
 
 The built-in N4 kanji readings, vocabulary, and example-word glosses are derived from **KANJIDIC2** and **JMdict** (Electronic Dictionary Research and Development Group), distributed under **CC BY-SA 4.0**. The word selection structure was adapted from the open [JLPT Kanji](https://github.com/vakho10/jlpt-kanji) project. Russian translations and the compact card format were prepared for this project. The derived N4 content remains available under CC BY-SA 4.0.
 

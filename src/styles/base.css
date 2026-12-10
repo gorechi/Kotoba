@@ -1,20 +1,3 @@
-@font-face {
-  font-family: 'Klee One';
-  /* Subset: kana, built-in N5/N4 kanji, punctuation and ASCII. */
-  src: url('../assets/fonts/KleeOne-Subset.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Caveat';
-  src: url('../assets/fonts/Caveat-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 /* ============================================================
    Котоба — токены
    ============================================================ */
@@ -48,9 +31,6 @@
   --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
   --font-jp: 'Yu Gothic UI', 'Meiryo', 'Hiragino Kaku Gothic ProN', sans-serif;
   --font-kana: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', serif;
-  --font-zen: 'Klee One', 'UD Digi Kyokasho NK-R', 'UD Digi Kyokasho N-R', 'Yu Mincho',
-    'YuMincho', 'Hiragino Mincho ProN', serif;
-  --font-zen-translation: 'Caveat', 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', cursive;
 }
 
 [data-theme='dark'] {

@@ -12,7 +12,7 @@ interface TourStep {
   content: boolean
 }
 
-/** Маршрут тура: по одному шагу на раздел, Дзен показываем только в меню. */
+/** Маршрут тура: по одному шагу на раздел. */
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'study',
@@ -69,13 +69,6 @@ export const TOUR_STEPS: TourStep[] = [
     route: { name: 'data' },
     nav: 'data',
     content: true,
-  },
-  {
-    id: 'zen',
-    titleKey: 'tour.zenTitle',
-    textKey: 'tour.zenText',
-    nav: 'zen',
-    content: false,
   },
   {
     id: 'settings',

@@ -444,6 +444,7 @@
 
 /* Ввод каны латиницей */
 .kana-input {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -496,6 +497,58 @@
 .kana-mode.active {
   background: color-mix(in srgb, var(--accent) 14%, var(--surface));
   color: var(--accent-ink);
+}
+
+.kana-input.kana-input--compact .kana-input-shell > input {
+  padding-right: 40px;
+}
+
+.kana-signs-trigger {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kana-signs-trigger:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.kana-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 236px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px color-mix(in srgb, #000 18%, transparent);
+}
+
+.kana-popover-modes {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
 }
 
 .kana-tip {
@@ -588,7 +641,7 @@
 
 .kanji-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 28px;
+  grid-template-columns: minmax(0, 1fr) 28px;
   gap: 6px;
   align-items: start;
 }
@@ -598,7 +651,7 @@
 }
 
 .kanji-row .kana-input-shell > input {
-  padding-right: 76px;
+  padding-right: 40px;
 }
 
 .kanji-row .kanji-remove {

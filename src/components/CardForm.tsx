@@ -842,20 +842,7 @@ export function CardForm({
               placeholder={index === 0 ? 'みず' : 'すい'}
               maxLength={60}
               ariaLabel={t('kanjiForm.readingKanaAria')}
-            />
-            <input
-              value={item.transcription}
-              onChange={(event) =>
-                updateReading(item.id, { transcription: event.target.value })
-              }
-              placeholder={
-                defaultTranscription === 'cyrillic'
-                  ? t('kanjiForm.readingTranscriptionCyrillic')
-                  : t('kanjiForm.readingTranscriptionRomaji')
-              }
-              aria-label={t('kanjiForm.readingTranscriptionAria')}
-              maxLength={120}
-              spellCheck={false}
+              compact
             />
             <button
               type="button"

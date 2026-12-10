@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { KanaInput } from './KanaInput'
 
@@ -9,7 +9,13 @@ vi.mock('../lib/i18n-react', () => ({
   useI18n: () => ({ t: (key: string) => key }),
 }))
 
-function Harness({ mode = 'hiragana' }: { mode?: 'hiragana' | 'katakana' }) {
+function Harness({
+  mode = 'hiragana',
+  compact = false,
+}: {
+  mode?: 'hiragana' | 'katakana'
+  compact?: boolean
+}) {
   const [value, setValue] = useState('')
   return (
     <KanaInput
@@ -18,6 +24,7 @@ function Harness({ mode = 'hiragana' }: { mode?: 'hiragana' | 'katakana' }) {
       onChange={setValue}
       mode={mode}
       onModeChange={() => {}}
+      compact={compact}
     />
   )
 }
@@ -105,5 +112,45 @@ describe('KanaInput', () => {
 
     await user.type(screen.getByRole('textbox'), 'ди')
     expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('ディ')
+  })
+
+  it('в компактном режиме прячет знаки в поповер', async () => {
+    const user = userEvent.setup()
+    render(<Harness compact />)
+
+    expect(document.querySelector('.kana-signs')).toBeNull()
+    expect(document.querySelector('.kana-popover')).toBeNull()
+
+    await user.click(
+      screen.getByRole('button', { name: 'kanaInput.extraAria' }),
+    )
+
+    expect(document.querySelector('.kana-popover')).toBeTruthy()
+    expect(document.querySelector('.kana-signs')).toBeTruthy()
+  })
+
+  it('открывает знаки по правой кнопке', () => {
+    render(<Harness compact />)
+
+    fireEvent.contextMenu(screen.getByRole('textbox'))
+
+    expect(document.querySelector('.kana-popover')).toBeTruthy()
+  })
+
+  it('вставляет знак из компактного поповера', async () => {
+    const user = userEvent.setup()
+    render(<Harness compact />)
+
+    await user.type(screen.getByRole('textbox'), 'mizu')
+    await user.click(
+      screen.getByRole('button', { name: 'kanaInput.extraAria' }),
+    )
+    await user.click(
+      screen.getAllByRole('button', { name: 'kanaInput.insert' })[0],
+    )
+
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(
+      'みずっ',
+    )
   })
 })

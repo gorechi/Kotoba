@@ -125,9 +125,14 @@ describe('CardForm', () => {
     ).toBe('kanjiForm.exampleTranslationPlaceholder')
 
     const readingRow = document.querySelector('.kanji-row')
-    expect(readingRow?.querySelector('.kana-input')).toBeTruthy()
+    expect(readingRow?.querySelector('.kana-input--compact')).toBeTruthy()
+    expect(readingRow?.querySelector('.kana-signs')).toBeNull()
+    expect(readingRow?.querySelectorAll('input')).toHaveLength(1)
+
+    const trigger = readingRow?.querySelector('.kana-signs-trigger')
+    expect(trigger).toBeTruthy()
+    fireEvent.click(trigger as Element)
     expect(readingRow?.querySelector('.kana-signs')).toBeTruthy()
-    expect(readingRow?.querySelectorAll('input')).toHaveLength(2)
 
     const exampleRow = document.querySelector('.kanji-example-row')
     expect(exampleRow?.querySelectorAll('input')).toHaveLength(2)

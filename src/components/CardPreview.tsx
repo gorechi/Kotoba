@@ -125,10 +125,7 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
             <span>{t('browser.readings')}</span>
             <ul>
               {card.readings.map((item) => (
-                <li key={item.id}>
-                  {item.kana}
-                  {item.transcription ? ` — ${item.transcription}` : ''}
-                </li>
+                <li key={item.id}>{item.kana}</li>
               ))}
             </ul>
           </div>

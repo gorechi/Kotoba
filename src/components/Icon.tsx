@@ -43,6 +43,7 @@ export type IconName =
   | 'expand'
   | 'bookmark'
   | 'help'
+  | 'compass'
   | 'alert'
   | 'pause'
   | 'query'
@@ -300,6 +301,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.2-3 4" />
       <path d="M12 17h.01" />
+    </>
+  ),
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2 5-5 2 2-5Z" />
     </>
   ),
   alert: (

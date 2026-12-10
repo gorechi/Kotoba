@@ -4,24 +4,28 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { CardForm } from './CardForm'
 import { makeCard } from '../test/factories'
 
-const { store, findBaseFormCandidates } = vi.hoisted(() => ({
-  store: {
-    data: {
-      decks: [],
-      cards: [],
-      settings: { defaultTranscription: 'romaji', duplicateAction: 'ask' },
+const { store, findBaseFormCandidates, detectTemplateMismatch } = vi.hoisted(
+  () => ({
+    store: {
+      data: {
+        decks: [],
+        cards: [],
+        settings: { defaultTranscription: 'romaji', duplicateAction: 'ask' },
+      },
+      update: vi.fn(),
+      trackWork: vi.fn(),
     },
-    update: vi.fn(),
-    trackWork: vi.fn(),
-  },
-  findBaseFormCandidates: vi.fn(),
-}))
+    findBaseFormCandidates: vi.fn(),
+    detectTemplateMismatch: vi.fn(),
+  }),
+)
 
 vi.mock('../lib/analysis', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/analysis')>()
   return {
     ...actual,
     findBaseFormCandidates,
+    detectTemplateMismatch,
   }
 })
 
@@ -40,6 +44,8 @@ vi.mock('./FitText', () => ({
 beforeEach(() => {
   findBaseFormCandidates.mockReset()
   findBaseFormCandidates.mockResolvedValue([])
+  detectTemplateMismatch.mockReset()
+  detectTemplateMismatch.mockResolvedValue(null)
 })
 
 afterEach(() => {
@@ -257,8 +263,94 @@ describe('CardForm', () => {
 
     fireEvent.blur(front)
 
-    expect(findBaseFormCandidates).toHaveBeenCalledWith('いただ', 'verb')
+    await waitFor(() => {
+      expect(findBaseFormCandidates).toHaveBeenCalledWith('いただ', 'verb')
+    })
     await waitForForms()
+  })
+
+  it('предлагает сменить шаблон, если слово не подходит', async () => {
+    detectTemplateMismatch.mockResolvedValue({
+      kind: 'adverb',
+      suggested: 'word',
+    })
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="adjective"
+        onClose={() => {}}
+      />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    fireEvent.change(front, { target: { value: 'きちっと' } })
+    fireEvent.blur(front)
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.templateMismatch')).toBeTruthy()
+    })
+    expect(screen.getByText('cardForm.templateMismatchBody')).toBeTruthy()
+    expect(document.querySelector('#adjective-class')).toBeNull()
+    expect(findBaseFormCandidates).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByText('cardForm.templateMismatchAction'))
+
+    expect(document.querySelector('.modal-side')).toBeNull()
+    expect(
+      document.querySelector('#card-template .select-value')?.textContent,
+    ).toBe('word')
+  })
+
+  it('прячет формы при открытии карточки с чужим шаблоном', async () => {
+    detectTemplateMismatch.mockResolvedValue({
+      kind: 'adverb',
+      suggested: 'word',
+    })
+    const card = makeCard({
+      front: 'きちっと',
+      template: 'adjective',
+      adjectiveClass: 'na',
+    })
+
+    render(<CardForm deckId="deck-1" card={card} onClose={() => {}} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.templateMismatch')).toBeTruthy()
+    })
+    expect(document.querySelector('#adjective-class')).toBeNull()
+  })
+
+  it('не сохраняет формы, если слово не подходит к шаблону', async () => {
+    detectTemplateMismatch.mockResolvedValue({
+      kind: 'adverb',
+      suggested: 'word',
+    })
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="adjective"
+        onClose={() => {}}
+      />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    fireEvent.change(front, { target: { value: 'きちっと' } })
+    fireEvent.blur(front)
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.templateMismatch')).toBeTruthy()
+    })
+
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'аккуратно' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: { adjectiveClass?: string; adjectiveForms?: Record<string, string> }[]
+    }
+    const created = update(store.data).cards[0]
+    expect(created.adjectiveClass).toBeUndefined()
+    expect(created.adjectiveForms).toBeUndefined()
   })
 
   it('даёт выбрать базовую форму, если кандидатов несколько', async () => {

@@ -44,10 +44,12 @@ import { convertKanaInput, finalizeKanaInput } from '../lib/cyrillic-input'
 import { toCyrillic } from '../lib/cyrillic'
 import { findDuplicateCards, duplicateOutcome } from '../lib/duplicates'
 import {
+  detectTemplateMismatch,
   findBaseFormCandidates,
   matchingAdjectiveForm,
   matchingVerbForm,
   type BaseFormCandidate,
+  type TemplateMismatch,
 } from '../lib/analysis'
 import { uid } from '../lib/utils'
 import { toRomaji } from 'wanakana'
@@ -121,6 +123,8 @@ export function CardForm({
   )
   const [baseCandidates, setBaseCandidates] = useState<BaseFormCandidate[]>([])
   const [baseCandidateIndex, setBaseCandidateIndex] = useState(0)
+  const [templateMismatch, setTemplateMismatch] =
+    useState<TemplateMismatch | null>(null)
   const [formsVisible, setFormsVisible] = useState(() =>
     Boolean(startFront.trim()),
   )
@@ -214,6 +218,31 @@ export function CardForm({
     }
   }, [])
 
+  // Для уже заполненной карточки проверяем часть речи сразу, не дожидаясь
+  // потери фокуса. Так сохранённая карточка с чужим шаблоном не покажет
+  // ложные формы при открытии.
+  useEffect(() => {
+    if (template !== 'verb' && template !== 'adjective') return
+    const value = startFront.trim()
+    if (!value) return
+
+    const request = suggestionRequestRef.current + 1
+    suggestionRequestRef.current = request
+    void detectTemplateMismatch(value, template)
+      .then((mismatch) => {
+        if (request !== suggestionRequestRef.current) return
+        setTemplateMismatch(mismatch)
+        if (mismatch) {
+          setBaseCandidates([])
+          setKeptBase(null)
+          setFormsVisible(false)
+        }
+      })
+      .catch(() => {})
+    // Только при открытии: дальше проверку запускают blur и смена шаблона.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   /**
    * Проверяем слово, когда пользователь закончил ввод: на blur, а не на
    * каждый символ. Иначе «いただ» успевает превратиться в «いる».
@@ -227,11 +256,13 @@ export function CardForm({
       setBaseCandidates([])
       setKeptBase(null)
       setFormsVisible(false)
+      setTemplateMismatch(null)
       return
     }
     if (dismissedBaseRef.current === `${activeTemplate}\u0000${cleanFront}`) {
       setBaseCandidates([])
       setFormsVisible(true)
+      setTemplateMismatch(null)
       return
     }
 
@@ -239,20 +270,38 @@ export function CardForm({
     suggestionRequestRef.current = request
     setBaseCandidates([])
 
-    void findBaseFormCandidates(cleanFront, activeTemplate)
-      .then((candidates) => {
+    void (async () => {
+      try {
+        const mismatch = await detectTemplateMismatch(
+          cleanFront,
+          activeTemplate,
+        )
+        if (request !== suggestionRequestRef.current) return
+        if (mismatch) {
+          setTemplateMismatch(mismatch)
+          setKeptBase(null)
+          setFormsVisible(false)
+          return
+        }
+        setTemplateMismatch(null)
+
+        const candidates = await findBaseFormCandidates(
+          cleanFront,
+          activeTemplate,
+        )
         if (request !== suggestionRequestRef.current) return
         setBaseCandidateIndex(0)
         setKeptBase(null)
         setFormsVisible(candidates.length === 0)
         setBaseCandidates(candidates)
-      })
-      .catch(() => {
+      } catch {
         if (request !== suggestionRequestRef.current) return
+        setTemplateMismatch(null)
         setKeptBase(null)
         setFormsVisible(true)
         setBaseCandidates([])
-      })
+      }
+    })()
   }
 
   const formNoteLabels = useMemo(
@@ -281,6 +330,7 @@ export function CardForm({
     setBaseCandidates([])
     setKeptBase(null)
     setFormsVisible(false)
+    setTemplateMismatch(null)
     setMeaning((current) => stripFormNote(current))
     if (value !== front && observedForms.length) setObservedForms([])
     setFront(value)
@@ -300,6 +350,7 @@ export function CardForm({
     setBaseCandidates([])
     setKeptBase(null)
     setFormsVisible(false)
+    setTemplateMismatch(null)
     dismissedBaseRef.current = ''
     if ((next === 'verb' || next === 'adjective') && front.trim()) {
       checkBaseForm(next)
@@ -352,6 +403,7 @@ export function CardForm({
     dismissedBaseRef.current = `${template}\u0000${original}`
     setKeptBase(candidate)
     setFormsVisible(true)
+    setTemplateMismatch(null)
     setBaseCandidates([])
     setBaseCandidateIndex(0)
     verbForms.setManual(false)
@@ -378,6 +430,7 @@ export function CardForm({
     setFrontMode(guessKanaMode(base, frontMode))
     setKeptBase(null)
     setFormsVisible(true)
+    setTemplateMismatch(null)
     setMeaning((current) => stripFormNote(current))
     verbForms.setManual(false)
     adjectiveForms.setManual(false)
@@ -494,36 +547,50 @@ export function CardForm({
     })
     const savedReadings = isKanji ? cleanReadings : (card?.readings ?? [])
     const savedExamples = isKanji ? nextExamples : (card?.examples ?? [])
+    const formsMismatch = templateMismatch !== null
     const generatedVerbForms =
-      template === 'verb'
+      template === 'verb' && !formsMismatch
         ? generateVerbForms(cleanFront, verbForms.cls, cleanReading)
         : null
     const computedVerbOverrides = generatedVerbForms
       ? verbFormOverrides(generatedVerbForms, verbForms.values)
       : undefined
     const savedVerbClass =
-      template === 'verb' ? verbForms.cls : card?.verbClass
+      template === 'verb'
+        ? formsMismatch
+          ? undefined
+          : verbForms.cls
+        : card?.verbClass
     const savedVerbForms =
       template === 'verb'
-        ? computedVerbOverrides && Object.keys(computedVerbOverrides).length
-          ? computedVerbOverrides
-          : undefined
+        ? formsMismatch
+          ? undefined
+          : computedVerbOverrides &&
+              Object.keys(computedVerbOverrides).length
+            ? computedVerbOverrides
+            : undefined
         : card?.verbForms
     const generatedAdjectiveForms =
-      template === 'adjective'
+      template === 'adjective' && !formsMismatch
         ? generateAdjectiveForms(cleanFront, adjectiveForms.cls)
         : null
     const computedAdjectiveOverrides = generatedAdjectiveForms
       ? adjectiveFormOverrides(generatedAdjectiveForms, adjectiveForms.values)
       : undefined
     const savedAdjectiveClass =
-      template === 'adjective' ? adjectiveForms.cls : card?.adjectiveClass
+      template === 'adjective'
+        ? formsMismatch
+          ? undefined
+          : adjectiveForms.cls
+        : card?.adjectiveClass
     const savedAdjectiveForms =
       template === 'adjective'
-        ? computedAdjectiveOverrides &&
-          Object.keys(computedAdjectiveOverrides).length
-          ? computedAdjectiveOverrides
-          : undefined
+        ? formsMismatch
+          ? undefined
+          : computedAdjectiveOverrides &&
+              Object.keys(computedAdjectiveOverrides).length
+            ? computedAdjectiveOverrides
+            : undefined
         : card?.adjectiveForms
 
     const createdCard: Card | null = card
@@ -608,6 +675,7 @@ export function CardForm({
     setBaseCandidateIndex(0)
     setKeptBase(null)
     setFormsVisible(false)
+    setTemplateMismatch(null)
     dismissedBaseRef.current = ''
     resetRows()
     verbForms.setManual(false)
@@ -662,11 +730,43 @@ export function CardForm({
     }
   }
 
-  const formsMode: 'idle' | 'notice' | 'ready' = baseCandidates.length
-    ? 'notice'
-    : formsVisible
-      ? 'ready'
-      : 'idle'
+  const mismatchNotice = templateMismatch ? (
+    <div
+      className="base-suggestion base-suggestion--warning"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="base-suggestion-head">
+        <Icon name="alert" size={14} />
+        <strong>{t('cardForm.templateMismatch')}</strong>
+      </div>
+      <p className="base-suggestion-body">
+        {t('cardForm.templateMismatchBody', {
+          pos: t(`pos.${templateMismatch.kind}`),
+          template: cardTemplateName(t, templateMismatch.suggested),
+        })}
+      </p>
+      <div className="base-suggestion-actions">
+        <button
+          type="button"
+          className="btn btn-primary btn-small"
+          onClick={() => changeTemplate(templateMismatch.suggested)}
+        >
+          {t('cardForm.templateMismatchAction', {
+            template: cardTemplateName(t, templateMismatch.suggested),
+          })}
+        </button>
+      </div>
+      <p className="field-hint">{t('cardForm.templateMismatchHint')}</p>
+    </div>
+  ) : null
+
+  const formsMode: 'idle' | 'notice' | 'ready' =
+    mismatchNotice || baseCandidates.length
+      ? 'notice'
+      : formsVisible
+        ? 'ready'
+        : 'idle'
   const baseSuggestion =
     baseCandidates.length > 0 ? (
       <div className="base-suggestion" role="status" aria-live="polite">
@@ -774,7 +874,7 @@ export function CardForm({
           verbForms.changeValue(key as VerbFormKey, value)
         }
         mode={formsMode}
-        notice={baseSuggestion}
+        notice={mismatchNotice ?? baseSuggestion}
         observedForms={observedForms}
         observedTitle={t('cardForm.observedForms')}
         onRemoveObserved={(value) =>
@@ -825,7 +925,7 @@ export function CardForm({
           adjectiveForms.changeValue(key as AdjectiveFormKey, value)
         }
         mode={formsMode}
-        notice={baseSuggestion}
+        notice={mismatchNotice ?? baseSuggestion}
         observedForms={observedForms}
         observedTitle={t('cardForm.observedForms')}
         onRemoveObserved={(value) =>

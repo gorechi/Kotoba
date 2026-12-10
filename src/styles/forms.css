@@ -795,6 +795,22 @@
   background: color-mix(in srgb, var(--accent) 6%, var(--surface-2));
 }
 
+.base-suggestion--warning {
+  border-color: color-mix(in srgb, var(--amber) 34%, var(--line));
+  background: color-mix(in srgb, var(--amber) 8%, var(--surface-2));
+}
+
+.base-suggestion--warning .base-suggestion-head svg {
+  color: var(--amber);
+}
+
+.base-suggestion-body {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
 .base-suggestion-head {
   display: flex;
   align-items: center;

@@ -255,6 +255,7 @@ export function CardForm({
     adjectiveClass?: AdjectiveClass
   } | null>(null)
   const frontRef = useRef<HTMLInputElement>(null)
+  const savePendingRef = useRef(false)
 
   useEffect(() => {
     if (isKanji) return
@@ -789,35 +790,48 @@ export function CardForm({
     let verbClassOverride: VerbClass | undefined
     let adjectiveClassOverride: AdjectiveClass | undefined
     if (template === 'verb' || template === 'adjective') {
-      const check = await detectTemplateCheck(cleanFront, template)
-      setTemplateCheck(check)
-      blockForms =
-        check.status === 'mismatch' || check.status === 'ambiguous'
-      if (blockForms) {
-        setBaseCandidates([])
-        setKeptBase(null)
-        setFormsVisible(false)
-      } else if (check.status === 'ok' && check.exact && check.entry) {
-        const stored =
-          card && cleanFront === card.front
-            ? template === 'verb'
-              ? card.verbClass
-              : card.adjectiveClass
-            : undefined
-        const chosen =
-          template === 'verb' ? verbForms.manual : adjectiveForms.manual
-        // Словарь поправляет эвристику, но не сохранённый или ручной выбор.
-        if (!stored && !chosen) {
-          if (template === 'verb') {
-            verbClassOverride = dictionaryVerbClass(check.entry)
-          } else {
-            adjectiveClassOverride = dictionaryAdjectiveClass(check.entry)
+      // Словарь отвечает асинхронно; двойной клик не должен создать две карточки.
+      if (savePendingRef.current) return
+      savePendingRef.current = true
+      try {
+        const check = await detectTemplateCheck(cleanFront, template)
+        setTemplateCheck(check)
+        blockForms =
+          check.status === 'mismatch' || check.status === 'ambiguous'
+        if (blockForms) {
+          setBaseCandidates([])
+          setKeptBase(null)
+          setFormsVisible(false)
+        } else if (check.status === 'ok' && check.exact && check.entry) {
+          const stored =
+            card && cleanFront === card.front
+              ? template === 'verb'
+                ? card.verbClass
+                : card.adjectiveClass
+              : undefined
+          const chosen =
+            template === 'verb' ? verbForms.manual : adjectiveForms.manual
+          // Словарь поправляет эвристику, но не сохранённый или ручной выбор.
+          if (!stored && !chosen) {
+            if (template === 'verb') {
+              verbClassOverride = dictionaryVerbClass(check.entry)
+            } else {
+              adjectiveClassOverride = dictionaryAdjectiveClass(check.entry)
+            }
           }
         }
+      } finally {
+        savePendingRef.current = false
       }
     } else if (template === 'kanji') {
-      // Проверка кандзи — подсказка, а не запрет сохранения.
-      setTemplateCheck(await detectTemplateCheck(cleanFront, 'kanji'))
+      if (savePendingRef.current) return
+      savePendingRef.current = true
+      try {
+        // Проверка кандзи — подсказка, а не запрет сохранения.
+        setTemplateCheck(await detectTemplateCheck(cleanFront, 'kanji'))
+      } finally {
+        savePendingRef.current = false
+      }
     }
 
     if (card) {

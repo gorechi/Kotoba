@@ -242,7 +242,7 @@ describe('CardForm', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(2)
   })
 
-  it('добавляет слово через форму с выбором колоды', () => {
+  it('добавляет слово через форму с выбором колоды', async () => {
     store.data.decks = [makeDeck({ id: 'words', name: 'Слова' })]
 
     render(
@@ -282,7 +282,9 @@ describe('CardForm', () => {
     })
     fireEvent.click(within(nested).getByText('cardForm.add'))
 
-    expect(within(nested).getByText('cardForm.requireContain')).toBeTruthy()
+    await waitFor(() => {
+      expect(within(nested).getByText('cardForm.requireContain')).toBeTruthy()
+    })
     expect(store.update).not.toHaveBeenCalled()
   })
 
@@ -690,6 +692,30 @@ describe('CardForm', () => {
     const created = update(store.data).cards[0]
     expect(created.adjectiveClass).toBeUndefined()
     expect(created.adjectiveForms).toBeUndefined()
+  })
+
+  it('не создаёт две карточки при двойном клике', async () => {
+    let resolveCheck: (value: unknown) => void = () => {}
+    detectTemplateCheck.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCheck = resolve
+        }),
+    )
+    render(
+      <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '行く' },
+    })
+    const add = screen.getByText('cardForm.add')
+    fireEvent.click(add)
+    fireEvent.click(add)
+
+    resolveCheck({ status: 'ok', exact: false })
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    expect(store.update).toHaveBeenCalledTimes(1)
   })
 
   it('берёт класс прилагательного из словаря, а не из окончания', async () => {

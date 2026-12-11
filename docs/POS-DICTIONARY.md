@@ -329,7 +329,7 @@ Runtime:
 - `core` и `variants` выходят отдельными динамическими чанками: 13,33 МБ и 0,41 МБ. Основной код не растёт.
 - В dev-сервере и в собранном приложении чанк словаря загружается по требованию; ошибок в консоли нет.
 
-Тесты: `pos-dictionary.test.ts`, `template-match.test.ts`, `CardForm.test.tsx`, `useGeneratedForms.test.tsx`. Полный `npm run check` — 658 тестов в 73 файлах. `npm run build` проходит.
+Тесты: `pos-dictionary.test.ts`, `template-match.test.ts`, `CardForm.test.tsx`, `useGeneratedForms.test.tsx`. Полный `npm run check` — 659 тестов в 73 файлах. `npm run build` проходит.
 
 Браузерный смоук:
 
@@ -436,7 +436,7 @@ Runtime:
 | 2026-12-11 | Planning | Roadmap создан, ветка `feature/pos-dictionary`, эвристическая ветка удалена | — |
 | 2026-12-11 | Phase 0 | Спайк завершён: core с ID 13,22 МБ / 250 мс, detail 32,62 МБ / 461 мс, выбран 256 порций; зафиксированы D11–D14 | — |
 | 2026-12-11 | Phase 1 | Генератор и индекс готовы: core 13,33 МБ, варианты 0,41 МБ, манифест; 648 тестов | — |
-| 2026-12-11 | Phase 2 | Runtime, проверка шаблона, блокировка форм, unknown/ambiguous, класс из словаря; 658 тестов, сборка и браузерный смоук | — |
+| 2026-12-11 | Phase 2 | Runtime, проверка шаблона, блокировка форм, unknown/ambiguous, класс из словаря; 659 тестов, сборка и браузерный смоук | — |
 
 ## 10. Открытые вопросы
 

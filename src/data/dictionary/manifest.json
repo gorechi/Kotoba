@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "generator": "scripts/build-pos-dictionary.mjs",
+  "generatedAt": "2026-12-11T08:55:53.989Z",
+  "source": {
+    "repo": "https://github.com/scriptin/jmdict-simplified",
+    "release": "3.6.2+20261208010459",
+    "file": "jmdict-eng-3.6.2+20261208010459.json.zip",
+    "url": "https://github.com/scriptin/jmdict-simplified/releases/download/3.6.2%2B20261208010459/jmdict-eng-3.6.2%2B20261208010459.json.zip",
+    "sha256": "7588faf8783b5b99f3b8da6c0e2a6219038e38369081c36a25c81b1a58bbfa32",
+    "input": "zip",
+    "zipVerified": true,
+    "jsonName": "jmdict-eng-3.6.2.json",
+    "dictVersion": "3.6.2",
+    "dictDate": "2026-12-07",
+    "entries": 219426,
+    "license": "CC BY-SA 4.0"
+  },
+  "packing": {
+    "idShift": 24,
+    "idMask": 16777215,
+    "coreBits": 29,
+    "miscFlags": [
+      "arch",
+      "rare",
+      "col",
+      "sl",
+      "vulg",
+      "obs",
+      "dated",
+      "hist",
+      "hon",
+      "pol",
+      "derog",
+      "net-sl",
+      "joc",
+      "poem"
+    ]
+  },
+  "counts": {
+    "keys": 467066,
+    "variants": 11910
+  },
+  "files": {
+    "core": {
+      "file": "core.json",
+      "bytes": 13328711,
+      "sha256": "a0fc29559d39ed018dd69934c65cebd023d0c764d58c3fb3f64580de53e41626",
+      "gzipBytes": 3860799,
+      "brotliBytes": 3421970
+    },
+    "variants": {
+      "file": "variants.json",
+      "bytes": 411823,
+      "sha256": "90bcc251deb7d88515774d5ade4a3b16fd175de16af0a9934c0a8b843779843d",
+      "gzipBytes": 144398,
+      "brotliBytes": 139357
+    }
+  }
+}

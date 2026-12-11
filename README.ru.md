@@ -222,6 +222,8 @@ Caveat распространяется по SIL OFL 1.1: его можно св
 
 Встроенные чтения, лексика и переводы примеров для кандзи N4 основаны на **KANJIDIC2** и **JMdict** (Electronic Dictionary Research and Development Group) и распространяются по **CC BY-SA 4.0**. Структура подбора слов адаптирована из открытого проекта [JLPT Kanji](https://github.com/vakho10/jlpt-kanji). Русские переводы и компактный формат карточек подготовлены для этого проекта. Производный контент N4 остаётся доступным по CC BY-SA 4.0.
 
+Индекс частей речи в `src/data/dictionary` построен из JMdict через [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). Он распространяется по CC BY-SA 4.0. Версия источника и контрольные суммы — в `src/data/dictionary/manifest.json`; план и решения — в [`docs/POS-DICTIONARY.md`](docs/POS-DICTIONARY.md).
+
 ## Как создавался проект
 
 Котоба — **личный хобби-проект**, а не коммерческий продукт и не официальное издание.

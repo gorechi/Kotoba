@@ -56,6 +56,7 @@ import {
 import { checkForUpdates, type UpdateState } from './lib/updates'
 import { APP_VERSION } from './lib/version'
 import { TOUR_STEPS } from './lib/tour'
+import { preloadPosDictionary } from './lib/analysis'
 
 const TTS_NOTICE_KEY: Record<TtsFailureReason, string> = {
   unsupported: 'tts.unsupported',
@@ -127,6 +128,22 @@ function Shell() {
 
   useEffect(() => {
     warmUpTts()
+  }, [])
+
+  useEffect(() => {
+    const start = () => {
+      void preloadPosDictionary().catch(() => {})
+    }
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (idleWindow.requestIdleCallback) {
+      const id = idleWindow.requestIdleCallback(start)
+      return () => idleWindow.cancelIdleCallback?.(id)
+    }
+    const id = window.setTimeout(start, 500)
+    return () => window.clearTimeout(id)
   }, [])
 
   useEffect(() => {

@@ -54,6 +54,9 @@ export type AdjectiveFormKey =
 /** Режим сеанса: чтение (японский → ответ) или письмо (перевод → японский). */
 export type StudyMode = 'reading' | 'writing'
 
+/** Какую письменность показывать в изучении. */
+export type StudyScript = 'kana' | 'kanji' | 'both'
+
 /** Действие для одинаковых карточек. */
 export type DuplicateAction = 'ignore' | 'ask' | 'deny'
 
@@ -249,6 +252,8 @@ export interface Settings {
   defaultTranscription: 'romaji' | 'cyrillic'
   /** Последний выбранный режим сеанса. */
   studyMode: StudyMode
+  /** Какую письменность показывать в изучении. */
+  studyScript: StudyScript
   /** Сложность режима письма. */
   writingDifficulty: WritingDifficulty
   /** Чем измеряется ежедневная цель. */

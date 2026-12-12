@@ -110,11 +110,22 @@ describe('normalizeData: настройки', () => {
     expect(settings.tourDone).toBe(true)
     expect(settings.ttsAutoplay).toBe('off')
     expect(settings.duplicateAction).toBe('ask')
+    expect(settings.studyScript).toBe('kanji')
     expect(settings.srs).toMatchObject({
       preset: 'standard',
       againMinutes: 10,
       maxIntervalDays: 365,
     })
+  })
+
+  it('читает режим письменности и отбрасывает неизвестный', () => {
+    expect(
+      normalizeData({ settings: { studyScript: 'both' } }).settings.studyScript,
+    ).toBe('both')
+    expect(
+      normalizeData({ settings: { studyScript: 'hiragana' } }).settings
+        .studyScript,
+    ).toBe('kanji')
   })
 
   it('разворачивает пресет интервалов и сохраняет свои значения', () => {

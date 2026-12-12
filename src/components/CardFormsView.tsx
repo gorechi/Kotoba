@@ -1,5 +1,6 @@
-import type { Card } from '../types'
+import type { Card, StudyScript } from '../types'
 import { useI18n } from '../lib/i18n-react'
+import { cardFormBase } from '../lib/card-display'
 import {
   COMPACT_VERB_FORM_KEYS,
   VERB_CLASS_LABEL_KEYS,
@@ -19,6 +20,8 @@ interface CardFormsViewProps {
   compact?: boolean
   /** Крупный вариант для правой колонки просмотра. */
   panel?: boolean
+  /** В какой письменности показывать формы. */
+  scriptMode?: StudyScript
 }
 
 interface DisplayForm {
@@ -32,44 +35,45 @@ export function CardFormsView({
   card,
   compact = false,
   panel = false,
+  scriptMode = 'kanji',
 }: CardFormsViewProps) {
   const { t } = useI18n()
-  if (!card.front.trim()) return null
+  const base = cardFormBase(card, scriptMode)
+  if (!base.trim()) return null
+  const overrides = base === card.front ? card.verbForms : undefined
 
   let title: string
   let classLabel: string
   let forms: DisplayForm[]
 
   if (card.template === 'verb') {
-    const verbClass = card.verbClass ?? detectVerbClass(card.front, card.reading)
+    const verbClass = card.verbClass ?? detectVerbClass(base, card.reading)
     title = t('verbForm.title')
     classLabel = t(VERB_CLASS_LABEL_KEYS[verbClass])
     forms = resolveVerbForms(
-      card.front,
+      base,
       verbClass,
-      card.verbForms,
+      overrides,
       card.reading,
     ).filter(
       (form) =>
-        (form.key !== 'dictionary' ||
-          form.value.trim() !== card.front.trim()) &&
+        (form.key !== 'dictionary' || form.value.trim() !== base) &&
         (!compact || COMPACT_VERB_FORM_KEYS.includes(form.key)),
     )
   } else if (card.template === 'adjective') {
     const adjectiveClass =
-      card.adjectiveClass ?? detectAdjectiveClass(card.front)
+      card.adjectiveClass ?? detectAdjectiveClass(base)
     const allowed = new Set(adjectiveFormDefs(adjectiveClass).map((f) => f.key))
     title = t('adjectiveForm.title')
     classLabel = t(ADJECTIVE_CLASS_LABEL_KEYS[adjectiveClass])
     forms = resolveAdjectiveForms(
-      card.front,
+      base,
       adjectiveClass,
-      card.adjectiveForms,
+      base === card.front ? card.adjectiveForms : undefined,
     ).filter(
       (form) =>
         (allowed.has(form.key) || form.key === 'dictionary') &&
-        (form.key !== 'dictionary' ||
-          form.value.trim() !== card.front.trim()) &&
+        (form.key !== 'dictionary' || form.value.trim() !== base) &&
         (!compact ||
           COMPACT_ADJECTIVE_FORM_KEYS[adjectiveClass].includes(form.key)),
     )

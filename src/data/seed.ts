@@ -61,6 +61,7 @@ export function createBaseSeedData(now = Date.now()) {
       newPerDay: 10,
       defaultTranscription: 'romaji' as const,
       studyMode: 'reading' as const,
+      studyScript: 'kanji' as const,
       writingDifficulty: 'normal' as const,
       dailyGoalType: 'reviews' as const,
       dailyReviewGoal: 20,

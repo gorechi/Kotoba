@@ -550,6 +550,12 @@
   overflow-wrap: anywhere;
 }
 
+.browser-preview-front .preview-secondary {
+  font-size: clamp(24px, 3vw, 34px);
+  color: var(--muted);
+  line-height: 1.1;
+}
+
 .browser-preview-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

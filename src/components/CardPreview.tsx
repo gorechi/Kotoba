@@ -3,6 +3,7 @@ import type { Card, Deck } from '../types'
 import { useI18n } from '../lib/i18n-react'
 import { useStore } from '../state/store'
 import { cardMeaning, cardSpeakText, deckTitle } from '../lib/content'
+import { cardSurfaces } from '../lib/card-display'
 import { cardTemplateName } from '../lib/card-templates'
 import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
 import { STATUS_LABEL_KEY, cardStatus } from '../lib/card-browser'
@@ -27,6 +28,8 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
   const [kanjiPreview, setKanjiPreview] = useState<Card | null>(null)
   const [createKanji, setCreateKanji] = useState<string | null>(null)
   const now = Date.now()
+  const script = data.settings.studyScript
+  const surfaces = cardSurfaces(card, script)
   const hasForms = card.template === 'verb' || card.template === 'adjective'
   const linkedWords =
     card.template === 'kanji'
@@ -35,7 +38,11 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
   const wordKanjiLinks =
     card.template === 'kanji'
       ? []
-      : kanjiCardsForWord(data.cards, card.front, card.deckId)
+      : kanjiCardsForWord(
+          data.cards,
+          card.kanjiForm || card.front,
+          card.deckId,
+        )
   const side =
     hasForms || wordKanjiLinks.length > 0 ? (
       <div className="side-stack">
@@ -44,7 +51,7 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
           onPreview={setKanjiPreview}
           onCreate={setCreateKanji}
         />
-        {hasForms && <CardFormsView card={card} panel />}
+        {hasForms && <CardFormsView card={card} panel scriptMode={script} />}
       </div>
     ) : undefined
 
@@ -63,7 +70,10 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
     >
       <div className="browser-preview">
         <div className="browser-preview-front">
-          <span className="kana-char">{card.front}</span>
+          <span className="kana-char">{surfaces.primary}</span>
+          {surfaces.secondary && (
+            <span className="preview-secondary">{surfaces.secondary}</span>
+          )}
           <button
             type="button"
             className="icon-btn"

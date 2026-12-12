@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
-import type { SessionOrder, Theme, TtsAutoplay } from '../types'
+import type { SessionOrder, StudyScript, Theme, TtsAutoplay } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { APP_VERSION } from '../lib/version'
@@ -17,6 +17,12 @@ const THEMES: { value: Theme; labelKey: string; icon: IconName }[] = [
   { value: 'light', labelKey: 'settings.themeLight', icon: 'sun' },
   { value: 'dark', labelKey: 'settings.themeDark', icon: 'moon' },
   { value: 'system', labelKey: 'settings.themeSystem', icon: 'monitor' },
+]
+
+const STUDY_SCRIPTS: { value: StudyScript; labelKey: string }[] = [
+  { value: 'kana', labelKey: 'settings.studyScriptKana' },
+  { value: 'kanji', labelKey: 'settings.studyScriptKanji' },
+  { value: 'both', labelKey: 'settings.studyScriptBoth' },
 ]
 
 type SettingsTab = 'app' | 'learning' | 'cards'
@@ -609,6 +615,29 @@ export function Settings({
             </label>
           </div>
           <p className="hint">{t('settings.cardFormsHint')}</p>
+        </section>
+
+        <section className="panel settings-tab settings-tab--learning">
+          <div className="panel-head">
+            <div>
+              <h2>{t('settings.studyScript')}</h2>
+              <p>{t('settings.studyScriptSub')}</p>
+            </div>
+          </div>
+          <div className="segmented">
+            {STUDY_SCRIPTS.map((item) => (
+              <button
+                key={item.value}
+                className={
+                  data.settings.studyScript === item.value ? 'active' : ''
+                }
+                onClick={() => setSettings({ studyScript: item.value })}
+              >
+                {t(item.labelKey)}
+              </button>
+            ))}
+          </div>
+          <p className="hint">{t('settings.studyScriptHint')}</p>
         </section>
 
         <section className="panel settings-tab settings-tab--cards">

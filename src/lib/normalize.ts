@@ -22,6 +22,7 @@ import type {
   Settings,
   SrsState,
   StudyMode,
+  StudyScript,
   StudySet,
   StudyTotals,
   TextDocument,
@@ -51,6 +52,7 @@ import { DEFAULT_LOCALE, isLocaleCode } from './i18n'
 
 const THEMES: Theme[] = ['light', 'dark', 'system']
 const STUDY_MODES: StudyMode[] = ['reading', 'writing']
+const STUDY_SCRIPTS: StudyScript[] = ['kana', 'kanji', 'both']
 const TTS_AUTOPLAY: TtsAutoplay[] = ['off', 'reading', 'always']
 const WRITING_DIFFICULTIES: WritingDifficulty[] = ['normal', 'hard']
 const DAILY_GOAL_TYPES: DailyGoalType[] = ['reviews', 'minutes']
@@ -667,6 +669,7 @@ function normalizeSettings(raw: unknown): Settings {
     newPerDay: 10,
     defaultTranscription: 'romaji',
     studyMode: 'reading',
+    studyScript: 'kanji',
     writingDifficulty: 'normal',
     dailyGoalType: 'reviews',
     dailyReviewGoal: 20,
@@ -706,6 +709,9 @@ function normalizeSettings(raw: unknown): Settings {
     studyMode: STUDY_MODES.includes(raw.studyMode as StudyMode)
       ? (raw.studyMode as StudyMode)
       : base.studyMode,
+    studyScript: STUDY_SCRIPTS.includes(raw.studyScript as StudyScript)
+      ? (raw.studyScript as StudyScript)
+      : base.studyScript,
     writingDifficulty: WRITING_DIFFICULTIES.includes(raw.writingDifficulty as WritingDifficulty)
       ? (raw.writingDifficulty as WritingDifficulty)
       : base.writingDifficulty,

@@ -459,6 +459,40 @@ describe('CardForm', () => {
     expect(next.cards[0].template).toBe('kanji')
   })
 
+  it('сохраняет кану и написание кандзи в одной карточке', async () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: 'びょうき' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.kanjiForm'), {
+      target: { value: '病気' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'болезнь' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: {
+        template: string
+        front: string
+        kanaForm?: string
+        kanjiForm?: string
+      }[]
+    }
+    const created = update(store.data).cards[0]
+    expect(created).toMatchObject({
+      template: 'word',
+      front: '病気',
+      kanaForm: 'びょうき',
+      kanjiForm: '病気',
+    })
+  })
+
   it('генерирует и сохраняет формы глагола', async () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,

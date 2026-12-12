@@ -49,6 +49,7 @@ export function Decks({ tab = 'kana', onNavigate, onStudy }: DecksProps) {
   const { t } = useI18n()
   const [creating, setCreating] = useState(false)
   const now = Date.now()
+  const canCreate = tab !== 'kana'
   const decks = data.decks
     .filter((deck) => deck.defaultTemplate === tab)
     .sort((a, b) => Number(b.builtin) - Number(a.builtin) || a.createdAt - b.createdAt)
@@ -63,10 +64,12 @@ export function Decks({ tab = 'kana', onNavigate, onStudy }: DecksProps) {
         </div>
         <div className="page-head-actions">
           <ModeSwitch />
-          <button className="btn btn-primary" onClick={() => setCreating(true)}>
-            <Icon name="plus" size={18} />
-            {t('decks.new')}
-          </button>
+          {canCreate && (
+            <button className="btn btn-primary" onClick={() => setCreating(true)}>
+              <Icon name="plus" size={18} />
+              {t('decks.new')}
+            </button>
+          )}
         </div>
       </header>
 
@@ -111,16 +114,18 @@ export function Decks({ tab = 'kana', onNavigate, onStudy }: DecksProps) {
           )
         })}
 
-        <button className="deck-new" onClick={() => setCreating(true)}>
-          <span className="deck-new-icon">
-            <Icon name="plus" size={20} />
-          </span>
-          <strong>{t('home.newDeckTitle')}</strong>
-          <span>{t(`decks.createHint.${tab}`)}</span>
-        </button>
+        {canCreate && (
+          <button className="deck-new" onClick={() => setCreating(true)}>
+            <span className="deck-new-icon">
+              <Icon name="plus" size={20} />
+            </span>
+            <strong>{t('home.newDeckTitle')}</strong>
+            <span>{t(`decks.createHint.${tab}`)}</span>
+          </button>
+        )}
       </div>
 
-      {creating && (
+      {creating && canCreate && (
         <DeckForm
           template={tab}
           onCreated={(deck) =>

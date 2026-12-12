@@ -1,10 +1,38 @@
 import type { Card, DuplicateAction } from '../types'
 
-/** Карточки с тем же написанием, что и у новой карточки. */
-export function findDuplicateCards(cards: Card[], front: string): Card[] {
-  const value = front.trim().normalize('NFC')
-  if (!value) return []
-  return cards.filter((card) => card.front.trim().normalize('NFC') === value)
+export interface DuplicateForms {
+  kanaForm?: string
+  kanjiForm?: string
+}
+
+function normalizeValue(value: string | undefined): string {
+  return (value ?? '').trim().normalize('NFC')
+}
+
+/**
+ * Карточки с тем же написанием или той же каной/кандзи-формой.
+ * Разные значения одного слова не различаются: решение остаётся за пользователем.
+ */
+export function findDuplicateCards(
+  cards: Card[],
+  front: string,
+  forms: DuplicateForms = {},
+): Card[] {
+  const value = normalizeValue(front)
+  const known = new Set(
+    [value, normalizeValue(forms.kanaForm), normalizeValue(forms.kanjiForm)].filter(
+      Boolean,
+    ),
+  )
+  if (known.size === 0) return []
+  return cards.filter((card) => {
+    const values = [
+      card.front,
+      card.kanaForm ?? '',
+      card.kanjiForm ?? '',
+    ]
+    return values.some((item) => known.has(normalizeValue(item)))
+  })
 }
 
 type DuplicateOutcome = 'create' | 'ask' | 'deny'

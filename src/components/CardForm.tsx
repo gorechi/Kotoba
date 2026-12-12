@@ -19,8 +19,14 @@ import type {
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
-import { CARD_TEMPLATES, cardTemplateName } from '../lib/card-templates'
+import { CARD_TEMPLATES, USER_CARD_TEMPLATES, cardTemplateName } from '../lib/card-templates'
 import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
+import {
+  formValuesForCard,
+  formValuesFromFront,
+  formsForSave,
+  primaryWord,
+} from '../lib/card-forms'
 import {
   VERB_CLASSES,
   VERB_CLASS_LABEL_KEYS,
@@ -126,11 +132,17 @@ export function CardForm({
   }, [data.cards, selectedDeckId])
 
   const startFront = card?.front ?? initialFront ?? ''
+  const startValues = card ? formValuesForCard(card) : formValuesFromFront(startFront)
+  const rawStartTemplate =
+    card?.template ?? initialTemplate ?? deck?.defaultTemplate ?? 'word'
   const [template, setTemplate] = useState<CardTemplate>(
-    card?.template ?? initialTemplate ?? deck?.defaultTemplate ?? 'word',
+    !card && rawStartTemplate === 'kana' ? 'word' : rawStartTemplate,
   )
   const isKanji = template === 'kanji'
-  const [front, setFront] = useState(startFront)
+  const isWordLike =
+    template === 'word' || template === 'verb' || template === 'adjective'
+  const [front, setFront] = useState(startValues.main)
+  const [kanjiForm, setKanjiForm] = useState(startValues.kanji)
   const [reading, setReading] = useState(card?.reading ?? '')
   const [meaning, setMeaning] = useState(() => (card ? cardMeaning(card, t) : ''))
   const [note, setNote] = useState(card?.note ?? initialNote ?? '')
@@ -176,7 +188,8 @@ export function CardForm({
     (word: string) => dictionaryAdjective ?? detectAdjectiveClass(word),
     [dictionaryAdjective],
   )
-  const formsFront = keptBase ? keptBase.base : front
+  const wordFront = isWordLike ? primaryWord(front, kanjiForm) : front
+  const formsFront = keptBase ? keptBase.base : wordFront
   const formsReading = keptBase?.reading
     ? toRomaji(keptBase.reading).toLowerCase()
     : reading
@@ -233,10 +246,10 @@ export function CardForm({
         ? []
         : kanjiCardsForWord(
             data.cards,
-            front,
+            wordFront,
             selectedDeckId || undefined,
           ),
-    [data.cards, front, isKanji, selectedDeckId],
+    [data.cards, wordFront, isKanji, selectedDeckId],
   )
   const wordKanjiPanel = (
     <WordKanjiPanel
@@ -263,7 +276,7 @@ export function CardForm({
       skipAutoReadingRef.current = false
       return
     }
-    if (card && front === card.front) return
+    if (card && front === formValuesForCard(card).main) return
     const cleanFront = front.trim()
     if (!cleanFront) {
       setReading('')
@@ -316,7 +329,10 @@ export function CardForm({
    * каждый символ. Иначе «いただ» успевает превратиться в «いる».
    */
   const checkTemplate = (activeTemplate: CardTemplate = template) => {
-    const cleanFront = (frontRef.current?.value ?? front).trim()
+    const mainValue = frontRef.current?.value ?? front
+    const cleanFront = (
+      isWordLike ? primaryWord(mainValue, kanjiForm) : mainValue
+    ).trim()
 
     if (!cleanFront) {
       setBaseCandidates([])
@@ -436,6 +452,21 @@ export function CardForm({
     adjectiveForms.setManual(false)
   }
 
+  const changeKanjiForm = (value: string) => {
+    suggestionRequestRef.current += 1
+    dismissedBaseRef.current = ''
+    setBaseCandidates([])
+    setKeptBase(null)
+    setFormsVisible(false)
+    setTemplateCheck(null)
+    setMeaning((current) => stripFormNote(current))
+    if (value !== kanjiForm && observedForms.length) setObservedForms([])
+    setKanjiForm(value)
+    setError('')
+    verbForms.setManual(false)
+    adjectiveForms.setManual(false)
+  }
+
   const changeReading = (value: string) => {
     setReading(value)
     verbForms.setManual(false)
@@ -449,9 +480,20 @@ export function CardForm({
     setFormsVisible(false)
     setTemplateCheck(null)
     dismissedBaseRef.current = ''
+    const nextWordLike =
+      next === 'word' || next === 'verb' || next === 'adjective'
+    const nextFront = nextWordLike ? primaryWord(front, kanjiForm) : wordFront
+    if (nextWordLike && !isWordLike) {
+      const values = formValuesFromFront(nextFront)
+      setFront(values.main)
+      setKanjiForm(values.kanji)
+    } else if (!nextWordLike) {
+      setFront(nextFront)
+      setKanjiForm('')
+    }
     if (
       (next === 'verb' || next === 'adjective' || next === 'kanji') &&
-      front.trim()
+      nextFront.trim()
     ) {
       checkTemplate(next)
     }
@@ -461,7 +503,7 @@ export function CardForm({
   const keepBaseSuggestion = () => {
     const candidate = baseCandidates[baseCandidateIndex]
     if (!candidate) return
-    const original = front.trim()
+    const original = wordFront.trim()
     const matchedKey =
       template === 'verb'
         ? matchingVerbForm(
@@ -513,7 +555,7 @@ export function CardForm({
   const acceptBaseSuggestion = () => {
     const candidate = baseCandidates[baseCandidateIndex]
     if (!candidate) return
-    const original = front.trim()
+    const original = wordFront.trim()
     const base = candidate.base
     const nextReading = candidate.reading
       ? defaultTranscription === 'cyrillic'
@@ -526,6 +568,7 @@ export function CardForm({
         : matchingAdjectiveForm(base, original)
     skipAutoReadingRef.current = true
     setFront(base)
+    setKanjiForm('')
     setReading(nextReading)
     setFrontMode(guessKanaMode(base, frontMode))
     setKeptBase(null)
@@ -613,6 +656,7 @@ export function CardForm({
         ? ''
         : meaning.trim()
     const savedReadings = isKanji ? cleanReadings : (card?.readings ?? [])
+    const savedForms = formsForSave(front, kanjiForm)
     const formsMismatch = blocked
     // Класс из словаря, полученный при сохранении, важнее эвристики,
     // которая могла остаться в состоянии формы до ответа словаря.
@@ -685,6 +729,8 @@ export function CardForm({
           adjectiveClass: savedAdjectiveClass,
           adjectiveForms: savedAdjectiveForms,
           front: cleanFront,
+          kanaForm: isWordLike ? savedForms.kanaForm : undefined,
+          kanjiForm: isWordLike ? savedForms.kanjiForm : undefined,
           reading: cleanReading,
           meaning: nextMeaning,
           note: note.trim(),
@@ -714,6 +760,8 @@ export function CardForm({
                   adjectiveClass: savedAdjectiveClass,
                   adjectiveForms: savedAdjectiveForms,
                   front: cleanFront,
+                  kanaForm: isWordLike ? savedForms.kanaForm : undefined,
+                  kanjiForm: isWordLike ? savedForms.kanjiForm : undefined,
                   reading: cleanReading,
                   meaning: nextMeaning,
                   note: note.trim(),
@@ -743,6 +791,7 @@ export function CardForm({
     }
 
     setFront('')
+    setKanjiForm('')
     setReading('')
     setMeaning('')
     setNote('')
@@ -763,9 +812,11 @@ export function CardForm({
   }
 
   const save = async (keepOpen: boolean) => {
-    const cleanFront = isKanji
+    const mainForm = isKanji
       ? front.trim()
       : finalizeKanaInput(front, frontMode).trim()
+    const savedForms = formsForSave(mainForm, kanjiForm)
+    const cleanFront = isWordLike ? savedForms.front : mainForm
     if (!cleanFront) {
       setError(t('cardForm.frontError'))
       frontRef.current?.focus()
@@ -845,7 +896,10 @@ export function CardForm({
       return
     }
 
-    const duplicates = findDuplicateCards(data.cards, cleanFront)
+    const duplicates = findDuplicateCards(data.cards, cleanFront, {
+      kanaForm: isWordLike ? savedForms.kanaForm : undefined,
+      kanjiForm: isWordLike ? savedForms.kanjiForm : undefined,
+    })
     const outcome = duplicateOutcome(duplicates, data.settings.duplicateAction)
     if (outcome === 'create') {
       commit(
@@ -1262,9 +1316,13 @@ export function CardForm({
     ) : undefined
 
   const kanjiTemplateDisabled =
-    template !== 'kanji' && Boolean(front.trim()) && !isSingleKanji(front)
+    template !== 'kanji' &&
+    Boolean(wordFront.trim()) &&
+    !isSingleKanji(wordFront)
 
-  const templateOptions = allowedTemplates ?? CARD_TEMPLATES
+  const templateOptions =
+    allowedTemplates ??
+    (template === 'kana' ? CARD_TEMPLATES : USER_CARD_TEMPLATES)
   const templateField = (
     <div className="field">
       <label htmlFor={`${idPrefix}-template`}>
@@ -1352,7 +1410,7 @@ export function CardForm({
           <div className="card-preview">
             <FitText
               className="card-preview-jp"
-              text={front.trim() || (isKanji ? '水' : 'あ')}
+              text={wordFront.trim() || (isKanji ? '水' : 'あ')}
               maxFontSize={56}
               minFontSize={14}
             />
@@ -1468,11 +1526,28 @@ export function CardForm({
             )}
           </div>
 
+          {isWordLike && (
+            <div className="field">
+              <label htmlFor={`${idPrefix}-kanji`}>
+                {t('cardForm.kanjiForm')}
+              </label>
+              <input
+                id={`${idPrefix}-kanji`}
+                className="jp-input"
+                value={kanjiForm}
+                onChange={(event) => changeKanjiForm(event.target.value)}
+                onBlur={() => checkTemplate()}
+                placeholder={t('cardForm.kanjiFormPlaceholder')}
+                maxLength={80}
+                spellCheck={false}
+              />
+              <p className="field-hint">{t('cardForm.kanjiFormHint')}</p>
+            </div>
+          )}
+
           {!isKanji && (
             <div className="field">
-              <label htmlFor={`${idPrefix}-meaning`}>
-                {t('cardForm.meaning')}
-              </label>
+              <label htmlFor={`${idPrefix}-meaning`}>{t('cardForm.meaning')}</label>
               <input
                 ref={meaningRef}
                 id={`${idPrefix}-meaning`}
@@ -1582,8 +1657,8 @@ export function CardForm({
           deckId={deckId}
           allowDeckChange
           initialTemplate="word"
-          initialFront={front.trim()}
-          requireContain={front.trim()}
+          initialFront={wordFront.trim()}
+          requireContain={wordFront.trim()}
           allowedTemplates={['word', 'verb', 'adjective']}
           idPrefix="add-word"
           onClose={() => setAddWordOpen(false)}

@@ -117,14 +117,21 @@ export function buildTextMarks(body: string, cards: Card[]): TextMark[] {
 
   const grouped = new Map<string, string[]>()
   for (const card of cards) {
-    const front = card.front.trim()
-    if (!front) continue
-    const ids = grouped.get(front)
-    if (!ids) {
-      grouped.set(front, [card.id])
-      continue
+    const surfaces = [
+      card.front,
+      card.kanaForm ?? '',
+      card.kanjiForm ?? '',
+    ]
+      .map((value) => value.trim())
+      .filter(Boolean)
+    for (const surface of new Set(surfaces)) {
+      const ids = grouped.get(surface)
+      if (!ids) {
+        grouped.set(surface, [card.id])
+        continue
+      }
+      if (!ids.includes(card.id)) ids.push(card.id)
     }
-    if (!ids.includes(card.id)) ids.push(card.id)
   }
   if (grouped.size === 0) return []
 
@@ -239,7 +246,11 @@ export function cardsMatchingText(text: string, cards: Card[]): Card[] {
   const variants = clean && clean !== value ? [value, clean] : [value]
 
   for (const variant of variants) {
-    const exact = cards.filter((card) => card.front.trim() === variant)
+    const exact = cards.filter((card) =>
+      [card.front, card.kanaForm ?? '', card.kanjiForm ?? ''].some(
+        (value) => value.trim() === variant,
+      ),
+    )
     if (exact.length > 0) return exact
   }
 
@@ -254,8 +265,13 @@ export function cardsMatchingText(text: string, cards: Card[]): Card[] {
   if (!hasInflected) return []
 
   return cards.filter((card) => {
-    const front = card.front.trim()
-    return !variants.includes(front) && forms.has(front)
+    const values = [card.front, card.kanaForm ?? '', card.kanjiForm ?? '']
+      .map((value) => value.trim())
+      .filter(Boolean)
+    return (
+      !values.some((value) => variants.includes(value)) &&
+      values.some((value) => forms.has(value))
+    )
   })
 }
 

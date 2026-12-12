@@ -116,4 +116,12 @@ describe('Decks', () => {
     expect(screen.getByText('decks.empty')).toBeTruthy()
     expect(screen.getByText('home.newDeckTitle')).toBeTruthy()
   })
+
+  it('не предлагает создавать кана-колоду', () => {
+    render(<Decks tab="kana" onNavigate={noop} onStudy={noop} />)
+
+    expect(screen.getByText('Хирагана')).toBeTruthy()
+    expect(screen.queryByText('decks.new')).toBeNull()
+    expect(screen.queryByText('home.newDeckTitle')).toBeNull()
+  })
 })

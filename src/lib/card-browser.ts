@@ -70,5 +70,5 @@ export function cardSearchText(card: Card, t: Translate): string {
   const readings = card.readings
     .map((item) => `${item.kana} ${item.transcription}`)
     .join(' ')
-  return `${card.front} ${card.reading} ${cardMeaning(card, t)} ${card.note} ${card.mnemonic} ${card.tags.join(' ')} ${readings}`.toLowerCase()
+  return `${card.front} ${card.kanaForm ?? ''} ${card.kanjiForm ?? ''} ${card.reading} ${cardMeaning(card, t)} ${card.note} ${card.mnemonic} ${card.tags.join(' ')} ${readings}`.toLowerCase()
 }

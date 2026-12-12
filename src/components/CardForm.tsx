@@ -1363,7 +1363,7 @@ export function CardForm({
         autoFocus
         inputRef={frontRef}
         onBlur={() => checkTemplate()}
-        plain
+        compact
       />
       {requireContain && (
         <p className="field-hint">

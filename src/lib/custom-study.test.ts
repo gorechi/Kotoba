@@ -220,7 +220,6 @@ describe('presetOptions', () => {
   it('собирает готовые наборы', () => {
     expect(presetOptions('overdue')).toMatchObject({ status: 'overdue', limit: 0 })
     expect(presetOptions('new')).toMatchObject({ status: 'new', limit: 0 })
-    expect(presetOptions('jlpt5')).toMatchObject({ jlpt: 5, limit: 50 })
     expect(presetOptions('kanji')).toMatchObject({ kind: 'kanji', limit: 50 })
     expect(presetOptions('problems')).toMatchObject({ status: 'problems', limit: 0 })
     expect(presetOptions('mistakes')).toMatchObject({ status: 'mistakes', limit: 50 })

@@ -82,12 +82,12 @@ describe('CardForm', () => {
     expect(screen.getByRole('dialog').textContent).not.toContain('cardForm.tagsHint')
   })
 
-  it('использует свой выпадающий список для JLPT', () => {
+  it('не показывает поля JLPT и частоты', () => {
     render(<CardForm deckId="deck-1" onClose={() => {}} />)
 
     const dialog = screen.getByRole('dialog')
-    expect(dialog.querySelector('select')).toBeNull()
-    expect(dialog.querySelector('#card-jlpt')?.closest('.select')).toBeTruthy()
+    expect(dialog.querySelector('#card-jlpt')).toBeNull()
+    expect(dialog.querySelector('#card-frequency')).toBeNull()
   })
 
   it('показывает выбранный шаблон и его поля', () => {
@@ -262,7 +262,7 @@ describe('CardForm', () => {
 
     expect(within(nested).getByLabelText('cardForm.deck')).toBeTruthy()
     expect(
-      (within(nested).getByLabelText('cardForm.front') as HTMLInputElement)
+      (within(nested).getByLabelText('cardForm.kanjiForm') as HTMLInputElement)
         .value,
     ).toBe('水')
 
@@ -278,6 +278,9 @@ describe('CardForm', () => {
     fireEvent.click(screen.getByText('Слова'))
 
     fireEvent.change(within(nested).getByLabelText('cardForm.front'), {
+      target: { value: '火' },
+    })
+    fireEvent.change(within(nested).getByLabelText('cardForm.kanjiForm'), {
       target: { value: '火' },
     })
     fireEvent.click(within(nested).getByText('cardForm.add'))

@@ -13,8 +13,6 @@ import { Select } from './Select'
 const ORDERS: { value: DeckOrder; labelKey: string }[] = [
   { value: 'order', labelKey: 'deckSettings.orderOrder' },
   { value: 'random', labelKey: 'deckSettings.orderRandom' },
-  { value: 'frequency', labelKey: 'deckSettings.orderFrequency' },
-  { value: 'jlpt', labelKey: 'deckSettings.orderJlpt' },
 ]
 
 const MODES: { value: DeckStudyMode; labelKey: string }[] = [

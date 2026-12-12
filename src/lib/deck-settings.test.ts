@@ -106,25 +106,13 @@ describe('remainingReviewForDeck', () => {
 
 describe('orderNewCards', () => {
   const cards = [
-    makeCard({ id: 'a', order: 3, frequency: 100, jlpt: 5 }),
-    makeCard({ id: 'b', order: 1, frequency: 20, jlpt: 4 }),
-    makeCard({ id: 'c', order: 2, frequency: undefined, jlpt: undefined }),
+    makeCard({ id: 'a', order: 3 }),
+    makeCard({ id: 'b', order: 1 }),
+    makeCard({ id: 'c', order: 2 }),
   ]
 
   it('сортирует по порядку', () => {
     expect(orderNewCards(cards, 'order').map((card) => card.id)).toEqual(['b', 'c', 'a'])
-  })
-
-  it('сортирует по частоте, отсутствие значения — в конец', () => {
-    expect(orderNewCards(cards, 'frequency').map((card) => card.id)).toEqual([
-      'b',
-      'a',
-      'c',
-    ])
-  })
-
-  it('сортирует по JLPT от N5 к N1', () => {
-    expect(orderNewCards(cards, 'jlpt').map((card) => card.id)).toEqual(['a', 'b', 'c'])
   })
 
   it('перемешивает, не теряя карточек', () => {

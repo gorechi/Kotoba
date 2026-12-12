@@ -406,15 +406,11 @@ describe('normalizeData: карточки', () => {
         makeCard({
           id: 'card',
           deckId: 'custom',
-          jlpt: 9,
-          frequency: -5,
           readings: [{ id: '', kana: '  ', transcription: '' }],
         }),
       ],
     })
     const card = data.cards.find((item) => item.id === 'card')
-    expect(card?.jlpt).toBeUndefined()
-    expect(card?.frequency).toBeUndefined()
     expect(card?.readings).toEqual([])
   })
 
@@ -815,7 +811,7 @@ describe('normalizeData: свои наборы', () => {
         {
           id: 'ok',
           name: 'Норм',
-          options: { kind: 'nope', status: 'nope', jlpt: 99, limit: -10 },
+          options: { kind: 'nope', status: 'nope', limit: -10 },
         },
       ],
     })
@@ -824,7 +820,6 @@ describe('normalizeData: свои наборы', () => {
     const options = data.studySets[0].options
     expect(options.kind).toBe('all')
     expect(options.status).toBe('all')
-    expect(options.jlpt).toBeUndefined()
     expect(options.limit).toBe(0)
     expect(options.knownCharsOnly).toBeUndefined()
   })

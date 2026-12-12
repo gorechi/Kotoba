@@ -257,5 +257,7 @@ export const HELP_ES: Record<string, string> = {
   "Choose the script": "Elige la escritura",
   "In Settings → Learning → Script in study, choose kana, kanji, or both. Forms on the back use the selected script.": "En Ajustes → Aprendizaje → Escritura en el estudio, elige kana, kanji o ambas. Las formas del reverso usan la escritura seleccionada.",
   "Mnemonics and order": "Reglas mnemotécnicas y orden",
-  "The Mnemonics button lets you edit a sign’s mnemonic and note. In the system deck settings, choose table order or random order.": "El botón Reglas mnemotécnicas permite editar la regla y la nota de un signo. En los ajustes del mazo del sistema, elige el orden de la tabla o aleatorio."
+  "The Mnemonics button lets you edit a sign’s mnemonic and note. In the system deck settings, choose table order or random order.": "El botón Reglas mnemotécnicas permite editar la regla y la nota de un signo. En los ajustes del mazo del sistema, elige el orden de la tabla o aleatorio.",
+  "Deck, status, type, tag, and set size. “Overdue” picks cards already waiting for review, “New” picks cards not introduced yet, and “Mistakes” picks cards rated Again in the last 7 days.": "Mazo, estado, tipo, etiqueta y tamaño del conjunto. “Pendientes” elige las tarjetas que ya esperan repaso, “Nuevas” las que aún no se han introducido y “Errores” las calificadas como Otra vez en los últimos 7 días.",
+  "Note and tags are optional. Tags are used in filters and custom study sets.": "La nota y las etiquetas son opcionales. Las etiquetas se usan en los filtros y en los conjuntos de estudio personalizados."
 }

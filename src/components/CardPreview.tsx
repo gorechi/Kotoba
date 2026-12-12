@@ -119,14 +119,6 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
             <strong>{card.srs.lapses}</strong>
           </div>
           <div>
-            <span>{t('cardForm.jlpt')}</span>
-            <strong>{card.jlpt ? `N${card.jlpt}` : t('browser.noValue')}</strong>
-          </div>
-          <div>
-            <span>{t('cardForm.frequency')}</span>
-            <strong>{card.frequency ?? t('browser.noValue')}</strong>
-          </div>
-          <div>
             <span>{t('browser.created')}</span>
             <strong>{formatDate(card.createdAt)}</strong>
           </div>

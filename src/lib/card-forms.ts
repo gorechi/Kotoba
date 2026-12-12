@@ -7,9 +7,11 @@ export interface CardFormValues {
   kanji: string
 }
 
-/** Основное поле карточки: кана, если она есть, иначе front. */
-export function cardMainValue(card: Pick<Card, 'front' | 'kanaForm'>): string {
-  return card.kanaForm?.trim() || card.front
+/** Основное поле карточки: кана, если она есть. */
+export function cardMainValue(card: Pick<Card, 'front' | 'kanaForm' | 'kanjiForm'>): string {
+  if (card.kanaForm?.trim()) return card.kanaForm.trim()
+  if (card.kanjiForm?.trim()) return ''
+  return card.front
 }
 
 /** Написание кандзи, если оно задано отдельно. */
@@ -27,7 +29,11 @@ export function formValuesForCard(card: Card): CardFormValues {
 
 /** Разбирает введённое написание на основное поле и кандзи. */
 export function formValuesFromFront(front: string): CardFormValues {
-  return { main: front.trim(), kanji: '' }
+  const value = front.trim()
+  if (!value) return { main: '', kanji: '' }
+  return isKanaOnly(value)
+    ? { main: value, kanji: '' }
+    : { main: '', kanji: value }
 }
 
 /** Главная форма слова для проверок, форм и связей. */

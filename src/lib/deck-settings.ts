@@ -90,21 +90,6 @@ export function orderNewCards(cards: Card[], order: DeckOrder): Card[] {
   switch (order) {
     case 'random':
       return shuffle(copy)
-    case 'frequency':
-      return copy.sort(
-        (a, b) =>
-          (a.frequency ?? Number.MAX_SAFE_INTEGER) -
-            (b.frequency ?? Number.MAX_SAFE_INTEGER) ||
-          a.order - b.order ||
-          a.createdAt - b.createdAt,
-      )
-    case 'jlpt':
-      return copy.sort(
-        (a, b) =>
-          (b.jlpt ?? 0) - (a.jlpt ?? 0) ||
-          a.order - b.order ||
-          a.createdAt - b.createdAt,
-      )
     case 'order':
     default:
       return copy.sort(

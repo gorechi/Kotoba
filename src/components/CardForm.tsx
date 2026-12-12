@@ -141,15 +141,15 @@ export function CardForm({
   const isKanji = template === 'kanji'
   const isWordLike =
     template === 'word' || template === 'verb' || template === 'adjective'
-  const [front, setFront] = useState(startValues.main)
-  const [kanjiForm, setKanjiForm] = useState(startValues.kanji)
+  const [front, setFront] = useState(
+    isWordLike ? startValues.main : startFront,
+  )
+  const [kanjiForm, setKanjiForm] = useState(
+    isWordLike ? startValues.kanji : '',
+  )
   const [reading, setReading] = useState(card?.reading ?? '')
   const [meaning, setMeaning] = useState(() => (card ? cardMeaning(card, t) : ''))
   const [note, setNote] = useState(card?.note ?? initialNote ?? '')
-  const [jlpt, setJlpt] = useState(card?.jlpt ?? 0)
-  const [frequency, setFrequency] = useState(
-    card?.frequency ? String(card.frequency) : '',
-  )
   const [tags, setTags] = useState<string[]>(card?.tags ?? [])
   const [observedForms, setObservedForms] = useState<string[]>(
     card?.observedForms ?? [],
@@ -643,7 +643,6 @@ export function CardForm({
   ) => {
     const cleanReading = reading.trim()
     const { cleanReadings } = cleanRows()
-    const parsedFrequency = Math.round(Number(frequency))
     const maxOrder = data.cards.reduce(
       (max, item) =>
         item.deckId === selectedDeckId ? Math.max(max, item.order) : max,
@@ -738,8 +737,6 @@ export function CardForm({
           mnemonic: '',
           tags,
           script: detectKanaScript(cleanFront) ?? undefined,
-          jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
-          frequency: parsedFrequency > 0 ? parsedFrequency : undefined,
           readings: savedReadings,
           group: 'custom',
           order: maxOrder + 1,
@@ -768,8 +765,6 @@ export function CardForm({
                   observedForms: observedForms.length ? observedForms : undefined,
                   tags,
                   script: detectKanaScript(cleanFront) ?? undefined,
-                  jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
-                  frequency: parsedFrequency > 0 ? parsedFrequency : undefined,
                   readings: savedReadings,
                 }
               : item,
@@ -795,8 +790,6 @@ export function CardForm({
     setReading('')
     setMeaning('')
     setNote('')
-    setJlpt(0)
-    setFrequency('')
     setError('')
     setObservedForms([])
     setBaseCandidates([])
@@ -1356,6 +1349,79 @@ export function CardForm({
     .filter(Boolean)
     .join(' · ')
 
+  const kanaField = (
+    <div className="field is-required">
+      <label htmlFor={`${idPrefix}-front`}>{t('cardForm.front')}</label>
+      <KanaInput
+        id={`${idPrefix}-front`}
+        value={front}
+        onChange={changeFront}
+        mode={frontMode}
+        onModeChange={setFrontMode}
+        placeholder={t('cardForm.frontPlaceholder')}
+        maxLength={80}
+        autoFocus
+        inputRef={frontRef}
+        onBlur={() => checkTemplate()}
+        plain
+      />
+      {requireContain && (
+        <p className="field-hint">
+          {t('cardForm.requireContainHint', { value: requireContain })}
+        </p>
+      )}
+      {posUnknownNotice}
+    </div>
+  )
+
+  const kanjiField = (
+    <div className="field">
+      <label htmlFor={`${idPrefix}-kanji`}>{t('cardForm.kanjiForm')}</label>
+      <input
+        id={`${idPrefix}-kanji`}
+        className="jp-input"
+        value={kanjiForm}
+        onChange={(event) => changeKanjiForm(event.target.value)}
+        onBlur={() => checkTemplate()}
+        placeholder={t('cardForm.kanjiFormPlaceholder')}
+        maxLength={80}
+        spellCheck={false}
+      />
+    </div>
+  )
+
+  const readingField = (
+    <div className="field">
+      <label htmlFor={`${idPrefix}-reading`}>{t('cardForm.reading')}</label>
+      <input
+        id={`${idPrefix}-reading`}
+        value={reading}
+        onChange={(event) => changeReading(event.target.value)}
+        placeholder={
+          defaultTranscription === 'cyrillic'
+            ? t('cardForm.readingPlaceholderCyrillic')
+            : t('cardForm.readingPlaceholderRomaji')
+        }
+        maxLength={120}
+        spellCheck={false}
+      />
+    </div>
+  )
+
+  const meaningField = (
+    <div className="field">
+      <label htmlFor={`${idPrefix}-meaning`}>{t('cardForm.meaning')}</label>
+      <input
+        ref={meaningRef}
+        id={`${idPrefix}-meaning`}
+        value={meaning}
+        onChange={(event) => setMeaning(event.target.value)}
+        placeholder={t('cardForm.meaningPlaceholder')}
+        maxLength={160}
+      />
+    </div>
+  )
+
   return (
     <>
       <Modal
@@ -1450,12 +1516,12 @@ export function CardForm({
             templateField
           )}
 
-          <div className={`form-row${isKanji ? ' form-row--kanji' : ''}`}>
-            <div className="field is-required">
-              <label htmlFor={`${idPrefix}-front`}>
-                {t(isKanji ? 'kanjiForm.kanji' : 'cardForm.front')}
-              </label>
-              {isKanji ? (
+          {isKanji ? (
+            <div className="form-row form-row--kanji">
+              <div className="field is-required">
+                <label htmlFor={`${idPrefix}-front`}>
+                  {t('kanjiForm.kanji')}
+                </label>
                 <input
                   ref={frontRef}
                   id={`${idPrefix}-front`}
@@ -1468,49 +1534,7 @@ export function CardForm({
                   autoFocus
                   spellCheck={false}
                 />
-              ) : (
-                <KanaInput
-                  id={`${idPrefix}-front`}
-                  value={front}
-                  onChange={changeFront}
-                  mode={frontMode}
-                  onModeChange={setFrontMode}
-                  placeholder={t('cardForm.frontPlaceholder')}
-                  maxLength={80}
-                  autoFocus
-                  inputRef={frontRef}
-                  onBlur={() => checkTemplate()}
-                />
-              )}
-              {requireContain && (
-                <p className="field-hint">
-                  {t('cardForm.requireContainHint', {
-                    value: requireContain,
-                  })}
-                </p>
-              )}
-              {posUnknownNotice}
-            </div>
-            {!isKanji && (
-              <div className="field">
-                <label htmlFor={`${idPrefix}-reading`}>
-                  {t('cardForm.reading')}
-                </label>
-                <input
-                  id={`${idPrefix}-reading`}
-                  value={reading}
-                  onChange={(event) => changeReading(event.target.value)}
-                  placeholder={
-                    defaultTranscription === 'cyrillic'
-                      ? t('cardForm.readingPlaceholderCyrillic')
-                      : t('cardForm.readingPlaceholderRomaji')
-                  }
-                  maxLength={120}
-                  spellCheck={false}
-                />
               </div>
-            )}
-            {isKanji && (
               <div className="field">
                 <label htmlFor={`${idPrefix}-meaning`}>
                   {t('kanjiForm.meaning')}
@@ -1523,75 +1547,21 @@ export function CardForm({
                   maxLength={160}
                 />
               </div>
-            )}
-          </div>
-
-          {isWordLike && (
-            <div className="field">
-              <label htmlFor={`${idPrefix}-kanji`}>
-                {t('cardForm.kanjiForm')}
-              </label>
-              <input
-                id={`${idPrefix}-kanji`}
-                className="jp-input"
-                value={kanjiForm}
-                onChange={(event) => changeKanjiForm(event.target.value)}
-                onBlur={() => checkTemplate()}
-                placeholder={t('cardForm.kanjiFormPlaceholder')}
-                maxLength={80}
-                spellCheck={false}
-              />
-              <p className="field-hint">{t('cardForm.kanjiFormHint')}</p>
             </div>
+          ) : (
+            <>
+              {isWordLike ? (
+                <div className="form-row">
+                  {kanaField}
+                  {kanjiField}
+                </div>
+              ) : (
+                kanaField
+              )}
+              {readingField}
+              {meaningField}
+            </>
           )}
-
-          {!isKanji && (
-            <div className="field">
-              <label htmlFor={`${idPrefix}-meaning`}>{t('cardForm.meaning')}</label>
-              <input
-                ref={meaningRef}
-                id={`${idPrefix}-meaning`}
-                value={meaning}
-                onChange={(event) => setMeaning(event.target.value)}
-                placeholder={t('cardForm.meaningPlaceholder')}
-                maxLength={160}
-              />
-            </div>
-          )}
-
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor={`${idPrefix}-jlpt`}>
-                {t('cardForm.jlpt')}
-              </label>
-              <Select
-                id={`${idPrefix}-jlpt`}
-                value={jlpt}
-                onChange={(event) => setJlpt(Number(event.target.value))}
-              >
-                <option value={0}>{t('cardForm.jlptNone')}</option>
-                <option value={5}>N5</option>
-                <option value={4}>N4</option>
-                <option value={3}>N3</option>
-                <option value={2}>N2</option>
-                <option value={1}>N1</option>
-              </Select>
-            </div>
-            <div className="field">
-              <label htmlFor={`${idPrefix}-frequency`}>
-                {t('cardForm.frequency')}
-              </label>
-              <input
-                id={`${idPrefix}-frequency`}
-                type="number"
-                min={1}
-                value={frequency}
-                onChange={(event) => setFrequency(event.target.value)}
-                placeholder={t('cardForm.frequencyPlaceholder')}
-              />
-              <p className="field-hint">{t('cardForm.frequencyHint')}</p>
-            </div>
-          </div>
 
           <div className="field">
             <label htmlFor={`${idPrefix}-note`}>{t('cardForm.note')}</label>

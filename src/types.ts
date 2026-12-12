@@ -74,7 +74,7 @@ export type AutoBackupFrequency =
   | 'every-2-days'
   | 'every-3-days'
 /** Порядок выдачи новых карточек в колоде. */
-export type DeckOrder = 'order' | 'random' | 'frequency' | 'jlpt'
+export type DeckOrder = 'order' | 'random'
 /** Порядок отображения карточек в сессии. */
 export type SessionOrder = 'random' | 'deck' | 'new-first' | 'reviews-first'
 /** Готовый набор интервалов SRS или свои значения. */
@@ -188,10 +188,6 @@ export interface Card {
   mnemonic: string
   /** Теги карточки для фильтрации и поиска. */
   tags: string[]
-  /** Уровень JLPT: 5 = N5, 1 = N1. */
-  jlpt?: number
-  /** Частотный ранг: меньше — чаще встречается. */
-  frequency?: number
   /** Карточка временно исключена из учёбы. */
   suspended?: boolean
   /** Письменность японской стороны: хирагана, катакана или смесь. */
@@ -405,8 +401,6 @@ export interface CustomStudyOptions {
   deckId: string
   status: CustomStudyStatus
   kind: CustomStudyKind
-  /** 5 = N5, 1 = N1. */
-  jlpt?: number
   tag?: string
   /** Только карточки на выбранной письменности. */
   script?: KanaScriptFilter

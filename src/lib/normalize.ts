@@ -56,7 +56,7 @@ const STUDY_SCRIPTS: StudyScript[] = ['kana', 'kanji', 'both']
 const TTS_AUTOPLAY: TtsAutoplay[] = ['off', 'reading', 'always']
 const WRITING_DIFFICULTIES: WritingDifficulty[] = ['normal', 'hard']
 const DAILY_GOAL_TYPES: DailyGoalType[] = ['reviews', 'minutes']
-const DECK_ORDERS: DeckOrder[] = ['order', 'random', 'frequency', 'jlpt']
+const DECK_ORDERS: DeckOrder[] = ['order', 'random']
 const DECK_STUDY_MODES: DeckStudyMode[] = ['global', 'reading', 'writing']
 const SESSION_ORDERS: SessionOrder[] = ['random', 'deck', 'new-first', 'reviews-first']
 /**
@@ -269,8 +269,6 @@ function normalizeCard(
   const group = CARD_GROUPS.includes(raw.group as CardGroup)
     ? (raw.group as CardGroup)
     : 'custom'
-  const jlpt = Math.round(num(raw.jlpt, 0))
-  const frequency = Math.round(num(raw.frequency, 0))
   const srs = normalizeSrs(raw.srs)
   const legacyMistakeAt = num(raw.lastMistakeAt, 0)
   if (!srs.lastMistakeAt && legacyMistakeAt > 0) {
@@ -320,8 +318,6 @@ function normalizeCard(
     observedForms: normalizeObservedForms(raw.observedForms),
     mnemonic: str(raw.mnemonic),
     tags: strArray(raw.tags),
-    jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
-    frequency: frequency > 0 ? frequency : undefined,
     suspended: Boolean(raw.suspended),
     // Признак письменности не хранится отдельно от текста: пересчитываем
     // при каждой загрузке, чтобы старые карточки получили его автоматически.
@@ -563,7 +559,6 @@ function normalizeTextGlosses(raw: unknown): TextGloss[] {
 
 function normalizeStudySetOptions(raw: unknown): CustomStudyOptions {
   const value = isObj(raw) ? raw : {}
-  const jlpt = Math.round(num(value.jlpt, 0))
   const limit = Math.max(0, Math.round(num(value.limit, 50)))
   const deckId = typeof value.deckId === 'string' && value.deckId.trim()
     ? value.deckId.trim()
@@ -593,7 +588,6 @@ function normalizeStudySetOptions(raw: unknown): CustomStudyOptions {
     deckId,
     status,
     kind,
-    jlpt: jlpt >= 1 && jlpt <= 5 ? jlpt : undefined,
     // Для кандзи фильтр по письменности не имеет смысла.
     script: kind === 'kanji' ? undefined : script,
     tag,

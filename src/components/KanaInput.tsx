@@ -33,6 +33,8 @@ interface KanaInputProps {
   onBlur?: () => void
   /** Компактный вид: знаки и переключатель прячутся в поповер. */
   compact?: boolean
+  /** Тихий вид: только поле ввода, без переключателя и знаков. */
+  plain?: boolean
 }
 
 export function KanaInput({
@@ -49,6 +51,7 @@ export function KanaInput({
   ariaLabel,
   onBlur,
   compact = false,
+  plain = false,
 }: KanaInputProps) {
   const { t } = useI18n()
   const localRef = useRef<HTMLInputElement>(null)
@@ -189,7 +192,9 @@ export function KanaInput({
   return (
     <div
       ref={rootRef}
-      className={`kana-input${compact ? ' kana-input--compact' : ''}`}
+      className={`kana-input${compact ? ' kana-input--compact' : ''}${
+        plain ? ' kana-input--plain' : ''
+      }`}
       data-local-context-menu={compact ? '' : undefined}
     >
       <div className="kana-input-shell">
@@ -222,68 +227,70 @@ export function KanaInput({
           spellCheck={false}
           aria-label={ariaLabel}
         />
-        {compact ? (
-          <button
-            type="button"
-            className="kana-signs-trigger"
-            aria-label={t('kanaInput.extraAria')}
-            title={t('kanaInput.extraAria')}
-            aria-expanded={signsOpen}
-            onClick={() => setSignsOpen((open) => !open)}
-          >
-            ⋯
-          </button>
-        ) : (
-          <div
-            className="kana-modes"
-            role="group"
-            aria-label={t('kanaInput.modeAria')}
-          >
-            {modeButtons(false)}
-          </div>
-        )}
-      </div>
-
-      {compact ? (
-        signsOpen && (
-          <div
-            className="kana-popover"
-            role="group"
-            aria-label={t('kanaInput.extraAria')}
-          >
+        {!plain &&
+          (compact ? (
+            <button
+              type="button"
+              className="kana-signs-trigger"
+              aria-label={t('kanaInput.extraAria')}
+              title={t('kanaInput.extraAria')}
+              aria-expanded={signsOpen}
+              onClick={() => setSignsOpen((open) => !open)}
+            >
+              ⋯
+            </button>
+          ) : (
             <div
-              className="kana-popover-modes"
+              className="kana-modes"
               role="group"
               aria-label={t('kanaInput.modeAria')}
             >
-              {modeButtons(true)}
+              {modeButtons(false)}
             </div>
-            <div
-              className="kana-signs"
-              role="group"
-              aria-label={t('kanaInput.extraAria')}
-            >
-              <span className="kana-signs-label">{t('kanaInput.signs')}</span>
-              {signButtons(true)}
-            </div>
-          </div>
-        )
-      ) : (
-        <>
-          {tip && <p className="kana-tip">{tip}</p>}
+          ))}
+      </div>
 
-          {signs.length > 0 && (
+      {!plain &&
+        (compact ? (
+          signsOpen && (
             <div
-              className="kana-signs"
+              className="kana-popover"
               role="group"
               aria-label={t('kanaInput.extraAria')}
             >
-              <span className="kana-signs-label">{t('kanaInput.signs')}</span>
-              {signButtons(false)}
+              <div
+                className="kana-popover-modes"
+                role="group"
+                aria-label={t('kanaInput.modeAria')}
+              >
+                {modeButtons(true)}
+              </div>
+              <div
+                className="kana-signs"
+                role="group"
+                aria-label={t('kanaInput.extraAria')}
+              >
+                <span className="kana-signs-label">{t('kanaInput.signs')}</span>
+                {signButtons(true)}
+              </div>
             </div>
-          )}
-        </>
-      )}
+          )
+        ) : (
+          <>
+            {tip && <p className="kana-tip">{tip}</p>}
+
+            {signs.length > 0 && (
+              <div
+                className="kana-signs"
+                role="group"
+                aria-label={t('kanaInput.extraAria')}
+              >
+                <span className="kana-signs-label">{t('kanaInput.signs')}</span>
+                {signButtons(false)}
+              </div>
+            )}
+          </>
+        ))}
     </div>
   )
 }

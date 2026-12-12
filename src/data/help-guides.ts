@@ -92,8 +92,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Выберите правила',
         'Choose the rules',
-        'Колода, статус, тип, JLPT, тег и размер набора. Статус «просроченные» выбирает карточки, которые уже ждут повторения; «новые» — ещё не изученные; «ошибки» — карточки с оценкой «Снова» за последние 7 дней.',
-        'Deck, status, type, JLPT, tag, and set size. “Overdue” picks cards already waiting for review, “New” picks cards not introduced yet, and “Mistakes” picks cards rated Again in the last 7 days.',
+        'Колода, статус, тип, тег и размер набора. Статус «просроченные» выбирает карточки, которые уже ждут повторения; «новые» — ещё не изученные; «ошибки» — карточки с оценкой «Снова» за последние 7 дней.',
+        'Deck, status, type, tag, and set size. “Overdue” picks cards already waiting for review, “New” picks cards not introduced yet, and “Mistakes” picks cards rated Again in the last 7 days.',
       ),
       step(
         'Включите изученные знаки',
@@ -308,8 +308,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Дополните карточку',
         'Add optional details',
-        'JLPT, частоту, заметку и теги можно заполнить по желанию. Теги используются в фильтрах и наборах.',
-        'JLPT, frequency, note, and tags are optional. Tags are used in filters and custom study sets.',
+        'Заметку и теги можно заполнить по желанию. Теги используются в фильтрах и наборах.',
+        'Note and tags are optional. Tags are used in filters and custom study sets.',
       ),
       step(
         'Сохраните',

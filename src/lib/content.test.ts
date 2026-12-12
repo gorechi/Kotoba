@@ -5,6 +5,7 @@ import {
   cardSpeakText,
   deckDescription,
   deckTitle,
+  isProtectedDeck,
 } from './content'
 import type { Translate } from './i18n'
 import { makeCard, makeDeck } from '../test/factories'
@@ -99,5 +100,25 @@ describe('cardNote', () => {
     expect(
       cardNote(card, deck, translator({ 'kana.note.あ': 'Первая буква' })),
     ).toBe('Первая буква')
+  })
+})
+
+describe('isProtectedDeck', () => {
+  it('защищает системную колоду по флагу', () => {
+    expect(
+      isProtectedDeck(makeDeck({ system: true, defaultTemplate: 'word' })),
+    ).toBe(true)
+  })
+
+  it('поддерживает старые встроенные азбуки без флага', () => {
+    expect(
+      isProtectedDeck(makeDeck({ builtin: true, defaultTemplate: 'kana' })),
+    ).toBe(true)
+  })
+
+  it('не защищает обычную колоду', () => {
+    expect(
+      isProtectedDeck(makeDeck({ builtin: false, defaultTemplate: 'word' })),
+    ).toBe(false)
   })
 })

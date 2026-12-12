@@ -1,4 +1,5 @@
 import type { Card, Deck, TextMark } from '../types'
+import { isProtectedDeck } from './content'
 import { deinflect, isInflectable } from './deinflect'
 import { splitWords, wordBoundaries } from './words'
 
@@ -102,9 +103,7 @@ export function isAuxiliaryFragment(
 /** Карточки, которые участвуют в связывании текста. Стандартные азбуки не считаем. */
 export function cardsForTextSearch(cards: Card[], decks: Deck[]): Card[] {
   const ignored = new Set(
-    decks
-      .filter((deck) => deck.builtin && deck.defaultTemplate === 'kana')
-      .map((deck) => deck.id),
+    decks.filter(isProtectedDeck).map((deck) => deck.id),
   )
   return cards.filter((card) => !ignored.has(card.deckId))
 }

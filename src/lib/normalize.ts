@@ -164,16 +164,19 @@ function normalizeDeckSettings(raw: unknown): DeckStudySettings {
 
 function normalizeDeck(raw: unknown): Deck | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id.trim()) return null
+  const builtin = Boolean(raw.builtin)
+  const defaultTemplate = isCardTemplate(raw.defaultTemplate)
+    ? raw.defaultTemplate
+    : legacyDeckTemplate(raw.kind, builtin)
   return {
     id: raw.id,
     name: str(raw.name, ''),
     nameJp: str(raw.nameJp, ''),
     description: str(raw.description, ''),
     accent: /^#[0-9a-f]{6}$/i.test(str(raw.accent)) ? str(raw.accent) : '#E1523D',
-    builtin: Boolean(raw.builtin),
-    defaultTemplate: isCardTemplate(raw.defaultTemplate)
-      ? raw.defaultTemplate
-      : legacyDeckTemplate(raw.kind, Boolean(raw.builtin)),
+    builtin,
+    system: raw.system === true || (builtin && defaultTemplate === 'kana'),
+    defaultTemplate,
     settings: normalizeDeckSettings(raw.settings),
     createdAt: num(raw.createdAt, Date.now()),
   }
@@ -181,7 +184,6 @@ function normalizeDeck(raw: unknown): Deck | null {
 
 const CARD_GROUPS: CardGroup[] = ['basic', 'voiced', 'custom']
 const RATINGS: Rating[] = ['again', 'hard', 'good', 'easy']
-
 function normalizeReadings(raw: unknown): CardReading[] {
   if (!Array.isArray(raw)) return []
   const result: CardReading[] = []
@@ -245,7 +247,12 @@ function normalizeCard(
   templateByDeck?: Map<string, CardTemplate>,
 ): Card | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || typeof raw.deckId !== 'string') return null
-  if (typeof raw.front !== 'string' || !raw.front.trim()) return null
+  const rawFront = str(raw.front)
+  const front =
+    rawFront.trim() ||
+    str(raw.kanjiForm).trim() ||
+    str(raw.kanaForm).trim()
+  if (!front) return null
   const group = CARD_GROUPS.includes(raw.group as CardGroup)
     ? (raw.group as CardGroup)
     : 'custom'
@@ -261,7 +268,7 @@ function normalizeCard(
   const deckTemplate = templateByDeck?.get(raw.deckId)
   const singleKana =
     group !== 'custom' &&
-    /^[\u3041-\u3096\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff]$/.test(raw.front)
+    /^[\u3041-\u3096\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff]$/.test(front)
   const template: CardTemplate = isCardTemplate(raw.template)
     ? raw.template
     : deckTemplate ??
@@ -270,6 +277,19 @@ function normalizeCard(
         : singleKana
           ? 'kana'
           : 'word')
+
+  // Явные формы важнее догадки. Если их нет, сохраняем написание как одну
+  // из форм: кана-форма для каны, кандзи-форма для кандзи и смешанных слов.
+  let kanaForm = str(raw.kanaForm).trim()
+  let kanjiForm = str(raw.kanjiForm).trim()
+  if (template === 'kanji') {
+    kanaForm = ''
+    kanjiForm = ''
+  } else if (!kanaForm && !kanjiForm) {
+    if (detectKanaScript(front)) kanaForm = front
+    else kanjiForm = front
+  }
+
   return {
     id: raw.id,
     deckId: raw.deckId,
@@ -278,7 +298,9 @@ function normalizeCard(
     verbForms: normalizeVerbForms(raw.verbForms),
     adjectiveClass: normalizeAdjectiveClass(raw.adjectiveClass),
     adjectiveForms: normalizeAdjectiveForms(raw.adjectiveForms),
-    front: raw.front,
+    front,
+    ...(kanaForm ? { kanaForm } : {}),
+    ...(kanjiForm ? { kanjiForm } : {}),
     reading: str(raw.reading),
     meaning: str(raw.meaning),
     note: str(raw.note),
@@ -290,13 +312,64 @@ function normalizeCard(
     suspended: Boolean(raw.suspended),
     // Признак письменности не хранится отдельно от текста: пересчитываем
     // при каждой загрузке, чтобы старые карточки получили его автоматически.
-    script: detectKanaScript(raw.front) ?? undefined,
+    script: detectKanaScript(front) ?? undefined,
     readings,
     group,
     order: num(raw.order, 0),
     srs,
     createdAt: num(raw.createdAt, Date.now()),
   }
+}
+
+/** Колоды, которые считаются системными: встроенные азбуки и явный флаг. */
+function systemDeckIds(decks: Deck[]): Set<string> {
+  return new Set(decks.filter((deck) => deck.system).map((deck) => deck.id))
+}
+
+/**
+ * Пользовательские кана-колоды становятся колодами слов: шаблон «Кана»
+ * остаётся только у системной азбуки.
+ */
+function migrateKanaDecks(decks: Deck[]): Deck[] {
+  return decks.map((deck) =>
+    !deck.system && deck.defaultTemplate === 'kana'
+      ? { ...deck, defaultTemplate: 'word' }
+      : deck,
+  )
+}
+
+/** Пользовательские кана-карточки становятся словами с кана-формой. */
+function migrateKanaCards(cards: Card[], systemDecks: Set<string>): Card[] {
+  return cards.map((card) =>
+    card.template === 'kana' && !systemDecks.has(card.deckId)
+      ? {
+          ...card,
+          template: 'word',
+          kanaForm: card.kanaForm || card.front,
+        }
+      : card,
+  )
+}
+
+/** То же для карточек в корзине. */
+function migrateKanaTrash(
+  entries: TrashEntry[],
+  systemDecks: Set<string>,
+): TrashEntry[] {
+  return entries.map((entry) =>
+    entry.kind === 'card' &&
+    entry.card.template === 'kana' &&
+    !systemDecks.has(entry.card.deckId)
+      ? {
+          ...entry,
+          card: {
+            ...entry.card,
+            template: 'word',
+            kanaForm: entry.card.kanaForm || entry.card.front,
+          },
+        }
+      : entry,
+  )
 }
 
 /** Читает корзину. Старые записи колод раскладываются на отдельные карточки. */
@@ -714,15 +787,20 @@ function stripLegacyN5Text(cards: Card[]): void {
 export function normalizeImported(raw: unknown): { decks: Deck[]; cards: Card[] } {
   if (!isObj(raw)) return { decks: [], cards: [] }
 
-  const decks = (Array.isArray(raw.decks) ? raw.decks : [])
+  const normalizedDecks = (Array.isArray(raw.decks) ? raw.decks : [])
     .map(normalizeDeck)
     .filter((deck): deck is Deck => deck !== null)
+  const decks = migrateKanaDecks(normalizedDecks)
   const templateByDeck = new Map(
     decks.map((deck) => [deck.id, deck.defaultTemplate] as const),
   )
-  const cards = (Array.isArray(raw.cards) ? raw.cards : [])
-    .map((card) => normalizeCard(card, templateByDeck))
-    .filter((card): card is Card => card !== null)
+  const systemDecks = systemDeckIds(decks)
+  const cards = migrateKanaCards(
+    (Array.isArray(raw.cards) ? raw.cards : [])
+      .map((card) => normalizeCard(card, templateByDeck))
+      .filter((card): card is Card => card !== null),
+    systemDecks,
+  )
 
   const seenDecks = new Set<string>()
   const uniqueDecks = decks.filter((deck) => {
@@ -746,9 +824,10 @@ export function normalizeData(raw: unknown): AppData {
   const seed = createBaseSeedData()
   if (!isObj(raw)) return createSeedData()
 
-  const decks = (Array.isArray(raw.decks) ? raw.decks : [])
+  const normalizedDecks = (Array.isArray(raw.decks) ? raw.decks : [])
     .map(normalizeDeck)
     .filter((deck): deck is Deck => deck !== null)
+  const decks = migrateKanaDecks(normalizedDecks)
 
   const templateByDeck = new Map<string, CardTemplate>()
   for (const deck of seed.decks) templateByDeck.set(deck.id, deck.defaultTemplate)
@@ -835,15 +914,20 @@ export function normalizeData(raw: unknown): AppData {
     repairedSettings = { ...settings, cardTemplateMigration: 1 }
   }
 
+  const finalSystemDecks = systemDeckIds(repairedDecks)
+  const finalDecks = migrateKanaDecks(repairedDecks)
+  const finalCards = migrateKanaCards(repairedCards, finalSystemDecks)
+  const finalTrash = migrateKanaTrash(repairedTrash, finalSystemDecks)
+
   return {
     version: 2,
-    decks: repairedDecks,
-    cards: repairedCards,
+    decks: finalDecks,
+    cards: finalCards,
     texts: normalizeTexts(raw.texts, storyIds),
     stories,
     studySets: normalizeStudySets(raw.studySets),
     installedPacks: [...new Set(strArray(raw.installedPacks))],
-    trash: repairedTrash,
+    trash: finalTrash,
     history: normalizeHistory(raw.history),
     settings: repairedSettings,
     createdAt: num(raw.createdAt, Date.now()),

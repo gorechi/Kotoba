@@ -169,6 +169,10 @@ export interface Card {
   adjectiveForms?: Partial<Record<AdjectiveFormKey, string>>
   /** Японское слово или знак. */
   front: string
+  /** Написание каной, если отличается от front. */
+  kanaForm?: string
+  /** Написание кандзи или смешанное, если отличается от front. */
+  kanjiForm?: string
   /** Чтение (ромадзи или кана). */
   reading: string
   /** Перевод / значение. */
@@ -211,6 +215,8 @@ export interface Deck {
   description: string
   accent: string
   builtin: boolean
+  /** Системная колода: состав и настройки нельзя менять. */
+  system?: boolean
   /** Шаблон новых карточек по умолчанию. */
   defaultTemplate: CardTemplate
   /** Учебные настройки колоды. */

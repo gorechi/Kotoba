@@ -527,21 +527,55 @@ describe('normalizeData: шаблоны карточек', () => {
     expect(data.decks.find((deck) => deck.id === 'hiragana')?.defaultTemplate).toBe(
       'kana',
     )
+    expect(data.decks.find((deck) => deck.id === 'hiragana')?.system).toBe(true)
     expect(data.decks.find((deck) => deck.id === 'custom')?.defaultTemplate).toBe(
-      'kana',
+      'word',
     )
     expect(data.decks.find((deck) => deck.id === 'kanji')?.defaultTemplate).toBe(
       'kanji',
     )
     expect(data.cards.find((card) => card.id === 'hira-card')?.template).toBe('kana')
-    expect(data.cards.find((card) => card.id === 'word-card')?.template).toBe('kana')
+    expect(data.cards.find((card) => card.id === 'word-card')?.template).toBe('word')
+    expect(data.cards.find((card) => card.id === 'word-card')?.kanaForm).toBe('ねこ')
     expect(data.cards.find((card) => card.id === 'kanji-card')?.template).toBe('kanji')
     expect(data.cards.find((card) => card.id === 'explicit-card')?.template).toBe(
       'verb',
     )
+    expect(data.cards.find((card) => card.id === 'explicit-card')?.kanjiForm).toBe(
+      '食べる',
+    )
   })
 
-  it('возвращает старым колодам каны шаблон каны после ошибочной миграции', () => {
+  it('сохраняет кана- и кандзи-формы, не угадывая лишнее', () => {
+    const data = normalizeData({
+      decks: [{ id: 'words', name: 'Слова', defaultTemplate: 'word' }],
+      cards: [
+        { id: 'kana-card', deckId: 'words', template: 'word', front: 'びょうき' },
+        { id: 'kanji-card', deckId: 'words', template: 'word', front: '病気' },
+        {
+          id: 'both-card',
+          deckId: 'words',
+          template: 'word',
+          front: '病気',
+          kanaForm: 'びょうき',
+          kanjiForm: '病気',
+        },
+        { id: 'verb-card', deckId: 'words', template: 'verb', front: '食べる' },
+      ],
+    })
+
+    expect(data.cards.find((card) => card.id === 'kana-card')?.kanaForm).toBe(
+      'びょうき',
+    )
+    expect(data.cards.find((card) => card.id === 'kana-card')?.kanjiForm).toBeUndefined()
+    expect(data.cards.find((card) => card.id === 'kanji-card')?.kanjiForm).toBe('病気')
+    expect(data.cards.find((card) => card.id === 'kanji-card')?.kanaForm).toBeUndefined()
+    expect(data.cards.find((card) => card.id === 'both-card')?.kanaForm).toBe('びょうき')
+    expect(data.cards.find((card) => card.id === 'both-card')?.kanjiForm).toBe('病気')
+    expect(data.cards.find((card) => card.id === 'verb-card')?.kanjiForm).toBe('食べる')
+  })
+
+  it('объединяет старые кана-колоды в слова', () => {
     const cutoff = Date.parse('2026-12-02T00:00:00+03:00')
     const data = normalizeData({
       settings: { trashRetentionDays: 10 },
@@ -594,15 +628,14 @@ describe('normalizeData: шаблоны карточек', () => {
     })
 
     expect(data.settings.cardTemplateMigration).toBe(1)
-    expect(data.decks.find((deck) => deck.id === 'old')?.defaultTemplate).toBe(
-      'kana',
-    )
-    expect(data.decks.find((deck) => deck.id === 'new')?.defaultTemplate).toBe(
-      'word',
-    )
-    expect(data.cards.find((card) => card.id === 'old-card')?.template).toBe('kana')
+    expect(data.decks.find((deck) => deck.id === 'old')?.defaultTemplate).toBe('word')
+    expect(data.decks.find((deck) => deck.id === 'new')?.defaultTemplate).toBe('word')
+    expect(data.cards.find((card) => card.id === 'old-card')?.template).toBe('word')
+    expect(data.cards.find((card) => card.id === 'old-card')?.kanaForm).toBe('ねこ')
     expect(data.cards.find((card) => card.id === 'new-card')?.template).toBe('word')
-    expect(data.trash[0].kind === 'card' && data.trash[0].card.template).toBe('kana')
+    expect(data.cards.find((card) => card.id === 'new-card')?.kanaForm).toBe('いぬ')
+    expect(data.trash[0].kind === 'card' && data.trash[0].card.template).toBe('word')
+    expect(data.trash[0].kind === 'card' && data.trash[0].card.kanaForm).toBe('とり')
   })
 
   it('не повторяет миграцию после первого запуска', () => {
@@ -772,5 +805,24 @@ describe('normalizeImported', () => {
       ],
     })
     expect(imported.cards.map((card) => card.id)).toEqual(['a'])
+  })
+
+  it('переносит кана-колоду из резервной копии в слова', () => {
+    const imported = normalizeImported({
+      decks: [
+        makeDeck({ id: 'kana-deck', builtin: false, defaultTemplate: 'kana' }),
+      ],
+      cards: [
+        makeCard({
+          id: 'kana-card',
+          deckId: 'kana-deck',
+          template: 'kana',
+          front: 'ねこ',
+        }),
+      ],
+    })
+    expect(imported.decks[0].defaultTemplate).toBe('word')
+    expect(imported.cards[0].template).toBe('word')
+    expect(imported.cards[0].kanaForm).toBe('ねこ')
   })
 })

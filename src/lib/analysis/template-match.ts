@@ -1,6 +1,10 @@
 import { isSingleKanji } from '../card-text'
 import { detectKanaScript } from '../kana-script'
 import { analyze, type AnalyzedToken } from './analyzer'
+import {
+  lookupDictionaryWord,
+  type DictionaryLookup,
+} from './pos-dictionary'
 
 /** Часть речи, важная для выбора шаблона карточки. */
 export type WordKind =
@@ -18,6 +22,25 @@ export type SuggestedTemplate =
   | 'verb'
   | 'adjective'
 
+/** Результат проверки шаблона. */
+export type TemplateCheck =
+  | {
+      status: 'ok'
+      exact: boolean
+      /** Заполнено только для точного словарного совпадения. */
+      entry?: DictionaryLookup
+    }
+  | { status: 'unknown' }
+  | { status: 'ambiguous'; kinds: WordKind[] }
+  | {
+      status: 'mismatch'
+      kind: WordKind
+      kinds: WordKind[]
+      suggested: SuggestedTemplate
+    }
+  | { status: 'kanjiCount'; suggested: 'word' }
+
+/** Старый формат для тестов и совместимости. */
 export type TemplateMismatch =
   | {
       reason: 'partOfSpeech'
@@ -29,7 +52,7 @@ export type TemplateMismatch =
       suggested: 'word'
     }
 
-function wordKind(token: AnalyzedToken): WordKind {
+function kindForToken(token: AnalyzedToken): WordKind {
   if (token.pos === '動詞' && token.posDetail1 === '自立') return 'verb'
   if (token.pos === '形容詞' && token.posDetail1 === '自立') return 'adjective'
   if (token.pos === '名詞') {
@@ -41,6 +64,19 @@ function wordKind(token: AnalyzedToken): WordKind {
   }
   if (token.pos === '副詞') return 'adverb'
   return 'other'
+}
+
+function forcedKindForToken(token: AnalyzedToken): WordKind | undefined {
+  const kind = kindForToken(token)
+  if (
+    kind === 'noun' ||
+    kind === 'verb' ||
+    kind === 'adjective' ||
+    kind === 'naAdjective'
+  ) {
+    return kind
+  }
+  return undefined
 }
 
 /** Хвост слова: окончания, частицы, вспомогательные глаголы, пунктуация. */
@@ -68,6 +104,16 @@ function isSuruVerb(token: AnalyzedToken): boolean {
 }
 
 /**
+ * Убирает «другое» из списка, если есть более точная часть речи.
+ * Например, у 青 есть существительное и редкий префикс; для выбора шаблона
+ * важнее существительное.
+ */
+function normalizeKinds(kinds: WordKind[]): WordKind[] {
+  const specific = [...new Set(kinds.filter((kind) => kind !== 'other'))]
+  return specific.length > 0 ? specific : ['other']
+}
+
+/**
  * Подходящий шаблон по написанию: одна кана — «Кана», один кандзи —
  * «Кандзи», всё остальное — «Слово».
  */
@@ -78,64 +124,163 @@ function suggestedByScript(word: string): SuggestedTemplate {
   return 'word'
 }
 
-function suggestFor(
+function suggestedForKind(
   kind: WordKind,
-  template: 'verb' | 'adjective',
   word: string,
-): TemplateMismatch | null {
-  if (template === 'verb') {
-    if (kind === 'verb') return null
-    if (kind === 'adjective' || kind === 'naAdjective') {
-      return { reason: 'partOfSpeech', kind, suggested: 'adjective' }
-    }
-  } else {
-    if (kind === 'adjective' || kind === 'naAdjective') return null
-    if (kind === 'verb') {
-      return { reason: 'partOfSpeech', kind, suggested: 'verb' }
-    }
-  }
+): SuggestedTemplate {
+  if (kind === 'verb') return 'verb'
+  if (kind === 'adjective' || kind === 'naAdjective') return 'adjective'
+  return suggestedByScript(word)
+}
 
-  return {
-    reason: 'partOfSpeech',
-    kind,
-    suggested: suggestedByScript(word),
+interface FoundEntry {
+  entry: DictionaryLookup
+  exact: boolean
+  /** Часть речи самой введённой формы, если это спрягаемая форма. */
+  forcedKind?: WordKind
+}
+
+/**
+ * Ищет слово в словаре. Сначала точное написание или чтение, затем —
+ * базовая форма через kuromoji. Части речи из kuromoji напрямую не берём:
+ * они ошибаются на словах вроде くもり и うららか.
+ */
+async function lookupTemplateEntry(
+  value: string,
+): Promise<FoundEntry | null> {
+  try {
+    const exact = await lookupDictionaryWord(value)
+    if (exact) return { entry: exact, exact: true }
+
+    const tokens = await analyze(value)
+    if (!tokens.length) return null
+
+    const [first, second, ...rest] = tokens
+    if (!first.known) return null
+
+    const candidates: string[] = []
+    let forcedKind: WordKind | undefined
+
+    // 勉強します: существительное + する — это глагольная форма.
+    if (
+      first.pos === '名詞' &&
+      second &&
+      isSuruVerb(second) &&
+      rest.every(isTrailingToken)
+    ) {
+      candidates.push(`${first.surface}${second.base}`)
+      candidates.push(first.surface)
+      forcedKind = 'verb'
+    }
+
+    // 食べた, 美しかった, 食べさせられた: базовая форма после спряжения.
+    const firstKind = kindForToken(first)
+    if (
+      (firstKind === 'verb' || firstKind === 'adjective') &&
+      first.conjugatedForm !== '基本形' &&
+      tokens.slice(1).every(isTrailingToken)
+    ) {
+      candidates.push(first.base)
+      forcedKind = firstKind
+    }
+
+    // 赤だった, 静かだった: слово + связка.
+    if (
+      tokens.slice(1).every((token) => token.pos === '助動詞')
+    ) {
+      const kind = forcedKindForToken(first)
+      if (
+        kind === 'noun' ||
+        kind === 'naAdjective'
+      ) {
+        candidates.push(first.base)
+        forcedKind = kind
+      }
+    }
+
+    for (const candidate of new Set(candidates)) {
+      const clean = candidate.trim()
+      if (!clean || clean === value) continue
+      const found = await lookupDictionaryWord(clean)
+      if (found) return { entry: found, exact: false, forcedKind }
+    }
+
+    return null
+  } catch {
+    return null
   }
 }
 
 /**
  * Проверяет, подходит ли слово к шаблону.
- * Фразы и неизвестные слова не трогаем: для них нет надёжной части речи.
+ *
+ * Словарь — основной источник истины. Kuromoji используется только для
+ * восстановления базовой формы. Если слова нет или у него несколько частей
+ * речи, приложение не утверждает одну часть речи.
+ */
+export async function detectTemplateCheck(
+  word: string,
+  template: 'verb' | 'adjective' | 'kanji',
+): Promise<TemplateCheck> {
+  const value = word.trim()
+  if (!value) return { status: 'ok', exact: true }
+
+  if (template === 'kanji') {
+    if (isSingleKanji(value)) return { status: 'ok', exact: true }
+    return { status: 'kanjiCount', suggested: 'word' }
+  }
+
+  const found = await lookupTemplateEntry(value)
+  if (!found) return { status: 'unknown' }
+
+  const kinds = normalizeKinds(
+    found.forcedKind ? [found.forcedKind] : found.entry.kinds,
+  )
+
+  const accepted =
+    template === 'verb'
+      ? kinds.includes('verb')
+      : kinds.includes('adjective') || kinds.includes('naAdjective')
+
+  if (accepted) {
+    return {
+      status: 'ok',
+      exact: found.exact,
+      entry: found.exact ? found.entry : undefined,
+    }
+  }
+
+  if (kinds.length === 1) {
+    const kind = kinds[0]
+    return {
+      status: 'mismatch',
+      kind,
+      kinds,
+      suggested: suggestedForKind(kind, value),
+    }
+  }
+
+  return { status: 'ambiguous', kinds }
+}
+
+/**
+ * Старая функция для тестов и совместимости: возвращает только
+ * однозначное несоответствие шаблона.
  */
 export async function detectTemplateMismatch(
   word: string,
   template: 'verb' | 'adjective' | 'kanji',
 ): Promise<TemplateMismatch | null> {
-  const value = word.trim()
-  if (!value) return null
-
-  if (template === 'kanji') {
-    if (isSingleKanji(value)) return null
-    return { reason: 'kanjiCount', suggested: 'word' }
+  const check = await detectTemplateCheck(word, template)
+  if (check.status === 'mismatch') {
+    return {
+      reason: 'partOfSpeech',
+      kind: check.kind,
+      suggested: check.suggested,
+    }
   }
-
-  const tokens = await analyze(value)
-  if (!tokens.length) return null
-
-  const [first, second, ...rest] = tokens
-  if (!first.known) return null
-
-  // 勉強します: существительное + する — это глагол, а не существительное.
-  if (
-    first.pos === '名詞' &&
-    second &&
-    isSuruVerb(second) &&
-    rest.every(isTrailingToken)
-  ) {
-    return suggestFor('verb', template, value)
+  if (check.status === 'kanjiCount') {
+    return { reason: 'kanjiCount', suggested: check.suggested }
   }
-
-  const kind = wordKind(first)
-  if (!tokens.slice(1).every(isTrailingToken)) return null
-
-  return suggestFor(kind, template, value)
+  return null
 }

@@ -5,7 +5,7 @@ import { CardForm } from './CardForm'
 import { makeCard, makeDeck } from '../test/factories'
 import type { Card, Deck } from '../types'
 
-const { store, findBaseFormCandidates, detectTemplateMismatch } = vi.hoisted(
+const { store, findBaseFormCandidates, detectTemplateCheck } = vi.hoisted(
   () => ({
     store: {
       data: {
@@ -17,7 +17,7 @@ const { store, findBaseFormCandidates, detectTemplateMismatch } = vi.hoisted(
       trackWork: vi.fn(),
     },
     findBaseFormCandidates: vi.fn(),
-    detectTemplateMismatch: vi.fn(),
+    detectTemplateCheck: vi.fn(),
   }),
 )
 
@@ -26,7 +26,7 @@ vi.mock('../lib/analysis', async (importOriginal) => {
   return {
     ...actual,
     findBaseFormCandidates,
-    detectTemplateMismatch,
+    detectTemplateCheck,
   }
 })
 
@@ -45,8 +45,8 @@ vi.mock('./FitText', () => ({
 beforeEach(() => {
   findBaseFormCandidates.mockReset()
   findBaseFormCandidates.mockResolvedValue([])
-  detectTemplateMismatch.mockReset()
-  detectTemplateMismatch.mockResolvedValue(null)
+  detectTemplateCheck.mockReset()
+  detectTemplateCheck.mockResolvedValue({ status: 'ok', exact: false })
   store.data.cards = []
   store.data.decks = []
 })
@@ -242,7 +242,7 @@ describe('CardForm', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(2)
   })
 
-  it('добавляет слово через форму с выбором колоды', () => {
+  it('добавляет слово через форму с выбором колоды', async () => {
     store.data.decks = [makeDeck({ id: 'words', name: 'Слова' })]
 
     render(
@@ -282,7 +282,9 @@ describe('CardForm', () => {
     })
     fireEvent.click(within(nested).getByText('cardForm.add'))
 
-    expect(within(nested).getByText('cardForm.requireContain')).toBeTruthy()
+    await waitFor(() => {
+      expect(within(nested).getByText('cardForm.requireContain')).toBeTruthy()
+    })
     expect(store.update).not.toHaveBeenCalled()
   })
 
@@ -338,7 +340,7 @@ describe('CardForm', () => {
     ).toBe('水')
   })
 
-  it('создаёт карточку кандзи из слова', () => {
+  it('создаёт карточку кандзи из слова', async () => {
     render(
       <CardForm
         deckId="deck-1"
@@ -356,6 +358,7 @@ describe('CardForm', () => {
     })
     fireEvent.click(within(nested).getByText('kanjiForm.add'))
 
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
     const update = store.update.mock.calls[0][0] as (current: unknown) => {
       cards: { template: string; front: string; deckId: string }[]
     }
@@ -431,7 +434,7 @@ describe('CardForm', () => {
     expect(disabled?.getAttribute('aria-disabled')).toBe('true')
   })
 
-  it('сохраняет шаблон новой карточки', () => {
+  it('сохраняет шаблон новой карточки', async () => {
     render(
       <CardForm
         deckId="deck-1"
@@ -448,6 +451,7 @@ describe('CardForm', () => {
     })
     fireEvent.click(screen.getByText('kanjiForm.add'))
 
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
     const update = store.update.mock.calls[0][0] as (current: unknown) => {
       cards: { template: string }[]
     }
@@ -482,6 +486,7 @@ describe('CardForm', () => {
     })
     fireEvent.click(screen.getByText('cardForm.add'))
 
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
     const update = store.update.mock.calls[0][0] as (current: unknown) => {
       cards: {
         template: string
@@ -537,6 +542,7 @@ describe('CardForm', () => {
     })
     fireEvent.click(screen.getByText('cardForm.add'))
 
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
     const update = store.update.mock.calls[0][0] as (current: unknown) => {
       cards: { observedForms?: string[] }[]
     }
@@ -598,9 +604,10 @@ describe('CardForm', () => {
   })
 
   it('предлагает сменить шаблон, если слово не подходит', async () => {
-    detectTemplateMismatch.mockResolvedValue({
-      reason: 'partOfSpeech',
+    detectTemplateCheck.mockResolvedValue({
+      status: 'mismatch',
       kind: 'adverb',
+      kinds: ['adverb'],
       suggested: 'kana',
     })
     render(
@@ -631,9 +638,10 @@ describe('CardForm', () => {
   })
 
   it('прячет формы при открытии карточки с чужим шаблоном', async () => {
-    detectTemplateMismatch.mockResolvedValue({
-      reason: 'partOfSpeech',
+    detectTemplateCheck.mockResolvedValue({
+      status: 'mismatch',
       kind: 'adverb',
+      kinds: ['adverb'],
       suggested: 'kana',
     })
     const card = makeCard({
@@ -651,9 +659,10 @@ describe('CardForm', () => {
   })
 
   it('не сохраняет формы, если слово не подходит к шаблону', async () => {
-    detectTemplateMismatch.mockResolvedValue({
-      reason: 'partOfSpeech',
+    detectTemplateCheck.mockResolvedValue({
+      status: 'mismatch',
       kind: 'adverb',
+      kinds: ['adverb'],
       suggested: 'kana',
     })
     render(
@@ -676,6 +685,7 @@ describe('CardForm', () => {
     })
     fireEvent.click(screen.getByText('cardForm.add'))
 
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
     const update = store.update.mock.calls[0][0] as (current: unknown) => {
       cards: { adjectiveClass?: string; adjectiveForms?: Record<string, string> }[]
     }
@@ -684,10 +694,113 @@ describe('CardForm', () => {
     expect(created.adjectiveForms).toBeUndefined()
   })
 
+  it('не создаёт две карточки при двойном клике', async () => {
+    let resolveCheck: (value: unknown) => void = () => {}
+    detectTemplateCheck.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCheck = resolve
+        }),
+    )
+    render(
+      <CardForm deckId="deck-1" initialTemplate="verb" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '行く' },
+    })
+    const add = screen.getByText('cardForm.add')
+    fireEvent.click(add)
+    fireEvent.click(add)
+
+    resolveCheck({ status: 'ok', exact: false })
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    expect(store.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('берёт класс прилагательного из словаря, а не из окончания', async () => {
+    detectTemplateCheck.mockResolvedValue({
+      status: 'ok',
+      exact: true,
+      entry: {
+        id: 7,
+        kinds: ['naAdjective'],
+        variantIds: [7],
+        verbClass: null,
+        adjectiveClass: 'na',
+        common: true,
+        usuallyKana: false,
+        transitive: false,
+        intransitive: false,
+        misc: [],
+      },
+    })
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="adjective"
+        onClose={() => {}}
+      />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    fireEvent.change(front, { target: { value: 'ぬくい' } })
+    fireEvent.blur(front)
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText('adjectiveForm.class').textContent,
+      ).toContain('adjectiveForm.classNa')
+    })
+  })
+
+  it('показывает возможные части речи и не строит формы', async () => {
+    detectTemplateCheck.mockResolvedValue({
+      status: 'ambiguous',
+      kinds: ['noun', 'verb', 'adverb'],
+    })
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="adjective"
+        onClose={() => {}}
+      />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    fireEvent.change(front, { target: { value: 'こう' } })
+    fireEvent.blur(front)
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.templateAmbiguous')).toBeTruthy()
+    })
+    expect(document.querySelector('#adjective-class')).toBeNull()
+  })
+
+  it('не блокирует формы для слова вне словаря, но помечает его', async () => {
+    detectTemplateCheck.mockResolvedValue({ status: 'unknown' })
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="adjective"
+        onClose={() => {}}
+      />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    fireEvent.change(front, { target: { value: 'ぱぱます' } })
+    fireEvent.blur(front)
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.posUnknown')).toBeTruthy()
+    })
+    expect(document.querySelector('#adjective-class')).toBeTruthy()
+  })
+
   it('проверяет, что в шаблоне кандзи ровно один иероглиф', async () => {
-    detectTemplateMismatch.mockResolvedValueOnce(null)
-    detectTemplateMismatch.mockResolvedValueOnce({
-      reason: 'kanjiCount',
+    detectTemplateCheck.mockResolvedValueOnce({ status: 'ok', exact: true })
+    detectTemplateCheck.mockResolvedValueOnce({
+      status: 'kanjiCount',
       suggested: 'word',
     })
     render(
@@ -701,7 +814,7 @@ describe('CardForm', () => {
     fireEvent.change(front, { target: { value: '山' } })
     fireEvent.blur(front)
     await waitFor(() => {
-      expect(detectTemplateMismatch).toHaveBeenCalledWith('山', 'kanji')
+      expect(detectTemplateCheck).toHaveBeenCalledWith('山', 'kanji')
     })
     expect(document.querySelector('.base-suggestion--warning')).toBeNull()
 
@@ -721,8 +834,8 @@ describe('CardForm', () => {
   })
 
   it('показывает предупреждение при открытии кандзи-карточки с несколькими иероглифами', async () => {
-    detectTemplateMismatch.mockResolvedValue({
-      reason: 'kanjiCount',
+    detectTemplateCheck.mockResolvedValue({
+      status: 'kanjiCount',
       suggested: 'word',
     })
     const card = makeCard({ front: '山田', template: 'kanji' })
@@ -884,6 +997,7 @@ describe('CardForm', () => {
     })
     fireEvent.click(screen.getByText('cardForm.add'))
 
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
     const update = store.update.mock.calls[0][0] as (current: unknown) => {
       cards: {
         template: string

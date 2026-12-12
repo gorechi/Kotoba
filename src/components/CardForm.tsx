@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -45,12 +46,14 @@ import { convertKanaInput, finalizeKanaInput } from '../lib/cyrillic-input'
 import { toCyrillic } from '../lib/cyrillic'
 import { findDuplicateCards, duplicateOutcome } from '../lib/duplicates'
 import {
-  detectTemplateMismatch,
+  detectTemplateCheck,
+  dictionaryAdjectiveClass,
+  dictionaryVerbClass,
   findBaseFormCandidates,
   matchingAdjectiveForm,
   matchingVerbForm,
   type BaseFormCandidate,
-  type TemplateMismatch,
+  type TemplateCheck,
 } from '../lib/analysis'
 import { uid } from '../lib/utils'
 import { toRomaji } from 'wanakana'
@@ -141,8 +144,8 @@ export function CardForm({
   )
   const [baseCandidates, setBaseCandidates] = useState<BaseFormCandidate[]>([])
   const [baseCandidateIndex, setBaseCandidateIndex] = useState(0)
-  const [templateMismatch, setTemplateMismatch] =
-    useState<TemplateMismatch | null>(null)
+  const [templateCheck, setTemplateCheck] =
+    useState<TemplateCheck | null>(null)
   const [formsVisible, setFormsVisible] = useState(() =>
     Boolean(startFront.trim()),
   )
@@ -153,6 +156,25 @@ export function CardForm({
   const meaningRef = useRef<HTMLInputElement>(null)
   const [frontMode, setFrontMode] = useState<KanaMode>(() =>
     guessKanaMode(startFront, 'hiragana'),
+  )
+  const dictionaryEntry =
+    templateCheck?.status === 'ok' && templateCheck.exact
+      ? templateCheck.entry
+      : undefined
+  const dictionaryVerb = dictionaryEntry
+    ? dictionaryVerbClass(dictionaryEntry)
+    : undefined
+  const dictionaryAdjective = dictionaryEntry
+    ? dictionaryAdjectiveClass(dictionaryEntry)
+    : undefined
+  const detectVerb = useCallback(
+    (word: string, reading: string) =>
+      dictionaryVerb ?? detectVerbClass(word, reading),
+    [dictionaryVerb],
+  )
+  const detectAdjective = useCallback(
+    (word: string) => dictionaryAdjective ?? detectAdjectiveClass(word),
+    [dictionaryAdjective],
   )
   const formsFront = keptBase ? keptBase.base : front
   const formsReading = keptBase?.reading
@@ -172,7 +194,7 @@ export function CardForm({
       ...generateVerbForms(startFront, initialVerbClass, card?.reading ?? ''),
       ...(card?.verbForms ?? {}),
     },
-    detect: detectVerbClass,
+    detect: detectVerb,
     generate: generateVerbForms,
   })
   const initialAdjectiveClass =
@@ -189,7 +211,7 @@ export function CardForm({
       ...generateAdjectiveForms(startFront, initialAdjectiveClass),
       ...(card?.adjectiveForms ?? {}),
     },
-    detect: detectAdjectiveClass,
+    detect: detectAdjective,
     generate: generateAdjectiveForms,
   })
   const [readings, setReadings] = useState<CardReading[]>(() =>
@@ -228,8 +250,12 @@ export function CardForm({
     cards: Card[]
     front: string
     keepOpen: boolean
+    blockForms: boolean
+    verbClass?: VerbClass
+    adjectiveClass?: AdjectiveClass
   } | null>(null)
   const frontRef = useRef<HTMLInputElement>(null)
+  const savePendingRef = useRef(false)
 
   useEffect(() => {
     if (isKanji) return
@@ -266,11 +292,15 @@ export function CardForm({
 
     const request = suggestionRequestRef.current + 1
     suggestionRequestRef.current = request
-    void detectTemplateMismatch(value, template)
-      .then((mismatch) => {
+    void detectTemplateCheck(value, template)
+      .then((check) => {
         if (request !== suggestionRequestRef.current) return
-        setTemplateMismatch(mismatch)
-        if (mismatch) {
+        setTemplateCheck(check)
+        if (
+          check.status === 'mismatch' ||
+          check.status === 'kanjiCount' ||
+          check.status === 'ambiguous'
+        ) {
           setBaseCandidates([])
           setKeptBase(null)
           setFormsVisible(false)
@@ -292,7 +322,7 @@ export function CardForm({
       setBaseCandidates([])
       setKeptBase(null)
       setFormsVisible(false)
-      setTemplateMismatch(null)
+      setTemplateCheck(null)
       return
     }
 
@@ -302,14 +332,14 @@ export function CardForm({
       setBaseCandidates([])
       setKeptBase(null)
       setFormsVisible(false)
-      void detectTemplateMismatch(cleanFront, 'kanji')
-        .then((mismatch) => {
+      void detectTemplateCheck(cleanFront, 'kanji')
+        .then((check) => {
           if (request !== suggestionRequestRef.current) return
-          setTemplateMismatch(mismatch)
+          setTemplateCheck(check)
         })
         .catch(() => {
           if (request === suggestionRequestRef.current) {
-            setTemplateMismatch(null)
+            setTemplateCheck(null)
           }
         })
       return
@@ -319,14 +349,14 @@ export function CardForm({
       setBaseCandidates([])
       setKeptBase(null)
       setFormsVisible(false)
-      setTemplateMismatch(null)
+      setTemplateCheck(null)
       return
     }
 
     if (dismissedBaseRef.current === `${activeTemplate}\u0000${cleanFront}`) {
       setBaseCandidates([])
       setFormsVisible(true)
-      setTemplateMismatch(null)
+      setTemplateCheck(null)
       return
     }
 
@@ -336,18 +366,21 @@ export function CardForm({
 
     void (async () => {
       try {
-        const mismatch = await detectTemplateMismatch(
+        const check = await detectTemplateCheck(
           cleanFront,
           activeTemplate,
         )
         if (request !== suggestionRequestRef.current) return
-        if (mismatch) {
-          setTemplateMismatch(mismatch)
+        setTemplateCheck(check)
+        if (
+          check.status === 'mismatch' ||
+          check.status === 'kanjiCount' ||
+          check.status === 'ambiguous'
+        ) {
           setKeptBase(null)
           setFormsVisible(false)
           return
         }
-        setTemplateMismatch(null)
 
         const candidates = await findBaseFormCandidates(
           cleanFront,
@@ -360,7 +393,7 @@ export function CardForm({
         setBaseCandidates(candidates)
       } catch {
         if (request !== suggestionRequestRef.current) return
-        setTemplateMismatch(null)
+        setTemplateCheck(null)
         setKeptBase(null)
         setFormsVisible(true)
         setBaseCandidates([])
@@ -394,7 +427,7 @@ export function CardForm({
     setBaseCandidates([])
     setKeptBase(null)
     setFormsVisible(false)
-    setTemplateMismatch(null)
+    setTemplateCheck(null)
     setMeaning((current) => stripFormNote(current))
     if (value !== front && observedForms.length) setObservedForms([])
     setFront(value)
@@ -414,7 +447,7 @@ export function CardForm({
     setBaseCandidates([])
     setKeptBase(null)
     setFormsVisible(false)
-    setTemplateMismatch(null)
+    setTemplateCheck(null)
     dismissedBaseRef.current = ''
     if (
       (next === 'verb' || next === 'adjective' || next === 'kanji') &&
@@ -470,7 +503,7 @@ export function CardForm({
     dismissedBaseRef.current = `${template}\u0000${original}`
     setKeptBase(candidate)
     setFormsVisible(true)
-    setTemplateMismatch(null)
+    setTemplateCheck(null)
     setBaseCandidates([])
     setBaseCandidateIndex(0)
     verbForms.setManual(false)
@@ -497,7 +530,7 @@ export function CardForm({
     setFrontMode(guessKanaMode(base, frontMode))
     setKeptBase(null)
     setFormsVisible(true)
-    setTemplateMismatch(null)
+    setTemplateCheck(null)
     setMeaning((current) => stripFormNote(current))
     verbForms.setManual(false)
     adjectiveForms.setManual(false)
@@ -558,7 +591,13 @@ export function CardForm({
     return { cleanReadings }
   }
 
-  const commit = (cleanFront: string, keepOpen: boolean) => {
+  const commit = (
+    cleanFront: string,
+    keepOpen: boolean,
+    blocked = false,
+    verbClassOverride?: VerbClass,
+    adjectiveClassOverride?: AdjectiveClass,
+  ) => {
     const cleanReading = reading.trim()
     const { cleanReadings } = cleanRows()
     const parsedFrequency = Math.round(Number(frequency))
@@ -574,19 +613,25 @@ export function CardForm({
         ? ''
         : meaning.trim()
     const savedReadings = isKanji ? cleanReadings : (card?.readings ?? [])
-    const formsMismatch = templateMismatch !== null
+    const formsMismatch = blocked
+    // Класс из словаря, полученный при сохранении, важнее эвристики,
+    // которая могла остаться в состоянии формы до ответа словаря.
+    const effectiveVerbClass = verbClassOverride ?? verbForms.cls
+    const verbClassReplaced =
+      verbClassOverride !== undefined && verbClassOverride !== verbForms.cls
     const generatedVerbForms =
       template === 'verb' && !formsMismatch
-        ? generateVerbForms(cleanFront, verbForms.cls, cleanReading)
+        ? generateVerbForms(cleanFront, effectiveVerbClass, cleanReading)
         : null
-    const computedVerbOverrides = generatedVerbForms
-      ? verbFormOverrides(generatedVerbForms, verbForms.values)
-      : undefined
+    const computedVerbOverrides =
+      generatedVerbForms && !verbClassReplaced
+        ? verbFormOverrides(generatedVerbForms, verbForms.values)
+        : undefined
     const savedVerbClass =
       template === 'verb'
         ? formsMismatch
           ? undefined
-          : verbForms.cls
+          : effectiveVerbClass
         : card?.verbClass
     const savedVerbForms =
       template === 'verb'
@@ -597,18 +642,27 @@ export function CardForm({
             ? computedVerbOverrides
             : undefined
         : card?.verbForms
+    const effectiveAdjectiveClass =
+      adjectiveClassOverride ?? adjectiveForms.cls
+    const adjectiveClassReplaced =
+      adjectiveClassOverride !== undefined &&
+      adjectiveClassOverride !== adjectiveForms.cls
     const generatedAdjectiveForms =
       template === 'adjective' && !formsMismatch
-        ? generateAdjectiveForms(cleanFront, adjectiveForms.cls)
+        ? generateAdjectiveForms(cleanFront, effectiveAdjectiveClass)
         : null
-    const computedAdjectiveOverrides = generatedAdjectiveForms
-      ? adjectiveFormOverrides(generatedAdjectiveForms, adjectiveForms.values)
-      : undefined
+    const computedAdjectiveOverrides =
+      generatedAdjectiveForms && !adjectiveClassReplaced
+        ? adjectiveFormOverrides(
+            generatedAdjectiveForms,
+            adjectiveForms.values,
+          )
+        : undefined
     const savedAdjectiveClass =
       template === 'adjective'
         ? formsMismatch
           ? undefined
-          : adjectiveForms.cls
+          : effectiveAdjectiveClass
         : card?.adjectiveClass
     const savedAdjectiveForms =
       template === 'adjective'
@@ -700,7 +754,7 @@ export function CardForm({
     setBaseCandidateIndex(0)
     setKeptBase(null)
     setFormsVisible(false)
-    setTemplateMismatch(null)
+    setTemplateCheck(null)
     dismissedBaseRef.current = ''
     resetRows()
     verbForms.setManual(false)
@@ -708,7 +762,7 @@ export function CardForm({
     window.requestAnimationFrame(() => frontRef.current?.focus())
   }
 
-  const save = (keepOpen: boolean) => {
+  const save = async (keepOpen: boolean) => {
     const cleanFront = isKanji
       ? front.trim()
       : finalizeKanaInput(front, frontMode).trim()
@@ -732,15 +786,75 @@ export function CardForm({
       return
     }
 
+    let blockForms = false
+    let verbClassOverride: VerbClass | undefined
+    let adjectiveClassOverride: AdjectiveClass | undefined
+    if (template === 'verb' || template === 'adjective') {
+      // Словарь отвечает асинхронно; двойной клик не должен создать две карточки.
+      if (savePendingRef.current) return
+      savePendingRef.current = true
+      try {
+        const check = await detectTemplateCheck(cleanFront, template)
+        setTemplateCheck(check)
+        blockForms =
+          check.status === 'mismatch' || check.status === 'ambiguous'
+        if (blockForms) {
+          setBaseCandidates([])
+          setKeptBase(null)
+          setFormsVisible(false)
+        } else if (check.status === 'ok' && check.exact && check.entry) {
+          const stored =
+            card && cleanFront === card.front
+              ? template === 'verb'
+                ? card.verbClass
+                : card.adjectiveClass
+              : undefined
+          const chosen =
+            template === 'verb' ? verbForms.manual : adjectiveForms.manual
+          // Словарь поправляет эвристику, но не сохранённый или ручной выбор.
+          if (!stored && !chosen) {
+            if (template === 'verb') {
+              verbClassOverride = dictionaryVerbClass(check.entry)
+            } else {
+              adjectiveClassOverride = dictionaryAdjectiveClass(check.entry)
+            }
+          }
+        }
+      } finally {
+        savePendingRef.current = false
+      }
+    } else if (template === 'kanji') {
+      if (savePendingRef.current) return
+      savePendingRef.current = true
+      try {
+        // Проверка кандзи — подсказка, а не запрет сохранения.
+        setTemplateCheck(await detectTemplateCheck(cleanFront, 'kanji'))
+      } finally {
+        savePendingRef.current = false
+      }
+    }
+
     if (card) {
-      commit(cleanFront, keepOpen)
+      commit(
+        cleanFront,
+        keepOpen,
+        blockForms,
+        verbClassOverride,
+        adjectiveClassOverride,
+      )
       return
     }
 
     const duplicates = findDuplicateCards(data.cards, cleanFront)
     const outcome = duplicateOutcome(duplicates, data.settings.duplicateAction)
     if (outcome === 'create') {
-      commit(cleanFront, keepOpen)
+      commit(
+        cleanFront,
+        keepOpen,
+        blockForms,
+        verbClassOverride,
+        adjectiveClassOverride,
+      )
       return
     }
 
@@ -749,57 +863,107 @@ export function CardForm({
       cards: duplicates,
       front: cleanFront,
       keepOpen,
+      blockForms,
+      verbClass: verbClassOverride,
+      adjectiveClass: adjectiveClassOverride,
     })
   }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save(false)
+    void save(false)
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault()
-      save(!card)
+      void save(!card)
     }
   }
 
-  const mismatchNotice = templateMismatch ? (
-    <div
-      className="base-suggestion base-suggestion--warning"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="base-suggestion-head">
-        <Icon name="alert" size={14} />
-        <strong>{t('cardForm.templateMismatch')}</strong>
-      </div>
-      <p className="base-suggestion-body">
-        {templateMismatch.reason === 'kanjiCount'
-          ? t('cardForm.kanjiMismatchBody', {
-              template: cardTemplateName(t, templateMismatch.suggested),
-            })
-          : t('cardForm.templateMismatchBody', {
-              pos: t(`pos.${templateMismatch.kind}`),
-              template: cardTemplateName(t, templateMismatch.suggested),
-            })}
-      </p>
-      <div className="base-suggestion-actions">
-        <button
-          type="button"
-          className="btn btn-primary btn-small"
-          onClick={() => changeTemplate(templateMismatch.suggested)}
-        >
-          {t('cardForm.templateMismatchAction', {
-            template: cardTemplateName(t, templateMismatch.suggested),
+  const mismatchNotice =
+    templateCheck?.status === 'kanjiCount' ? (
+      <div
+        className="base-suggestion base-suggestion--warning"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="base-suggestion-head">
+          <Icon name="alert" size={14} />
+          <strong>{t('cardForm.templateMismatch')}</strong>
+        </div>
+        <p className="base-suggestion-body">
+          {t('cardForm.kanjiMismatchBody', {
+            template: cardTemplateName(t, templateCheck.suggested),
           })}
-        </button>
+        </p>
+        <div className="base-suggestion-actions">
+          <button
+            type="button"
+            className="btn btn-primary btn-small"
+            onClick={() => changeTemplate(templateCheck.suggested)}
+          >
+            {t('cardForm.templateMismatchAction', {
+              template: cardTemplateName(t, templateCheck.suggested),
+            })}
+          </button>
+        </div>
       </div>
-      {templateMismatch.reason === 'partOfSpeech' && (
+    ) : templateCheck?.status === 'mismatch' ? (
+      <div
+        className="base-suggestion base-suggestion--warning"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="base-suggestion-head">
+          <Icon name="alert" size={14} />
+          <strong>{t('cardForm.templateMismatch')}</strong>
+        </div>
+        <p className="base-suggestion-body">
+          {t('cardForm.templateMismatchBody', {
+            pos: t(`pos.${templateCheck.kind}`),
+            template: cardTemplateName(t, templateCheck.suggested),
+          })}
+        </p>
+        <div className="base-suggestion-actions">
+          <button
+            type="button"
+            className="btn btn-primary btn-small"
+            onClick={() => changeTemplate(templateCheck.suggested)}
+          >
+            {t('cardForm.templateMismatchAction', {
+              template: cardTemplateName(t, templateCheck.suggested),
+            })}
+          </button>
+        </div>
         <p className="field-hint">{t('cardForm.templateMismatchHint')}</p>
-      )}
-    </div>
-  ) : null
+      </div>
+    ) : templateCheck?.status === 'ambiguous' ? (
+      <div
+        className="base-suggestion base-suggestion--warning"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="base-suggestion-head">
+          <Icon name="alert" size={14} />
+          <strong>{t('cardForm.templateAmbiguous')}</strong>
+        </div>
+        <p className="base-suggestion-body">
+          {t('cardForm.templateAmbiguousBody', {
+            list: templateCheck.kinds
+              .map((kind) => t(`pos.${kind}`))
+              .join(', '),
+          })}
+        </p>
+      </div>
+    ) : null
+
+  const posUnknownNotice =
+    templateCheck?.status === 'unknown' ? (
+      <p className="field-hint" role="status">
+        {t('cardForm.posUnknown')}
+      </p>
+    ) : null
 
   const validKanji = isSingleKanji(front.trim())
   const kanjiSections = isKanji ? (
@@ -1162,7 +1326,7 @@ export function CardForm({
                 type="button"
                 className="btn btn-ghost"
                 title="Ctrl+Enter"
-                onClick={() => save(true)}
+                onClick={() => void save(true)}
               >
                 {t(isKanji ? 'kanjiForm.addMore' : 'cardForm.addMore')}
               </button>
@@ -1267,6 +1431,7 @@ export function CardForm({
                   })}
                 </p>
               )}
+              {posUnknownNotice}
             </div>
             {!isKanji && (
               <div className="field">
@@ -1389,7 +1554,13 @@ export function CardForm({
             const pending = duplicateDialog
             if (!pending) return
             setDuplicateDialog(null)
-            commit(pending.front, pending.keepOpen)
+            commit(
+              pending.front,
+              pending.keepOpen,
+              pending.blockForms,
+              pending.verbClass,
+              pending.adjectiveClass,
+            )
           }}
           onCancel={() => setDuplicateDialog(null)}
         />

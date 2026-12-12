@@ -1,0 +1,3 @@
+# Сгенерированный словарный индекс: не показывать огромный построчный diff.
+src/data/dictionary/core.json linguist-generated=true -diff
+src/data/dictionary/variants.json linguist-generated=true -diff

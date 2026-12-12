@@ -45,21 +45,28 @@ export function useGeneratedForms<C extends string, K extends string>({
     }
     if (manual) return
     const source = `${front.trim()}\u0000${reading.trim()}`
-    if (sourceRef.current === source) return
-    const first = sourceRef.current === null
-    sourceRef.current = source
-    if (first) {
-      const sameFront = front.trim() === cardFront.trim()
+    const sameFront = front.trim() === cardFront.trim()
+    // Класс сохранённой карточки главнее: его мог выбрать пользователь.
+    const storedForCard = sameFront && storedClass ? storedClass : undefined
+
+    if (sourceRef.current !== source) {
+      const first = sourceRef.current === null
+      sourceRef.current = source
       const nextClass =
-        sameFront && storedClass ? storedClass : detect(front, reading)
+        (first ? storedForCard : undefined) ?? detect(front, reading)
       setCls(nextClass)
       setValues({
         ...generate(front, nextClass, reading),
-        ...(sameFront ? (storedOverrides ?? {}) : {}),
+        ...(first && sameFront ? (storedOverrides ?? {}) : {}),
       })
       return
     }
+
+    if (storedForCard) return
+    // Слово не изменилось, но словарь мог уточнить класс после
+    // асинхронной проверки. Тогда пересобираем формы с верным классом.
     const nextClass = detect(front, reading)
+    if (nextClass === cls) return
     setCls(nextClass)
     setValues(generate(front, nextClass, reading))
   }, [
@@ -72,6 +79,7 @@ export function useGeneratedForms<C extends string, K extends string>({
     storedOverrides,
     detect,
     generate,
+    cls,
   ])
 
   const changeClass = (next: C) => {
@@ -88,5 +96,5 @@ export function useGeneratedForms<C extends string, K extends string>({
     setValues(generate(front, cls, reading))
   }
 
-  return { cls, values, setManual, changeClass, changeValue, reset }
+  return { cls, values, manual, setManual, changeClass, changeValue, reset }
 }

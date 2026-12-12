@@ -230,6 +230,8 @@ export const HELP_ES: Record<string, string> = {
   "For the Verb and Adjective templates, Kotoba builds the main forms from the dictionary form. The card stores only your edits.": "Para las plantillas Verbo y Adjetivo, Kotoba construye las formas principales desde la forma del diccionario. La tarjeta solo guarda tus cambios.",
   "Create the card": "Crea la tarjeta",
   "Choose the Verb or Adjective template, enter the dictionary form and reading. The forms panel appears on the right.": "Elige la plantilla Verbo o Adjetivo, escribe la forma del diccionario y la lectura. El panel de formas aparece a la derecha.",
+  "Check the part of speech": "Comprueba la parte de la oración",
+  "Kotoba checks the word against the full JMdict dictionary. If the word does not fit the template, forms are not built and a suggestion to switch templates appears on the right. If the dictionary allows several parts of speech, you choose the template yourself.": "Kotoba comprueba la palabra con el diccionario completo JMdict. Si la palabra no encaja en la plantilla, no se generan formas y a la derecha aparece una sugerencia para cambiar de plantilla. Si el diccionario admite varias partes de la oración, eliges la plantilla tú mismo.",
   "Check the class or type": "Comprueba la clase o el tipo",
   "Kotoba detects the verb class or adjective type automatically. If it is wrong, change the selector and the forms are recalculated.": "Kotoba detecta la clase del verbo o el tipo del adjetivo automáticamente. Si se equivoca, cambia el selector y las formas se recalculan.",
   "Edit the forms": "Edita las formas",

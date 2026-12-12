@@ -7,8 +7,17 @@ export {
   type MorphologyTemplate,
 } from './base-forms'
 export {
+  detectTemplateCheck,
   detectTemplateMismatch,
   type SuggestedTemplate,
+  type TemplateCheck,
   type TemplateMismatch,
   type WordKind,
 } from './template-match'
+export {
+  dictionaryAdjectiveClass,
+  dictionaryVerbClass,
+  lookupDictionaryWord,
+  preloadPosDictionary,
+  type DictionaryLookup,
+} from './pos-dictionary'

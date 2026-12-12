@@ -33,6 +33,14 @@ vi.mock('./FitText', () => ({
   FitText: () => null,
 }))
 
+vi.mock('../lib/analysis', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/analysis')>()
+  return {
+    ...actual,
+    detectTemplateCheck: vi.fn(async () => ({ status: 'ok', exact: false })),
+  }
+})
+
 afterEach(() => {
   cleanup()
   writeClipboardText.mockClear()

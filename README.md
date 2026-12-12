@@ -222,6 +222,8 @@ Caveat is distributed under SIL OFL 1.1: it can be freely used, modified, and em
 
 The built-in N4 kanji readings, vocabulary, and example-word glosses are derived from **KANJIDIC2** and **JMdict** (Electronic Dictionary Research and Development Group), distributed under **CC BY-SA 4.0**. The word selection structure was adapted from the open [JLPT Kanji](https://github.com/vakho10/jlpt-kanji) project. Russian translations and the compact card format were prepared for this project. The derived N4 content remains available under CC BY-SA 4.0.
 
+The part-of-speech index in `src/data/dictionary` is derived from JMdict via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). It is distributed under CC BY-SA 4.0. The source version and checksums are in `src/data/dictionary/manifest.json`; the plan and decisions are in [`docs/POS-DICTIONARY.md`](docs/POS-DICTIONARY.md).
+
 ## A note on how this was made
 
 Kotoba is a **personal hobby project**, not a commercial product or an official release.

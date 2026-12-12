@@ -690,6 +690,12 @@ export const HELP_GUIDES: HelpGuide[] = [
         'Choose the Verb or Adjective template, enter the dictionary form and reading. The forms panel appears on the right.',
       ),
       step(
+        'Проверьте часть речи',
+        'Check the part of speech',
+        'Котоба сверяет слово с полным словарём JMdict. Если слово не подходит к шаблону, формы не строятся, а справа появляется предложение сменить шаблон. Если словарь допускает несколько частей речи, шаблон выбирается вручную.',
+        'Kotoba checks the word against the full JMdict dictionary. If the word does not fit the template, forms are not built and a suggestion to switch templates appears on the right. If the dictionary allows several parts of speech, you choose the template yourself.',
+      ),
+      step(
         'Проверьте класс или тип',
         'Check the class or type',
         'Котоба определяет класс глагола или тип прилагательного автоматически. Если ошибся, исправьте селектор — формы пересчитаются.',

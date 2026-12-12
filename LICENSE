@@ -45,6 +45,20 @@ Full license text: `public/fonts/OFL-Caveat.txt`.
 The full text of the SIL Open Font License 1.1 is included in the files above
 and is also available at https://scripts.sil.org/OFL.
 
+### JMdict data
+
+The part-of-speech index in `src/data/dictionary` is derived from **JMdict**
+(Electronic Dictionary Research and Development Group) via
+[jmdict-simplified](https://github.com/scriptin/jmdict-simplified).
+
+JMdict and the derived index are distributed under the
+[Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Source: https://www.edrdg.org/jmdict/j_jmdict.html
+
+The exact JMdict release, date, and checksums are recorded in
+`src/data/dictionary/manifest.json`.
+
 ### kuromojin
 
 kuromojin is used for offline morphological analysis.

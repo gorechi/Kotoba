@@ -100,7 +100,7 @@ function kanaNote(kana: string, t: Translate): string {
  */
 export function cardNote(card: Card, deck: Deck | undefined, t: Translate): string {
   if (deck && isProtectedDeck(deck)) {
-    return kanaNote(card.front, t)
+    return card.note.trim() || kanaNote(card.front, t)
   }
   return card.note
 }

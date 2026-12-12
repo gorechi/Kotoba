@@ -1,9 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { Card } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { Icon } from '../components/Icon'
 import { ModeSwitch } from '../components/ModeSwitch'
+import { KanaMnemonicDialog } from '../components/KanaMnemonicDialog'
 import { kanaCellStatus, type KanaStatus } from '../lib/kana-map'
 import {
   HIRAGANA_BASIC,
@@ -66,8 +67,12 @@ function cardKey(deckId: string, kana: string): string {
 }
 
 export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId: string) => void }) {
-  const { data } = useStore()
+  const { data, update, trackWork } = useStore()
   const { t } = useI18n()
+  const [editMode, setEditMode] = useState(false)
+  const [editing, setEditing] = useState<{ card: Card; seed: KanaSeed } | null>(
+    null,
+  )
 
   // Карточки каны ищутся по Map, а не линейным перебором на каждую ячейку.
   const cardIndex = useMemo(() => {
@@ -144,6 +149,20 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
           ? t('kanaMap.statusLearned')
           : t('kanaMap.statusNew')
 
+  const saveMnemonic = (mnemonic: string, note: string) => {
+    if (!editing) return
+    update((current) => ({
+      ...current,
+      cards: current.cards.map((card) =>
+        card.id === editing.card.id
+          ? { ...card, mnemonic: mnemonic.trim(), note: note.trim() }
+          : card,
+      ),
+    }))
+    trackWork()
+    setEditing(null)
+  }
+
   return (
     <div className="page">
       <header className="page-head">
@@ -154,6 +173,16 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
         </div>
         <div className="page-head-actions">
           <ModeSwitch />
+          <button
+            type="button"
+            className={`btn btn-ghost btn-small${editMode ? ' active' : ''}`}
+            aria-pressed={editMode}
+            title={t('kanaMap.editMnemonics')}
+            onClick={() => setEditMode((current) => !current)}
+          >
+            <Icon name="pencil" size={15} />
+            {t('kanaMap.editMnemonics')}
+          </button>
         </div>
       </header>
 
@@ -209,18 +238,28 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
                     disabled={!card}
                     onClick={() => {
                       if (!card) return
+                      if (editMode) {
+                        setEditing({ card, seed })
+                        return
+                      }
                       onStudyCard(card.id, section.id)
                     }}
                     title={
                       !card
                         ? t('kanaMap.notFound')
-                        : t('kanaMap.tooltip', {
-                            kana: seed.kana,
-                            romaji: seed.romaji,
-                            status: statusLabel(status),
-                          }) + (hasMnemonic ? t('kanaMap.hasMnemonic') : '')
+                        : editMode
+                          ? t('kanaMap.editTooltip', { kana: seed.kana })
+                          : t('kanaMap.tooltip', {
+                              kana: seed.kana,
+                              romaji: seed.romaji,
+                              status: statusLabel(status),
+                            }) + (hasMnemonic ? t('kanaMap.hasMnemonic') : '')
                     }
-                    aria-label={`${seed.kana} — ${statusLabel(status)}`}
+                    aria-label={
+                      editMode
+                        ? `${seed.kana} — ${t('kanaMap.editMnemonics')}`
+                        : `${seed.kana} — ${statusLabel(status)}`
+                    }
                   >
                     <span className="kana-char">{seed.kana}</span>
                     <span className="kana-romaji">{seed.romaji}</span>
@@ -245,6 +284,17 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
         &nbsp;·&nbsp;
         <Icon name="bulb" size={13} className="kana-legend-icon" /> {t('kanaMap.legendMnemonic')}
       </p>
+
+      {editing && (
+        <KanaMnemonicDialog
+          kana={editing.seed.kana}
+          romaji={editing.seed.romaji}
+          mnemonic={editing.card.mnemonic}
+          note={editing.card.note}
+          onSave={saveMnemonic}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import type { Card, Deck, StudySet, TrashEntry } from '../types'
 import { freshSrs, STANDARD_SRS_SETTINGS } from '../lib/srs'
+import { DEFAULT_DECK_SETTINGS } from '../lib/deck-settings'
 import { detectSystemLocale } from '../lib/i18n'
 import { detectKanaScript } from '../lib/kana-script'
 import {
@@ -21,6 +22,7 @@ function createSeedDecks(now = Date.now()): Deck[] {
       builtin: true,
       system: true,
       defaultTemplate: 'kana',
+      settings: { ...DEFAULT_DECK_SETTINGS, sessionOrder: 'deck' },
       createdAt: now,
     },
     {
@@ -32,6 +34,7 @@ function createSeedDecks(now = Date.now()): Deck[] {
       builtin: true,
       system: true,
       defaultTemplate: 'kana',
+      settings: { ...DEFAULT_DECK_SETTINGS, sessionOrder: 'deck' },
       createdAt: now,
     },
   ]

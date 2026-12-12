@@ -170,6 +170,17 @@ function normalizeDeck(raw: unknown): Deck | null {
   const defaultTemplate = isCardTemplate(raw.defaultTemplate)
     ? raw.defaultTemplate
     : legacyDeckTemplate(raw.kind, builtin)
+  const system =
+    raw.system === true || (builtin && defaultTemplate === 'kana')
+  const settings = normalizeDeckSettings(raw.settings)
+  if (system) {
+    settings.newPerDay = null
+    settings.reviewLimit = null
+    settings.sessionSize = null
+    settings.allowNew = true
+    settings.studyMode = 'global'
+    settings.sessionOrder = settings.sessionOrder ?? 'deck'
+  }
   return {
     id: raw.id,
     name: str(raw.name, ''),
@@ -177,9 +188,9 @@ function normalizeDeck(raw: unknown): Deck | null {
     description: str(raw.description, ''),
     accent: /^#[0-9a-f]{6}$/i.test(str(raw.accent)) ? str(raw.accent) : '#E1523D',
     builtin,
-    system: raw.system === true || (builtin && defaultTemplate === 'kana'),
+    system,
     defaultTemplate,
-    settings: normalizeDeckSettings(raw.settings),
+    settings,
     createdAt: num(raw.createdAt, Date.now()),
   }
 }

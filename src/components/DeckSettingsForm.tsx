@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { Deck, DeckOrder, DeckStudyMode, SessionOrder } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
-import { deckTitle } from '../lib/content'
+import { deckTitle, isProtectedDeck } from '../lib/content'
 import { getDeckSettings } from '../lib/deck-settings'
 import { SESSION_ORDER_OPTIONS, sessionOrderLabelKey } from '../lib/session-order'
 import { Icon } from './Icon'
@@ -27,6 +27,10 @@ export function DeckSettingsForm({ deck, onClose }: { deck: Deck; onClose: () =>
   const { data, update } = useStore()
   const { t } = useI18n()
   const initial = getDeckSettings(deck)
+  const system = isProtectedDeck(deck)
+  const [systemOrder, setSystemOrder] = useState<SessionOrder>(
+    initial.sessionOrder === 'random' ? 'random' : 'deck',
+  )
 
   const [allowNew, setAllowNew] = useState(initial.allowNew)
   const [useGlobalNew, setUseGlobalNew] = useState(initial.newPerDay === null)
@@ -60,6 +64,29 @@ export function DeckSettingsForm({ deck, onClose }: { deck: Deck; onClose: () =>
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    if (system) {
+      update((current) => ({
+        ...current,
+        decks: current.decks.map((item) =>
+          item.id === deck.id
+            ? {
+                ...item,
+                settings: {
+                  ...getDeckSettings(item),
+                  newPerDay: null,
+                  reviewLimit: null,
+                  sessionSize: null,
+                  allowNew: true,
+                  studyMode: 'global',
+                  sessionOrder: systemOrder,
+                },
+              }
+            : item,
+        ),
+      }))
+      onClose()
+      return
+    }
     const safeNewPerDay = Number.isFinite(newPerDay)
       ? Math.min(500, Math.max(1, Math.round(newPerDay)))
       : data.settings.newPerDay
@@ -90,6 +117,47 @@ export function DeckSettingsForm({ deck, onClose }: { deck: Deck; onClose: () =>
       ),
     }))
     onClose()
+  }
+
+  if (system) {
+    return (
+      <Modal
+        title={t('deckSettings.kanaOrder')}
+        subtitle={deckTitle(deck, t)}
+        onClose={onClose}
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={onClose}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" form="deck-settings-form" className="btn btn-primary">
+              {t('common.save')}
+            </button>
+          </>
+        }
+      >
+        <form id="deck-settings-form" className="form" onSubmit={submit}>
+          <p className="hint">{t('deckSettings.kanaOrderSub')}</p>
+          <div className="segmented">
+            <button
+              type="button"
+              className={systemOrder === 'deck' ? 'active' : ''}
+              onClick={() => setSystemOrder('deck')}
+            >
+              {t('deckSettings.kanaOrderTable')}
+            </button>
+            <button
+              type="button"
+              className={systemOrder === 'random' ? 'active' : ''}
+              onClick={() => setSystemOrder('random')}
+            >
+              {t('deckSettings.kanaOrderRandom')}
+            </button>
+          </div>
+          <p className="hint">{t('deckSettings.kanaOrderHint')}</p>
+        </form>
+      </Modal>
+    )
   }
 
   return (

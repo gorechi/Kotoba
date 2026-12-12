@@ -128,6 +128,54 @@ describe('normalizeData: настройки', () => {
     ).toBe('kanji')
   })
 
+  it('очищает лимиты системной колоды и ставит порядок по таблице', () => {
+    const data = normalizeData({
+      decks: [
+        {
+          id: 'hiragana',
+          name: '',
+          builtin: true,
+          defaultTemplate: 'kana',
+          settings: {
+            newPerDay: 5,
+            reviewLimit: 50,
+            sessionSize: 10,
+            sessionOrder: 'random',
+            order: 'random',
+            allowNew: false,
+            studyMode: 'writing',
+          },
+        },
+      ],
+    })
+    const deck = data.decks.find((item) => item.id === 'hiragana')
+    expect(deck?.system).toBe(true)
+    expect(deck?.settings).toMatchObject({
+      newPerDay: null,
+      reviewLimit: null,
+      sessionSize: null,
+      allowNew: true,
+      studyMode: 'global',
+      sessionOrder: 'random',
+    })
+  })
+
+  it('не даёт системной кане остаться без порядка', () => {
+    const data = normalizeData({
+      decks: [
+        {
+          id: 'hiragana',
+          name: '',
+          builtin: true,
+          defaultTemplate: 'kana',
+        },
+      ],
+    })
+    expect(
+      data.decks.find((item) => item.id === 'hiragana')?.settings?.sessionOrder,
+    ).toBe('deck')
+  })
+
   it('разворачивает пресет интервалов и сохраняет свои значения', () => {
     expect(normalizeData({ settings: { srs: { preset: 'intensive' } } }).settings.srs).toMatchObject({
       preset: 'intensive',

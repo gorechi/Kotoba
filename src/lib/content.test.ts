@@ -96,10 +96,18 @@ describe('cardNote', () => {
 
   it('собирает заметку встроенной азбуки из локали', () => {
     const deck = makeDeck({ builtin: true, defaultTemplate: 'kana' })
-    const card = makeCard({ front: 'あ', note: 'игнорируется' })
+    const card = makeCard({ front: 'あ', note: '' })
     expect(
       cardNote(card, deck, translator({ 'kana.note.あ': 'Первая буква' })),
     ).toBe('Первая буква')
+  })
+
+  it('своя заметка системной карточки важнее локали', () => {
+    const deck = makeDeck({ system: true, defaultTemplate: 'kana' })
+    const card = makeCard({ front: 'あ', note: 'моя заметка' })
+    expect(
+      cardNote(card, deck, translator({ 'kana.note.あ': 'Первая буква' })),
+    ).toBe('моя заметка')
   })
 })
 

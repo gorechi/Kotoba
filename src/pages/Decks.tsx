@@ -266,13 +266,15 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
             <span className="stat-chip">{t('deckDetail.newToday', { n: newCount })}</span>
           </div>
 
-          <div className="mode-row">
-            <span className="mode-row-label">{t('deckDetail.mode')}</span>
-            <ModeSwitch
-              value={effectiveStudyMode(deck, data.settings.studyMode)}
-              onChange={changeMode}
-            />
-          </div>
+          {!protectedDeck && (
+            <div className="mode-row">
+              <span className="mode-row-label">{t('deckDetail.mode')}</span>
+              <ModeSwitch
+                value={effectiveStudyMode(deck, data.settings.studyMode)}
+                onChange={changeMode}
+              />
+            </div>
+          )}
 
           <div className="deck-hero-actions">
             <button className="btn btn-primary" onClick={() => onStudy(deck.id)} disabled={!canStudy}>

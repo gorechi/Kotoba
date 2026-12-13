@@ -1,11 +1,12 @@
 import type { AppData, Card, DayStat, Settings, SrsState } from '../types'
+import { DATA_VERSION } from './data-version'
 
 /** Карточка в файле контента — без прогресса SRS. */
 type StoredCard = Omit<Card, 'srs'>
 
 /** Редко меняющийся контент: колоды, карточки и общие метаданные. */
 interface StoredContent {
-  version: 2
+  version: number
   decks: AppData['decks']
   cards: StoredCard[]
   texts: AppData['texts']
@@ -93,7 +94,7 @@ function splitAppData(data: AppData): Required<StorageParts> {
 
   return {
     content: {
-      version: 2,
+      version: DATA_VERSION,
       decks: data.decks,
       cards,
       texts: data.texts ?? [],

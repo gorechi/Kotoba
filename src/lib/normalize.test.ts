@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { normalizeData, normalizeImported } from './normalize'
 import type { TrashEntry } from '../types'
 import { makeCard, makeDeck, makeSrs } from '../test/factories'
+import { DATA_VERSION } from './data-version'
 
 const DAY = 86_400_000
 
 describe('normalizeData: базовая структура', () => {
   it('на пустых данных создаёт стартовый набор', () => {
     const data = normalizeData(null)
-    expect(data.version).toBe(2)
+    expect(data.version).toBe(DATA_VERSION)
     expect(data.decks.map((deck) => deck.id).sort()).toEqual(['hiragana', 'katakana'])
     expect(data.cards).toHaveLength(142)
     expect(data.trash).toEqual([])

@@ -49,6 +49,13 @@ import { DEFAULT_TRASH_RETENTION_DAYS, MAX_TRASH_RETENTION_DAYS, pruneTrash } fr
 import { createBaseSeedData, createSeedData } from '../data/seed'
 import { LEGACY_N5_MEANINGS } from '../data/legacy-n5'
 import { DEFAULT_LOCALE, isLocaleCode } from './i18n'
+import { DATA_VERSION } from './data-version'
+import {
+  migrateData,
+  migrateKanaCards,
+  migrateKanaDecks,
+  systemDeckIds,
+} from './migrations'
 
 const THEMES: Theme[] = ['light', 'dark', 'system']
 const STUDY_MODES: StudyMode[] = ['reading', 'writing']
@@ -59,11 +66,6 @@ const DAILY_GOAL_TYPES: DailyGoalType[] = ['reviews', 'minutes']
 const DECK_ORDERS: DeckOrder[] = ['order', 'random']
 const DECK_STUDY_MODES: DeckStudyMode[] = ['global', 'reading', 'writing']
 const SESSION_ORDERS: SessionOrder[] = ['random', 'deck', 'new-first', 'reviews-first']
-/**
- * Временная сборка шаблонов ошибочно записала `word` старым колодам каны.
- * Колоды и карточки, созданные до этого момента, нужно вернуть к кане.
- */
-const CARD_TEMPLATE_REPAIR_CUTOFF = Date.parse('2026-12-02T00:00:00+03:00')
 const CUSTOM_STUDY_STATUSES: CustomStudyStatus[] = [
   'all',
   'overdue',
@@ -328,57 +330,6 @@ function normalizeCard(
     srs,
     createdAt: num(raw.createdAt, Date.now()),
   }
-}
-
-/** Колоды, которые считаются системными: встроенные азбуки и явный флаг. */
-function systemDeckIds(decks: Deck[]): Set<string> {
-  return new Set(decks.filter((deck) => deck.system).map((deck) => deck.id))
-}
-
-/**
- * Пользовательские кана-колоды становятся колодами слов: шаблон «Кана»
- * остаётся только у системной азбуки.
- */
-function migrateKanaDecks(decks: Deck[]): Deck[] {
-  return decks.map((deck) =>
-    !deck.system && deck.defaultTemplate === 'kana'
-      ? { ...deck, defaultTemplate: 'word' }
-      : deck,
-  )
-}
-
-/** Пользовательские кана-карточки становятся словами с кана-формой. */
-function migrateKanaCards(cards: Card[], systemDecks: Set<string>): Card[] {
-  return cards.map((card) =>
-    card.template === 'kana' && !systemDecks.has(card.deckId)
-      ? {
-          ...card,
-          template: 'word',
-          kanaForm: card.kanaForm || card.front,
-        }
-      : card,
-  )
-}
-
-/** То же для карточек в корзине. */
-function migrateKanaTrash(
-  entries: TrashEntry[],
-  systemDecks: Set<string>,
-): TrashEntry[] {
-  return entries.map((entry) =>
-    entry.kind === 'card' &&
-    entry.card.template === 'kana' &&
-    !systemDecks.has(entry.card.deckId)
-      ? {
-          ...entry,
-          card: {
-            ...entry.card,
-            template: 'word',
-            kanaForm: entry.card.kanaForm || entry.card.front,
-          },
-        }
-      : entry,
-  )
 }
 
 /** Читает корзину. Старые записи колод раскладываются на отдельные карточки. */
@@ -831,6 +782,13 @@ export function normalizeImported(raw: unknown): { decks: Deck[]; cards: Card[] 
   return { decks: uniqueDecks, cards: uniqueCards }
 }
 
+function dataVersion(raw: unknown): number {
+  if (!isObj(raw)) return DATA_VERSION
+  const value = raw.version
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 1
+  return Math.min(Math.max(1, Math.floor(value)), DATA_VERSION)
+}
+
 export function normalizeData(raw: unknown): AppData {
   const seed = createBaseSeedData()
   if (!isObj(raw)) return createSeedData()
@@ -838,7 +796,7 @@ export function normalizeData(raw: unknown): AppData {
   const normalizedDecks = (Array.isArray(raw.decks) ? raw.decks : [])
     .map(normalizeDeck)
     .filter((deck): deck is Deck => deck !== null)
-  const decks = migrateKanaDecks(normalizedDecks)
+  const decks = normalizedDecks
 
   const templateByDeck = new Map<string, CardTemplate>()
   for (const deck of seed.decks) templateByDeck.set(deck.id, deck.defaultTemplate)
@@ -892,55 +850,19 @@ export function normalizeData(raw: unknown): AppData {
     mergedTemplateByDeck,
   )
 
-  let repairedDecks = mergedDecks
-  let repairedCards = mergedCards
-  let repairedTrash = trash
-  let repairedSettings = settings
-  if (settings.cardTemplateMigration < 1) {
-    const legacyDeckIds = new Set(
-      mergedDecks
-        .filter(
-          (deck) =>
-            !deck.builtin &&
-            deck.defaultTemplate === 'word' &&
-            deck.createdAt < CARD_TEMPLATE_REPAIR_CUTOFF,
-        )
-        .map((deck) => deck.id),
-    )
-    repairedDecks = mergedDecks.map((deck) =>
-      legacyDeckIds.has(deck.id) ? { ...deck, defaultTemplate: 'kana' } : deck,
-    )
-    repairedCards = mergedCards.map((card) =>
-      card.template === 'word' && legacyDeckIds.has(card.deckId)
-        ? { ...card, template: 'kana' }
-        : card,
-    )
-    repairedTrash = trash.map((entry) =>
-      entry.kind === 'card' &&
-      entry.card.template === 'word' &&
-      entry.card.createdAt < CARD_TEMPLATE_REPAIR_CUTOFF
-        ? { ...entry, card: { ...entry.card, template: 'kana' } }
-        : entry,
-    )
-    repairedSettings = { ...settings, cardTemplateMigration: 1 }
-  }
-
-  const finalSystemDecks = systemDeckIds(repairedDecks)
-  const finalDecks = migrateKanaDecks(repairedDecks)
-  const finalCards = migrateKanaCards(repairedCards, finalSystemDecks)
-  const finalTrash = migrateKanaTrash(repairedTrash, finalSystemDecks)
-
-  return {
-    version: 2,
-    decks: finalDecks,
-    cards: finalCards,
+  const normalized: AppData = {
+    version: dataVersion(raw),
+    decks: mergedDecks,
+    cards: mergedCards,
     texts: normalizeTexts(raw.texts, storyIds),
     stories,
     studySets: normalizeStudySets(raw.studySets),
     installedPacks: [...new Set(strArray(raw.installedPacks))],
-    trash: finalTrash,
+    trash,
     history: normalizeHistory(raw.history),
-    settings: repairedSettings,
+    settings,
     createdAt: num(raw.createdAt, Date.now()),
   }
+
+  return migrateData(normalized)
 }

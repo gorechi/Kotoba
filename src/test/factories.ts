@@ -9,6 +9,7 @@ import type {
   StudyTotals,
 } from '../types'
 import { freshSrs, STANDARD_SRS_SETTINGS } from '../lib/srs'
+import { DATA_VERSION } from '../lib/data-version'
 
 export function makeSrs(patch: Partial<SrsState> = {}): SrsState {
   return { ...freshSrs(), ...patch }
@@ -109,7 +110,7 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
 
 export function makeData(patch: Partial<AppData> = {}): AppData {
   return {
-    version: 2,
+    version: DATA_VERSION,
     decks: [makeDeck()],
     cards: [makeCard()],
     texts: [],

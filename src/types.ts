@@ -373,7 +373,7 @@ export interface TextStory {
 }
 
 export interface AppData {
-  version: 2
+  version: number
   decks: Deck[]
   cards: Card[]
   texts: TextDocument[]

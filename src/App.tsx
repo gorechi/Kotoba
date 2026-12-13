@@ -92,6 +92,8 @@ function Shell() {
   const { t } = useI18n()
   const [route, setRoute] = useState<Route>({ name: 'home' })
   const [session, setSession] = useState<ActiveSession | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchFocus, setSearchFocus] = useState(0)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [tour, setTour] = useState<'welcome' | 'running' | null>(null)
   const [tourStep, setTourStep] = useState(0)
@@ -198,7 +200,7 @@ function Shell() {
         event.preventDefault()
         if (!session) {
           setShortcutsOpen(false)
-          setRoute({ name: 'cards', searchFocus: Date.now() })
+          setSearchFocus(Date.now())
         }
         return
       }
@@ -217,6 +219,11 @@ function Shell() {
     setShortcutsOpen(false)
     setSession(null)
     setRoute(next)
+  }
+
+  const changeSearch = (query: string) => {
+    setSearchQuery(query)
+    if (query.trim() && route.name !== 'cards') setRoute({ name: 'cards' })
   }
 
   const showTourStep = (index: number) => {
@@ -428,9 +435,9 @@ function Shell() {
           <Sidebar
             route={route}
             onNavigate={navigate}
-            onSearch={() =>
-              navigate({ name: 'cards', searchFocus: Date.now() })
-            }
+            searchQuery={searchQuery}
+            onSearch={changeSearch}
+            searchFocus={searchFocus}
             forceExpanded={tour !== null}
           />
           <main className="main" ref={mainRef} data-tour="content">
@@ -452,8 +459,8 @@ function Shell() {
             {route.name === 'cards' && (
               <CardBrowser
                 focusCardId={route.cardId}
-                initialQuery={route.query}
-                searchFocus={route.searchFocus}
+                query={searchQuery}
+                onQueryChange={setSearchQuery}
                 onCloseFocus={route.returnTo ? () => navigate(route.returnTo!) : undefined}
               />
             )}

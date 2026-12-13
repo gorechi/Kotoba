@@ -173,7 +173,6 @@
 }
 
 .sidebar.is-collapsed .nav-item::after,
-.sidebar.is-collapsed .nav-search::after,
 .sidebar.is-collapsed .sidebar-toggle::after {
   content: attr(data-label);
   position: absolute;
@@ -199,8 +198,6 @@
 
 .sidebar.is-collapsed .nav-item:hover::after,
 .sidebar.is-collapsed .nav-item:focus-visible::after,
-.sidebar.is-collapsed .nav-search:hover::after,
-.sidebar.is-collapsed .nav-search:focus-visible::after,
 .sidebar.is-collapsed .sidebar-toggle:hover::after,
 .sidebar.is-collapsed .sidebar-toggle:focus-visible::after {
   opacity: 1;
@@ -243,17 +240,62 @@
   box-shadow: var(--shadow-sm);
 }
 
-.nav-search {
-  justify-content: flex-start;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
-  background: transparent;
-  box-shadow: var(--shadow-sm);
-  margin-bottom: 4px;
+.sidebar-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 41px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: text;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
 
-.nav-search:hover {
-  border-color: color-mix(in srgb, var(--accent) 75%, var(--line));
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+.sidebar-search:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.sidebar-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.sidebar-search svg {
+  flex: none;
+}
+
+.sidebar-search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.sidebar-search input::placeholder {
+  color: var(--muted);
+}
+
+.sidebar.is-collapsed .sidebar-search {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar.is-collapsed .sidebar-search input {
+  flex: 0 0 0;
+  width: 0;
+  padding: 0;
+  opacity: 0;
 }
 
 .nav-kbd {

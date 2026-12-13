@@ -19,7 +19,12 @@ const noop = () => {}
 
 function renderSidebar(route: Route = { name: 'home' }) {
   return render(
-    <Sidebar route={route} onNavigate={noop} onSearch={noop} />,
+    <Sidebar
+      route={route}
+      onNavigate={noop}
+      searchQuery=""
+      onSearch={noop}
+    />,
   )
 }
 
@@ -50,7 +55,7 @@ describe('Sidebar', () => {
 
     const label = screen.getByText('nav.study')
     expect(label.className).toBe('nav-label')
-    expect(container.querySelectorAll('.nav-label').length).toBe(12)
+    expect(container.querySelectorAll('.nav-label').length).toBe(11)
   })
 
   it('помечает активный пункт', () => {
@@ -60,18 +65,50 @@ describe('Sidebar', () => {
     )
   })
 
-  it('вызывает поиск по кнопке', () => {
+  it('ищет по вводу в поле', () => {
     const onSearch = vi.fn()
     render(
       <Sidebar
         route={{ name: 'home' }}
         onNavigate={noop}
+        searchQuery=""
         onSearch={onSearch}
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'nav.search' }))
-    expect(onSearch).toHaveBeenCalled()
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'ねこ' },
+    })
+    expect(onSearch).toHaveBeenCalledWith('ねこ')
+  })
+
+  it('разворачивает меню и фокусирует поиск по Ctrl+K', () => {
+    const { container, rerender } = render(
+      <Sidebar
+        route={{ name: 'home' }}
+        onNavigate={noop}
+        searchQuery=""
+        onSearch={noop}
+        searchFocus={0}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'sidebar.collapse' }))
+    expect(container.querySelector('.sidebar')?.className).toContain('is-collapsed')
+
+    rerender(
+      <Sidebar
+        route={{ name: 'home' }}
+        onNavigate={noop}
+        searchQuery=""
+        onSearch={noop}
+        searchFocus={1}
+      />,
+    )
+
+    expect(screen.getByRole('searchbox')).toBe(document.activeElement)
+    expect(container.querySelector('.sidebar')?.className).not.toContain(
+      'is-collapsed',
+    )
   })
 
   it('подсвечивает «Колоды» на странице отдельной колоды', () => {

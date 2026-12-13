@@ -37,6 +37,14 @@ beforeEach(() => {
 })
 
 describe('CardBrowser', () => {
+  it('фокусирует поиск по запросу из шапки', () => {
+    render(<CardBrowser searchFocus={1} />)
+
+    expect(document.activeElement).toBe(
+      screen.getByLabelText('browser.searchAria'),
+    )
+  })
+
   it('меняет шаблон у выбранных карточек', () => {
     render(<CardBrowser />)
 

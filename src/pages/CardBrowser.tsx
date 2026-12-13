@@ -31,11 +31,18 @@ import { useCardBrowserFilters } from './card-browser/useCardBrowserFilters'
 interface CardBrowserProps {
   focusCardId?: string
   initialQuery?: string
+  /** Метка запроса фокуса в поиске: меняется при каждом Ctrl+K. */
+  searchFocus?: number
   /** Вызывается при закрытии превью, открытого по focusCardId (например, возврат на «Проблемные»). */
   onCloseFocus?: () => void
 }
 
-export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBrowserProps) {
+export function CardBrowser({
+  focusCardId,
+  initialQuery,
+  searchFocus,
+  onCloseFocus,
+}: CardBrowserProps) {
   const { data, update, trackWork } = useStore()
   const { t, locale } = useI18n()
   const now = Date.now()
@@ -79,6 +86,13 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
   const [draggingIds, setDraggingIds] = useState<string[]>([])
   const [dragOverDeck, setDragOverDeck] = useState<string | null>(null)
   const openedFocusRef = useRef<string | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (searchFocus === undefined) return
+    searchRef.current?.focus()
+    searchRef.current?.select()
+  }, [searchFocus])
 
   useEffect(() => {
     if (!focusCardId || openedFocusRef.current === focusCardId) return
@@ -421,6 +435,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
               <div className="browser-search">
                 <Icon name="search" size={16} />
                 <input
+                  ref={searchRef}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={t('browser.searchPlaceholder')}

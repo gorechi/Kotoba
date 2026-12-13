@@ -82,9 +82,9 @@ export function Sidebar({ route, onNavigate, onSearch, forceExpanded }: SidebarP
             type="button"
             className="nav-item nav-search"
             onClick={onSearch}
-            data-label={t('palette.openAria')}
-            title={t('palette.openAria')}
-            aria-label={t('palette.openAria')}
+            data-label={t('nav.search')}
+            title={t('nav.search')}
+            aria-label={t('nav.search')}
           >
             <Icon name="search" size={19} />
             <span className="nav-label">{t('nav.search')}</span>

@@ -8,7 +8,6 @@ import { Session } from './components/Session'
 import { Icon } from './components/Icon'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Onboarding } from './components/Onboarding'
-import { CommandPalette } from './components/CommandPalette'
 import { ContextMenu } from './components/ContextMenu'
 import { Tour } from './components/Tour'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
@@ -93,7 +92,6 @@ function Shell() {
   const { t } = useI18n()
   const [route, setRoute] = useState<Route>({ name: 'home' })
   const [session, setSession] = useState<ActiveSession | null>(null)
-  const [paletteOpen, setPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [tour, setTour] = useState<'welcome' | 'running' | null>(null)
   const [tourStep, setTourStep] = useState(0)
@@ -200,7 +198,7 @@ function Shell() {
         event.preventDefault()
         if (!session) {
           setShortcutsOpen(false)
-          setPaletteOpen(true)
+          setRoute({ name: 'cards', searchFocus: Date.now() })
         }
         return
       }
@@ -208,7 +206,6 @@ function Shell() {
       if (typing || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.key === '?') {
         event.preventDefault()
-        setPaletteOpen(false)
         setShortcutsOpen(true)
       }
     }
@@ -217,7 +214,6 @@ function Shell() {
   }, [session, tour])
 
   const navigate = (next: Route) => {
-    setPaletteOpen(false)
     setShortcutsOpen(false)
     setSession(null)
     setRoute(next)
@@ -227,7 +223,6 @@ function Shell() {
     const step = TOUR_STEPS[index]
     if (!step) return
     setTourStep(index)
-    setPaletteOpen(false)
     setShortcutsOpen(false)
     setSession(null)
     if (step.route) setRoute(step.route)
@@ -259,7 +254,6 @@ function Shell() {
   }
 
   const openTour = () => {
-    setPaletteOpen(false)
     setShortcutsOpen(false)
     setTour('welcome')
   }
@@ -434,7 +428,9 @@ function Shell() {
           <Sidebar
             route={route}
             onNavigate={navigate}
-            onSearch={() => setPaletteOpen(true)}
+            onSearch={() =>
+              navigate({ name: 'cards', searchFocus: Date.now() })
+            }
             forceExpanded={tour !== null}
           />
           <main className="main" ref={mainRef} data-tour="content">
@@ -457,6 +453,7 @@ function Shell() {
               <CardBrowser
                 focusCardId={route.cardId}
                 initialQuery={route.query}
+                searchFocus={route.searchFocus}
                 onCloseFocus={route.returnTo ? () => navigate(route.returnTo!) : undefined}
               />
             )}
@@ -533,9 +530,6 @@ function Shell() {
         </div>
       )}
       </div>
-      {paletteOpen && (
-        <CommandPalette onClose={() => setPaletteOpen(false)} onNavigate={navigate} />
-      )}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {tour && (
         <Tour

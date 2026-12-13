@@ -60,6 +60,20 @@ describe('Sidebar', () => {
     )
   })
 
+  it('вызывает поиск по кнопке', () => {
+    const onSearch = vi.fn()
+    render(
+      <Sidebar
+        route={{ name: 'home' }}
+        onNavigate={noop}
+        onSearch={onSearch}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'nav.search' }))
+    expect(onSearch).toHaveBeenCalled()
+  })
+
   it('подсвечивает «Колоды» на странице отдельной колоды', () => {
     renderSidebar({ name: 'deck', deckId: 'deck-1' })
     expect(

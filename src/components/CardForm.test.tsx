@@ -82,12 +82,12 @@ describe('CardForm', () => {
     expect(screen.getByRole('dialog').textContent).not.toContain('cardForm.tagsHint')
   })
 
-  it('использует свой выпадающий список для JLPT', () => {
+  it('не показывает поля JLPT и частоты', () => {
     render(<CardForm deckId="deck-1" onClose={() => {}} />)
 
     const dialog = screen.getByRole('dialog')
-    expect(dialog.querySelector('select')).toBeNull()
-    expect(dialog.querySelector('#card-jlpt')?.closest('.select')).toBeTruthy()
+    expect(dialog.querySelector('#card-jlpt')).toBeNull()
+    expect(dialog.querySelector('#card-frequency')).toBeNull()
   })
 
   it('показывает выбранный шаблон и его поля', () => {
@@ -262,7 +262,7 @@ describe('CardForm', () => {
 
     expect(within(nested).getByLabelText('cardForm.deck')).toBeTruthy()
     expect(
-      (within(nested).getByLabelText('cardForm.front') as HTMLInputElement)
+      (within(nested).getByLabelText('cardForm.kanjiForm') as HTMLInputElement)
         .value,
     ).toBe('水')
 
@@ -278,6 +278,9 @@ describe('CardForm', () => {
     fireEvent.click(screen.getByText('Слова'))
 
     fireEvent.change(within(nested).getByLabelText('cardForm.front'), {
+      target: { value: '火' },
+    })
+    fireEvent.change(within(nested).getByLabelText('cardForm.kanjiForm'), {
       target: { value: '火' },
     })
     fireEvent.click(within(nested).getByText('cardForm.add'))
@@ -457,6 +460,40 @@ describe('CardForm', () => {
     }
     const next = update(store.data)
     expect(next.cards[0].template).toBe('kanji')
+  })
+
+  it('сохраняет кану и написание кандзи в одной карточке', async () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: 'びょうき' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.kanjiForm'), {
+      target: { value: '病気' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'болезнь' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: {
+        template: string
+        front: string
+        kanaForm?: string
+        kanjiForm?: string
+      }[]
+    }
+    const created = update(store.data).cards[0]
+    expect(created).toMatchObject({
+      template: 'word',
+      front: '病気',
+      kanaForm: 'びょうき',
+      kanjiForm: '病気',
+    })
   })
 
   it('генерирует и сохраняет формы глагола', async () => {

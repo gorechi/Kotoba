@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n-react'
 import { DEFAULT_DECK_ACCENT, DECK_ACCENTS } from '../lib/deck-accents'
 import { deckDescription, deckTitle } from '../lib/content'
 import {
-  CARD_TEMPLATES,
+  USER_CARD_TEMPLATES,
   cardTemplateDescription,
   cardTemplateName,
 } from '../lib/card-templates'
@@ -48,9 +48,10 @@ export function DeckForm({
     deck ? deckDescription(deck, t) : '',
   )
   const [accent, setAccent] = useState(deck?.accent ?? DEFAULT_DECK_ACCENT)
-  const [defaultTemplate, setDefaultTemplate] = useState<CardTemplate>(
-    deck?.defaultTemplate ?? template,
-  )
+  const [defaultTemplate, setDefaultTemplate] = useState<CardTemplate>(() => {
+    const value = deck?.defaultTemplate ?? template
+    return value === 'kana' ? 'word' : value
+  })
   const [error, setError] = useState('')
 
   const submit = (event: FormEvent) => {
@@ -161,7 +162,7 @@ export function DeckForm({
               setDefaultTemplate(event.target.value as CardTemplate)
             }
           >
-            {CARD_TEMPLATES.map((item) => (
+            {USER_CARD_TEMPLATES.map((item) => (
               <option key={item} value={item}>
                 {cardTemplateName(t, item)}
               </option>

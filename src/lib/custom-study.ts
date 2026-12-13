@@ -23,8 +23,6 @@ export type {
 export type CustomStudyPreset =
   | 'overdue'
   | 'new'
-  | 'jlpt5'
-  | 'jlpt4'
   | 'kanji'
   | 'marathon'
   | 'mistakes'
@@ -38,10 +36,6 @@ export function presetOptions(preset: CustomStudyPreset, tag?: string): CustomSt
       return { deckId: 'all', status: 'overdue', kind: 'all', limit: 0 }
     case 'new':
       return { deckId: 'all', status: 'new', kind: 'all', limit: 0 }
-    case 'jlpt5':
-      return { deckId: 'all', status: 'all', kind: 'all', jlpt: 5, limit: 50 }
-    case 'jlpt4':
-      return { deckId: 'all', status: 'all', kind: 'all', jlpt: 4, limit: 50 }
     case 'kanji':
       return { deckId: 'all', status: 'all', kind: 'kanji', limit: 50 }
     case 'marathon':
@@ -127,7 +121,6 @@ export function buildCustomStudyQueue(
       const script = card.script ?? detectKanaScript(card.front)
       if (script !== options.script) return false
     }
-    if (options.jlpt !== undefined && card.jlpt !== options.jlpt) return false
     if (options.tag && !card.tags.includes(options.tag)) return false
     if (characterIndex && !hasOnlyKnownCharacters(card, characterIndex)) return false
 

@@ -34,8 +34,6 @@ const PRESETS: {
     descKey: 'customStudy.knownCharactersDesc',
     icon: 'check',
   },
-  { id: 'jlpt5', labelKey: 'customStudy.jlpt5', descKey: 'customStudy.jlpt5Desc', icon: 'target' },
-  { id: 'jlpt4', labelKey: 'customStudy.jlpt4', descKey: 'customStudy.jlpt4Desc', icon: 'trophy' },
   { id: 'kanji', labelKey: 'customStudy.kanji', descKey: 'customStudy.kanjiDesc', icon: 'kanji' },
   { id: 'tag', labelKey: 'customStudy.tag', descKey: 'customStudy.tagDesc', icon: 'layers' },
   { id: 'marathon', labelKey: 'customStudy.marathon', descKey: 'customStudy.marathonDesc', icon: 'flame' },
@@ -177,7 +175,6 @@ export function CustomStudy({
 
   const titleForOptions = (options: CustomStudyOptions): string => {
     if (options.tag) return t('customStudy.tagTitle', { tag: options.tag })
-    if (options.jlpt) return `JLPT N${options.jlpt}`
     if (options.knownCharsOnly) return t('customStudy.knownCharacters')
     if (options.status === 'overdue') return t('customStudy.overdue')
     if (options.status === 'new') return t('customStudy.new')
@@ -194,7 +191,6 @@ export function CustomStudy({
       const deck = data.decks.find((item) => item.id === options.deckId)
       if (deck) parts.push(deckTitle(deck, t))
     }
-    if (options.jlpt) parts.push(`JLPT N${options.jlpt}`)
     if (options.status !== 'all') parts.push(t(STATUS_LABEL_KEYS[options.status]))
     if (options.kind !== 'all') parts.push(t(KIND_LABEL_KEYS[options.kind]))
     if (options.script) {
@@ -466,29 +462,6 @@ export function CustomStudy({
                 </Select>
               </div>
 
-              <div className="field">
-                <label htmlFor="custom-jlpt">{t('customStudy.jlpt')}</label>
-                <Select
-                  id="custom-jlpt"
-                  value={form.jlpt ? String(form.jlpt) : ''}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      jlpt: event.target.value ? Number(event.target.value) : undefined,
-                    })
-                  }
-                >
-                  <option value="">{t('customStudy.jlptAny')}</option>
-                  <option value="5">N5</option>
-                  <option value="4">N4</option>
-                  <option value="3">N3</option>
-                  <option value="2">N2</option>
-                  <option value="1">N1</option>
-                </Select>
-              </div>
-            </div>
-
-            <div className="form-row">
               <div className="field">
                 <label htmlFor="custom-script">{t('customStudy.script')}</label>
                 <Select

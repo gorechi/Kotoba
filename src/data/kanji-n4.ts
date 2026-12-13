@@ -763,7 +763,6 @@ export function createN4KanjiCards(now = Date.now()): Card[] {
       note: '',
       mnemonic: '',
       tags: ['N4'],
-      jlpt: 4,
       readings: entry.readings.map(([kana, transcription], readingIndex) => ({
         id: `reading-${number}-${readingIndex + 1}`,
         kana,

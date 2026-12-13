@@ -3,6 +3,7 @@ import type { QueueItem, Rating, RatingUndo, StudyMode } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
+import { cardSurfaces } from '../lib/card-display'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
 import { requeueAgain } from '../lib/session-queue'
@@ -97,6 +98,10 @@ export function Session({
   const current = finished ? undefined : queue[pos]
   const card = current ? data.cards.find((item) => item.id === current.cardId) : undefined
   const meaningText = card ? cardMeaning(card, t) : ''
+  const studyScript = data.settings.studyScript
+  const frontSurfaces = card ? cardSurfaces(card, studyScript) : undefined
+  const frontPrimary = frontSurfaces?.primary ?? card?.front ?? ''
+  const frontSecondary = frontSurfaces?.secondary
   const cardShowsForms = card ? showsFormsOnStudyCard(card, data.settings) : false
   // Поле мнемоники есть у всех карточек, не только у встроенной каны.
   const canUseMnemonic = Boolean(card)
@@ -135,7 +140,7 @@ export function Session({
       : ''
   const showWritingReading =
     Boolean(writingReading) && (readingRevealed || writingDifficulty === 'normal')
-  const speakText = isKanji && readingKana ? readingKana : card?.front ?? ''
+  const speakText = isKanji && readingKana ? readingKana : frontPrimary
 
   useEffect(() => {
     return () => {
@@ -482,7 +487,9 @@ export function Session({
               <div className="mistake-list">
                 {mistakeRows.map(({ card: mistakeCard, count, isKanji: mistakeKanji }) => (
                   <div className="mistake-row" key={mistakeCard.id}>
-                    <span className="mistake-front">{mistakeCard.front}</span>
+                    <span className="mistake-front">
+                      {cardSurfaces(mistakeCard, studyScript).primary}
+                    </span>
                     <span className="mistake-meta">
                       {mistakeKanji ? (
                         mistakeCard.readings
@@ -513,11 +520,13 @@ export function Session({
                         speakJa(
                           mistakeKanji && mistakeCard.readings[0]?.kana
                             ? mistakeCard.readings[0].kana
-                            : mistakeCard.front,
+                            : cardSurfaces(mistakeCard, studyScript).primary,
                         )
                       }
                       title={t('session.listen')}
-                      aria-label={t('session.listenAria', { front: mistakeCard.front })}
+                      aria-label={t('session.listenAria', {
+                        front: cardSurfaces(mistakeCard, studyScript).primary,
+                      })}
                     >
                       <Icon name="speaker" size={15} />
                     </button>
@@ -635,10 +644,13 @@ export function Session({
                   <>
                     <FitText
                       className={`kana-front${isKanji ? ' kanji-front' : ''}`}
-                      text={card.front}
+                      text={frontPrimary}
                       maxFontSize={150}
                       minFontSize={18}
                     />
+                    {frontSecondary && (
+                      <div className="face-secondary">{frontSecondary}</div>
+                    )}
 
                     {canUseMnemonic && (mnemonicEditing || mnemonicOpen) && (
                       <div className="mnemonic-panel" onClick={(event) => event.stopPropagation()}>
@@ -738,14 +750,14 @@ export function Session({
               <div className="face face-back">
                 <div className="face-top">
                   <span className="face-deck">{t('session.answer')}</span>
-                  {!isWriting && <span className="face-jp-small">{card.front}</span>}
+                  {!isWriting && <span className="face-jp-small">{frontPrimary}</span>}
                 </div>
                 {isKanji ? (
                   <div className={`answer kanji-answer${isWriting ? ' answer-writing' : ''}`}>
                     {isWriting && (
                       <FitText
                         className="answer-jp"
-                        text={card.front}
+                        text={frontPrimary}
                         maxFontSize={110}
                         minFontSize={20}
                       />
@@ -771,14 +783,14 @@ export function Session({
                     {!isWriting &&
                       !meaningText &&
                       card.readings.length === 0 &&
-                      !card.note && <div className="answer-meaning">{card.front}</div>}
+                      !card.note && <div className="answer-meaning">{frontPrimary}</div>}
                   </div>
                 ) : (
                   <div className={`answer${isWriting ? ' answer-writing' : ''}`}>
                     {isWriting && (
                       <FitText
                         className="answer-jp"
-                        text={card.front}
+                        text={frontPrimary}
                         maxFontSize={110}
                         minFontSize={20}
                       />
@@ -786,13 +798,19 @@ export function Session({
                     {card.reading && <div className="answer-reading">{card.reading}</div>}
                     {meaningText && <div className="answer-meaning">{meaningText}</div>}
                     {card.note && <p className="answer-note">{card.note}</p>}
-                    {cardShowsForms && <CardFormsView card={card} compact />}
+                    {cardShowsForms && (
+                      <CardFormsView
+                        card={card}
+                        compact
+                        scriptMode={studyScript}
+                      />
+                    )}
                     {!isWriting &&
                       !cardShowsForms &&
                       !card.reading &&
                       !meaningText &&
                       !card.note && (
-                        <div className="answer-meaning">{card.front}</div>
+                        <div className="answer-meaning">{frontPrimary}</div>
                       )}
                   </div>
                 )}

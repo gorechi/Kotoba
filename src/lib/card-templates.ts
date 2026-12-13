@@ -1,9 +1,17 @@
 import type { CardTemplate } from '../types'
 import type { Translate } from './i18n'
 
-/** Все доступные шаблоны карточек. */
+/** Все шаблоны, включая системный. */
 export const CARD_TEMPLATES: CardTemplate[] = [
   'kana',
+  'kanji',
+  'word',
+  'verb',
+  'adjective',
+]
+
+/** Шаблоны, доступные пользователю при создании и редактировании. */
+export const USER_CARD_TEMPLATES: CardTemplate[] = [
   'kanji',
   'word',
   'verb',

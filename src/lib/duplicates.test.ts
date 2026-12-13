@@ -25,6 +25,20 @@ describe('findDuplicateCards', () => {
     const cards = [makeCard({ front: 'すし' })]
     expect(findDuplicateCards(cards, '   ')).toEqual([])
   })
+
+  it('находит совпадение по кана-форме', () => {
+    const cards = [
+      makeCard({ id: 'kana', front: 'びょうき', kanaForm: 'びょうき' }),
+      makeCard({ id: 'other', front: 'すし' }),
+    ]
+
+    expect(
+      findDuplicateCards(cards, '病気', {
+        kanaForm: 'びょうき',
+        kanjiForm: '病気',
+      }).map((card) => card.id),
+    ).toEqual(['kana'])
+  })
 })
 
 describe('duplicateOutcome', () => {

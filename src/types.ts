@@ -54,6 +54,9 @@ export type AdjectiveFormKey =
 /** Режим сеанса: чтение (японский → ответ) или письмо (перевод → японский). */
 export type StudyMode = 'reading' | 'writing'
 
+/** Какую письменность показывать в изучении. */
+export type StudyScript = 'kana' | 'kanji' | 'both'
+
 /** Действие для одинаковых карточек. */
 export type DuplicateAction = 'ignore' | 'ask' | 'deny'
 
@@ -71,7 +74,7 @@ export type AutoBackupFrequency =
   | 'every-2-days'
   | 'every-3-days'
 /** Порядок выдачи новых карточек в колоде. */
-export type DeckOrder = 'order' | 'random' | 'frequency' | 'jlpt'
+export type DeckOrder = 'order' | 'random'
 /** Порядок отображения карточек в сессии. */
 export type SessionOrder = 'random' | 'deck' | 'new-first' | 'reviews-first'
 /** Готовый набор интервалов SRS или свои значения. */
@@ -169,6 +172,10 @@ export interface Card {
   adjectiveForms?: Partial<Record<AdjectiveFormKey, string>>
   /** Японское слово или знак. */
   front: string
+  /** Написание каной, если отличается от front. */
+  kanaForm?: string
+  /** Написание кандзи или смешанное, если отличается от front. */
+  kanjiForm?: string
   /** Чтение (ромадзи или кана). */
   reading: string
   /** Перевод / значение. */
@@ -181,10 +188,6 @@ export interface Card {
   mnemonic: string
   /** Теги карточки для фильтрации и поиска. */
   tags: string[]
-  /** Уровень JLPT: 5 = N5, 1 = N1. */
-  jlpt?: number
-  /** Частотный ранг: меньше — чаще встречается. */
-  frequency?: number
   /** Карточка временно исключена из учёбы. */
   suspended?: boolean
   /** Письменность японской стороны: хирагана, катакана или смесь. */
@@ -211,6 +214,8 @@ export interface Deck {
   description: string
   accent: string
   builtin: boolean
+  /** Системная колода: состав и настройки нельзя менять. */
+  system?: boolean
   /** Шаблон новых карточек по умолчанию. */
   defaultTemplate: CardTemplate
   /** Учебные настройки колоды. */
@@ -243,6 +248,8 @@ export interface Settings {
   defaultTranscription: 'romaji' | 'cyrillic'
   /** Последний выбранный режим сеанса. */
   studyMode: StudyMode
+  /** Какую письменность показывать в изучении. */
+  studyScript: StudyScript
   /** Сложность режима письма. */
   writingDifficulty: WritingDifficulty
   /** Чем измеряется ежедневная цель. */
@@ -394,8 +401,6 @@ export interface CustomStudyOptions {
   deckId: string
   status: CustomStudyStatus
   kind: CustomStudyKind
-  /** 5 = N5, 1 = N1. */
-  jlpt?: number
   tag?: string
   /** Только карточки на выбранной письменности. */
   script?: KanaScriptFilter

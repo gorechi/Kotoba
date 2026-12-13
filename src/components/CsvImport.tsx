@@ -26,8 +26,6 @@ type ImportField =
   | 'meaning'
   | 'note'
   | 'tags'
-  | 'jlpt'
-  | 'frequency'
   | 'readingKana'
   | 'readingTranscription'
 
@@ -43,8 +41,6 @@ const KANA_FIELDS: FieldDef[] = [
   { key: 'meaning', labelKey: 'data.fieldMeaning', required: true },
   { key: 'note', labelKey: 'data.fieldNote' },
   { key: 'tags', labelKey: 'data.fieldTags' },
-  { key: 'jlpt', labelKey: 'data.fieldJlpt' },
-  { key: 'frequency', labelKey: 'data.fieldFrequency' },
 ]
 
 const KANJI_FIELDS: FieldDef[] = [
@@ -54,8 +50,6 @@ const KANJI_FIELDS: FieldDef[] = [
   { key: 'readingTranscription', labelKey: 'data.fieldReadingTranscription' },
   { key: 'note', labelKey: 'data.fieldNote' },
   { key: 'tags', labelKey: 'data.fieldTags' },
-  { key: 'jlpt', labelKey: 'data.fieldJlpt' },
-  { key: 'frequency', labelKey: 'data.fieldFrequency' },
 ]
 
 const WORD_FIELDS: FieldDef[] = [
@@ -64,8 +58,6 @@ const WORD_FIELDS: FieldDef[] = [
   { key: 'meaning', labelKey: 'data.fieldMeaning', required: true },
   { key: 'note', labelKey: 'data.fieldNote' },
   { key: 'tags', labelKey: 'data.fieldTags' },
-  { key: 'jlpt', labelKey: 'data.fieldJlpt' },
-  { key: 'frequency', labelKey: 'data.fieldFrequency' },
 ]
 
 const ACCENTS: Record<CardTemplate, string> = {
@@ -89,18 +81,6 @@ const PREVIEW_ROWS = 8
 
 function parseTags(value: string): string[] {
   return [...new Set(value.split(/[,;|]/).map((item) => item.trim()).filter(Boolean))]
-}
-
-function parseJlpt(value: string): number | undefined {
-  const match = value.trim().match(/^(?:JLPT\s*)?(?:N\s*)?([1-5])$/i)
-  return match ? Number(match[1]) : undefined
-}
-
-function parseFrequency(value: string): number | undefined {
-  const digits = value.replace(/[^\d]/g, '')
-  if (!digits) return undefined
-  const frequency = Number(digits)
-  return Number.isFinite(frequency) && frequency > 0 ? frequency : undefined
 }
 
 function truncate(value: string, max: number): string {
@@ -305,8 +285,6 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         note: cell(row, 'note'),
         mnemonic: '',
         tags: parseTags(cell(row, 'tags')),
-        jlpt: parseJlpt(cell(row, 'jlpt')),
-        frequency: parseFrequency(cell(row, 'frequency')),
         readings: [],
         group: 'custom',
         script: detectKanaScript(front) ?? undefined,
@@ -343,8 +321,6 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       note: cell(row, 'note'),
       mnemonic: '',
       tags: parseTags(cell(row, 'tags')),
-      jlpt: parseJlpt(cell(row, 'jlpt')),
-      frequency: parseFrequency(cell(row, 'frequency')),
       readings,
       group: 'custom',
       script: detectKanaScript(front) ?? undefined,
@@ -509,8 +485,6 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         }
         if (mapped('note')) next.note = draft.note
         if (mapped('tags')) next.tags = draft.tags
-        if (mapped('jlpt')) next.jlpt = draft.jlpt
-        if (mapped('frequency')) next.frequency = draft.frequency
         updates.set(existing.id, next)
         return
       }

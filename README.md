@@ -196,8 +196,8 @@ src/
   data/            kana and kanji seed data, help guides
   lib/             SRS, statistics, study queues, validation,
                    romaji→kana, CSV/TSV parsing, updates, version
-  pages/           Home, Decks, Kanji, Cards, Kana map,
-                   Statistics, Data, Settings, Help
+  pages/           Home, Decks, Cards, Library, Search results,
+                   Kana map, Statistics, Data, Settings, Help
   state/           data store and autosave
   styles.css       themes and all styles
 scripts/           dev launcher and icon generation
@@ -205,6 +205,8 @@ build/             application icons
 ```
 
 On load, data passes through `src/lib/normalize.ts`: corrupted or incomplete JSON is restored, built-in decks are put back in place, and progress is not lost.
+
+Architecture, data invariants, and the rules for adding features live in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Interface decisions are in [`docs/DESIGN.md`](docs/DESIGN.md), testing in [`docs/TESTING.md`](docs/TESTING.md), and priorities in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 
 ### Tech stack
 

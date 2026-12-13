@@ -980,6 +980,7 @@ export const messages: Record<string, string> = {
   "cardForm.deckPlaceholder": "Elige un mazo",
   "cardForm.deckHint": "Dónde guardar la nueva tarjeta.",
   "cardForm.deckError": "Elige un mazo para la nueva tarjeta.",
+  "cardForm.protectedDeck": "Las tarjetas del mazo del sistema no se pueden editar.",
   "cardForm.requireContain": "La palabra debe contener «{value}».",
   "cardForm.requireContainHint": "La palabra debe contener «{value}».",
   "cardForm.addMore": "Añadir y seguir",

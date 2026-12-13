@@ -65,6 +65,31 @@ const waitForForms = async () => {
 }
 
 describe('CardForm', () => {
+  it('не сохраняет карточку системной колоды', async () => {
+    const system = makeDeck({
+      id: 'system',
+      builtin: true,
+      system: true,
+      defaultTemplate: 'kana',
+    })
+    const card = makeCard({
+      id: 'kana-1',
+      deckId: 'system',
+      template: 'kana',
+      front: 'あ',
+    })
+    store.data.decks = [system]
+    store.data.cards = [card]
+
+    render(<CardForm deckId="system" card={card} onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.protectedDeck')).toBeTruthy()
+    })
+    expect(store.update).not.toHaveBeenCalled()
+  })
+
   it('помечает обязательное поле и не подписывает остальные «необязательно»', () => {
     render(<CardForm deckId="deck-1" onClose={() => {}} />)
 

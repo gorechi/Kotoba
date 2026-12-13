@@ -3,7 +3,8 @@ import type { Card, TextDocument } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardSearchText } from '../lib/card-browser'
-import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
+import { cardMeaning, deckTitle } from '../lib/content'
+import { canEditCard } from '../lib/card-ops'
 import { cardTemplateName } from '../lib/card-templates'
 import { Icon } from '../components/Icon'
 import { CardPreview } from '../components/CardPreview'
@@ -84,10 +85,7 @@ export function SearchResults({ query }: SearchResultsProps) {
     return <TextReader text={openText} onBack={() => setOpenTextId(null)} />
   }
 
-  const canEdit = (card: Card) => {
-    const deck = deckMap.get(card.deckId)
-    return Boolean(deck && !isProtectedDeck(deck))
-  }
+  const canEdit = (card: Card) => canEditCard(card, deckMap.get(card.deckId))
 
   const visibleCards = cards.slice(0, cardLimit)
   const visibleTexts = texts.slice(0, textLimit)

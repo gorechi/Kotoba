@@ -8,6 +8,10 @@ import {
   isProtectedDeck,
 } from '../lib/content'
 import { CARD_TEMPLATES, cardTemplateName } from '../lib/card-templates'
+import {
+  isProtectedCard as isCardProtected,
+  moveCards as moveCardsToDeck,
+} from '../lib/card-ops'
 import { freshSrs, knownSrs } from '../lib/srs'
 import { trashCards } from '../lib/trash'
 import { Icon } from '../components/Icon'
@@ -100,10 +104,8 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  const isProtectedCard = (card: Card) => {
-    const deck = deckMap.get(card.deckId)
-    return deck ? isProtectedDeck(deck) : false
-  }
+  const isProtectedCard = (card: Card) =>
+    isCardProtected(card, deckMap.get(card.deckId))
 
   const movableDecks = data.decks.filter((deck) => !isProtectedDeck(deck))
 
@@ -159,62 +161,21 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
   }
 
   const moveCards = (ids: string[], targetDeckId: string) => {
-    const targetDeck = deckMap.get(targetDeckId)
-    if (!targetDeck || isProtectedDeck(targetDeck)) return
-    const idSet = new Set(ids)
-    const protectedIds = new Set(
-      data.cards.filter((card) => isProtectedCard(card)).map((card) => card.id),
-    )
-    if (ids.some((id) => protectedIds.has(id))) return
+    const result = moveCardsToDeck(data, ids, targetDeckId)
+    if (result.moved === 0) return
 
-    const moved = data.cards.filter(
-      (card) => idSet.has(card.id) && card.deckId !== targetDeckId,
-    ).length
-    if (moved === 0) return
-
-    update((current) => {
-      let nextOrder =
-        current.cards
-          .filter((card) => card.deckId === targetDeckId)
-          .reduce((max, card) => Math.max(max, card.order), 0) + 1
-      return {
-        ...current,
-        cards: current.cards.map((card) => {
-          if (!idSet.has(card.id) || card.deckId === targetDeckId) return card
-          const movedCard = { ...card, deckId: targetDeckId, order: nextOrder }
-          nextOrder += 1
-          return movedCard
-        }),
-      }
-    })
+    update((current) => moveCardsToDeck(current, ids, targetDeckId).data)
 
     trackWork()
-    setNotice(t('browser.noticeMoved', { n: moved }))
+    setNotice(t('browser.noticeMoved', { n: result.moved }))
   }
 
   /** Выносит выбранные карточки в только что созданную колоду. */
   const moveSelectedToNewDeck = (deck: Deck) => {
     const ids = [...selected]
-    if (ids.length === 0) return
-    const idSet = new Set(ids)
+    if (ids.length === 0 || selectionHasProtected) return
 
-    update((current) => {
-      // Колода создана предыдущим update, поэтому она уже есть в current.
-      if (!current.decks.some((item) => item.id === deck.id)) return current
-      let nextOrder =
-        current.cards
-          .filter((card) => card.deckId === deck.id)
-          .reduce((max, card) => Math.max(max, card.order), 0) + 1
-      return {
-        ...current,
-        cards: current.cards.map((card) => {
-          if (!idSet.has(card.id)) return card
-          const movedCard = { ...card, deckId: deck.id, order: nextOrder }
-          nextOrder += 1
-          return movedCard
-        }),
-      }
-    })
+    update((current) => moveCardsToDeck(current, ids, deck.id).data)
 
     trackWork()
     setNotice(t('browser.noticeMoved', { n: ids.length }))

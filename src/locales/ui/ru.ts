@@ -988,6 +988,7 @@ export const messages: Record<string, string> = {
   "cardForm.deckPlaceholder": "Выберите колоду",
   "cardForm.deckHint": "Куда сохранить новую карточку.",
   "cardForm.deckError": "Выбери колоду для новой карточки.",
+  "cardForm.protectedDeck": "Карточки системной колоды нельзя редактировать.",
   "cardForm.requireContain": "Слово должно содержать «{value}».",
   "cardForm.requireContainHint": "Слово должно содержать «{value}».",
   "cardForm.addMore": "Добавить и ещё",

@@ -18,7 +18,7 @@ import type {
 } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
-import { cardMeaning, deckTitle } from '../lib/content'
+import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
 import {
   CARD_TEMPLATES,
   USER_CARD_TEMPLATES,
@@ -819,6 +819,10 @@ export function CardForm({
       frontRef.current?.focus()
       return
     }
+    if (deck && isProtectedDeck(deck)) {
+      setError(t('cardForm.protectedDeck'))
+      return
+    }
     if (!card && allowDeckChange && !selectedDeckId) {
       setError(t('cardForm.deckError'))
       return
@@ -1206,11 +1210,13 @@ export function CardForm({
                   <option value="" disabled>
                     {t('cardForm.deckPlaceholder')}
                   </option>
-                  {data.decks.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {deckTitle(item, t)}
-                    </option>
-                  ))}
+                  {data.decks
+                    .filter((item) => !isProtectedDeck(item))
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {deckTitle(item, t)}
+                      </option>
+                    ))}
                 </Select>
                 <p className="field-hint">{t('cardForm.deckHint')}</p>
               </div>

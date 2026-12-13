@@ -10,13 +10,128 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   'adjective',
 ]
 
+export type CardTemplateScript = 'kana' | 'kanji' | 'word'
+
+/** Шаблоны, для которых есть проверка слова по словарю. */
+export type CheckedCardTemplate = 'kanji' | 'verb' | 'adjective'
+
+/** Как проверять слово при вводе: без проверки, по кандзи или по формам. */
+export type CardTemplateDetection = 'none' | 'kanji' | 'forms'
+
+/**
+ * Возможности шаблона — единый источник правды о том, какие поля и
+ * действия к нему применимы. Новый шаблон должен добавляться здесь,
+ * а не россыпью условий `template === ...` по компонентам.
+ */
+export interface CardTemplateCapabilities {
+  /** Шаблон доступен пользователю при создании и редактировании. */
+  user: boolean
+  /** Форма японской стороны. */
+  script: CardTemplateScript
+  /** Поле «написание каной». */
+  kanaForm: boolean
+  /** Поле «написание кандзи». */
+  kanjiForm: boolean
+  /** Список чтений кандзи на обороте. */
+  readings: boolean
+  /** Генерируемые формы: глагольные, прилагательные или никакие. */
+  forms: 'verb' | 'adjective' | null
+  /** Проверка слова по словарю при вводе. */
+  detection: CardTemplateDetection
+  /** Из карточки можно открывать и создавать карточки кандзи. */
+  kanjiLinks: boolean
+}
+
+export const CARD_TEMPLATE_CAPABILITIES: Record<
+  CardTemplate,
+  CardTemplateCapabilities
+> = {
+  kana: {
+    user: false,
+    script: 'kana',
+    kanaForm: false,
+    kanjiForm: false,
+    readings: false,
+    forms: null,
+    detection: 'none',
+    kanjiLinks: false,
+  },
+  kanji: {
+    user: true,
+    script: 'kanji',
+    kanaForm: false,
+    kanjiForm: false,
+    readings: true,
+    forms: null,
+    detection: 'kanji',
+    kanjiLinks: false,
+  },
+  word: {
+    user: true,
+    script: 'word',
+    kanaForm: true,
+    kanjiForm: true,
+    readings: false,
+    forms: null,
+    detection: 'none',
+    kanjiLinks: true,
+  },
+  verb: {
+    user: true,
+    script: 'word',
+    kanaForm: true,
+    kanjiForm: true,
+    readings: false,
+    forms: 'verb',
+    detection: 'forms',
+    kanjiLinks: true,
+  },
+  adjective: {
+    user: true,
+    script: 'word',
+    kanaForm: true,
+    kanjiForm: true,
+    readings: false,
+    forms: 'adjective',
+    detection: 'forms',
+    kanjiLinks: true,
+  },
+}
+
+export function cardTemplateCapabilities(
+  template: CardTemplate,
+): CardTemplateCapabilities {
+  return CARD_TEMPLATE_CAPABILITIES[template]
+}
+
+/** Слово, глагол или прилагательное: общая кана/кандзи-сторона. */
+export function isWordLikeTemplate(template: CardTemplate): boolean {
+  return cardTemplateCapabilities(template).script === 'word'
+}
+
+export function isKanjiTemplate(template: CardTemplate): boolean {
+  return cardTemplateCapabilities(template).script === 'kanji'
+}
+
+export function templateUsesGeneratedForms(template: CardTemplate): boolean {
+  return cardTemplateCapabilities(template).forms !== null
+}
+
+export function isCheckedCardTemplate(
+  template: CardTemplate,
+): template is CheckedCardTemplate {
+  return cardTemplateCapabilities(template).detection !== 'none'
+}
+
 /** Шаблоны, доступные пользователю при создании и редактировании. */
-export const USER_CARD_TEMPLATES: CardTemplate[] = [
-  'kanji',
-  'word',
-  'verb',
-  'adjective',
-]
+export const USER_CARD_TEMPLATES: CardTemplate[] = CARD_TEMPLATES.filter(
+  (template) => cardTemplateCapabilities(template).user,
+)
+
+/** Слово, глагол и прилагательное — шаблоны с каной и кандзи. */
+export const WORD_LIKE_USER_TEMPLATES: CardTemplate[] = USER_CARD_TEMPLATES.filter(
+  (template) => isWordLikeTemplate(template),
+)
 
 export function isCardTemplate(value: unknown): value is CardTemplate {
   return typeof value === 'string' && CARD_TEMPLATES.includes(value as CardTemplate)

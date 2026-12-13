@@ -4,6 +4,7 @@ import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { cardSurfaces } from '../lib/card-display'
+import { isKanjiTemplate } from '../lib/card-templates'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
 import { requeueAgain } from '../lib/session-queue'
@@ -116,7 +117,7 @@ export function Session({
         ? deckTitle(deck, t)
         : t('session.deckFallback')
   const total = Math.max(1, queue.length)
-  const isKanji = card?.template === 'kanji'
+  const isKanji = card ? isKanjiTemplate(card.template) : false
   const isWriting = mode === 'writing'
   const writingDifficulty = data.settings.writingDifficulty
   const hasMeaning = Boolean(meaningText)
@@ -382,7 +383,7 @@ export function Session({
   const mistakeRows = mistakes.flatMap((entry) => {
     const card = data.cards.find((item) => item.id === entry.cardId)
     if (!card) return []
-    return [{ card, count: entry.count, isKanji: card.template === 'kanji' }]
+    return [{ card, count: entry.count, isKanji: isKanjiTemplate(card.template) }]
   })
 
   const practiceMistakes = () => {

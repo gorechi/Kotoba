@@ -1,5 +1,6 @@
 import type { Card } from '../types'
 import { isSingleKanji } from './card-text'
+import { isKanjiTemplate, isWordLikeTemplate } from './card-templates'
 
 /** Кандзи в порядке появления, без повторов. */
 const KANJI_CHAR = /\p{Script=Han}/gu
@@ -23,9 +24,7 @@ export function linkedWordsForKanji(cards: Card[], kanji: string): Card[] {
   return cards
     .filter(
       (card) =>
-        (card.template === 'word' ||
-          card.template === 'verb' ||
-          card.template === 'adjective') &&
+        isWordLikeTemplate(card.template) &&
         (card.kanjiForm || card.front).includes(value),
     )
     .sort(
@@ -57,7 +56,7 @@ export function kanjiCardsForWord(
 
   const byKanji = new Map<string, Card[]>()
   for (const card of cards) {
-    if (card.template !== 'kanji') continue
+    if (!isKanjiTemplate(card.template)) continue
     const front = card.front.trim()
     const list = byKanji.get(front)
     if (list) list.push(card)

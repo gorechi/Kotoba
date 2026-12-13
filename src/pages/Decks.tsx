@@ -10,7 +10,7 @@ import {
   deckTitle,
   isProtectedDeck,
 } from '../lib/content'
-import { cardTemplateName } from '../lib/card-templates'
+import { cardTemplateName, isKanjiTemplate } from '../lib/card-templates'
 import { speakJa } from '../lib/tts'
 import { DeckCard } from '../components/DeckCard'
 import { DeckForm } from '../components/DeckForm'
@@ -187,7 +187,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
     )
   }
 
-  const isKanji = deck.defaultTemplate === 'kanji'
+  const isKanji = isKanjiTemplate(deck.defaultTemplate)
   const protectedDeck = isProtectedDeck(deck)
   const title = deckTitle(deck, t)
   const listRoute: Route = { name: 'decks', tab: deck.defaultTemplate }
@@ -475,7 +475,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
                 ? 'badge'
                 : 'badge badge-muted'
             const note = cardNote(card, deck, t)
-            const cardIsKanji = card.template === 'kanji'
+            const cardIsKanji = isKanjiTemplate(card.template)
             return (
               <div className="card-row" key={card.id}>
                 <div className="row-front">

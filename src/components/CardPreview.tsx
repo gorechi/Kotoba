@@ -4,6 +4,11 @@ import { useI18n } from '../lib/i18n-react'
 import { useStore } from '../state/store'
 import { cardMeaning, cardSpeakText, deckTitle } from '../lib/content'
 import { cardSurfaces } from '../lib/card-display'
+import {
+  isKanjiTemplate,
+  isWordLikeTemplate,
+  templateUsesGeneratedForms,
+} from '../lib/card-templates'
 import { cardTemplateName } from '../lib/card-templates'
 import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
 import { STATUS_LABEL_KEY, cardStatus } from '../lib/card-browser'
@@ -32,19 +37,18 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
   const now = Date.now()
   const script = data.settings.studyScript
   const surfaces = cardSurfaces(card, script)
-  const hasForms = card.template === 'verb' || card.template === 'adjective'
-  const linkedWords =
-    card.template === 'kanji'
-      ? linkedWordsForKanji(data.cards, card.front)
-      : []
-  const wordKanjiLinks =
-    card.template === 'kanji'
-      ? []
-      : kanjiCardsForWord(
-          data.cards,
-          card.kanjiForm || card.front,
-          card.deckId,
-        )
+  const hasForms = templateUsesGeneratedForms(card.template)
+  const isKanji = isKanjiTemplate(card.template)
+  const linkedWords = isKanji
+    ? linkedWordsForKanji(data.cards, card.front)
+    : []
+  const wordKanjiLinks = isWordLikeTemplate(card.template)
+    ? kanjiCardsForWord(
+        data.cards,
+        card.kanjiForm || card.front,
+        card.deckId,
+      )
+    : []
   const side =
     hasForms || wordKanjiLinks.length > 0 ? (
       <div className="side-stack">

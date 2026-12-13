@@ -19,7 +19,17 @@ import type {
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
-import { CARD_TEMPLATES, USER_CARD_TEMPLATES, cardTemplateName } from '../lib/card-templates'
+import {
+  CARD_TEMPLATES,
+  USER_CARD_TEMPLATES,
+  WORD_LIKE_USER_TEMPLATES,
+  cardTemplateCapabilities,
+  cardTemplateName,
+  isKanjiTemplate,
+  isWordLikeTemplate,
+  templateUsesGeneratedForms,
+  isCheckedCardTemplate,
+} from '../lib/card-templates'
 import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
 import {
   formValuesForCard,
@@ -28,18 +38,13 @@ import {
   primaryWord,
 } from '../lib/card-forms'
 import {
-  VERB_CLASSES,
-  VERB_CLASS_LABEL_KEYS,
   VERB_FORMS,
   detectVerbClass,
   generateVerbForms,
   verbFormOverrides,
 } from '../lib/verb-forms'
 import {
-  ADJECTIVE_CLASSES,
-  ADJECTIVE_CLASS_LABEL_KEYS,
   ADJECTIVE_FORMS,
-  adjectiveFormDefs,
   adjectiveFormOverrides,
   detectAdjectiveClass,
   generateAdjectiveForms,
@@ -64,16 +69,17 @@ import {
 import { uid } from '../lib/utils'
 import { toRomaji } from 'wanakana'
 import { FitText } from './FitText'
-import { Icon } from './Icon'
 import { KanaInput } from './KanaInput'
 import { Select } from './Select'
 import { TagInput } from './TagInput'
 import { DuplicateCardsDialog, DuplicateDenyDialog } from './DuplicateCardsDialog'
-import { FormsPanel } from './FormsPanel'
-import { CardSidePanel } from './CardSidePanel'
 import { CardPreview } from './CardPreview'
 import { WordKanjiPanel } from './WordKanjiPanel'
 import { useGeneratedForms } from './useGeneratedForms'
+import { BaseFormSuggestion } from './card-form/BaseFormSuggestion'
+import { CardFormSidePanel } from './card-form/CardFormSidePanel'
+import { KanjiCardSections } from './card-form/KanjiCardSections'
+import { TemplateCheckNotice } from './card-form/TemplateCheckNotice'
 import { Modal } from './Modal'
 
 interface CardFormProps {
@@ -138,9 +144,8 @@ export function CardForm({
   const [template, setTemplate] = useState<CardTemplate>(
     !card && rawStartTemplate === 'kana' ? 'word' : rawStartTemplate,
   )
-  const isKanji = template === 'kanji'
-  const isWordLike =
-    template === 'word' || template === 'verb' || template === 'adjective'
+  const isKanji = isKanjiTemplate(template)
+  const isWordLike = isWordLikeTemplate(template)
   const [front, setFront] = useState(
     isWordLike ? startValues.main : startFront,
   )
@@ -299,7 +304,7 @@ export function CardForm({
   // потери фокуса. Так сохранённая карточка с чужим шаблоном не покажет
   // ложные формы при открытии.
   useEffect(() => {
-    if (template === 'kana' || template === 'word') return
+    if (!isCheckedCardTemplate(template)) return
     const value = startFront.trim()
     if (!value) return
 
@@ -342,6 +347,14 @@ export function CardForm({
       return
     }
 
+    if (!isCheckedCardTemplate(activeTemplate)) {
+      setBaseCandidates([])
+      setKeptBase(null)
+      setFormsVisible(false)
+      setTemplateCheck(null)
+      return
+    }
+
     if (activeTemplate === 'kanji') {
       const request = suggestionRequestRef.current + 1
       suggestionRequestRef.current = request
@@ -358,14 +371,6 @@ export function CardForm({
             setTemplateCheck(null)
           }
         })
-      return
-    }
-
-    if (activeTemplate !== 'verb' && activeTemplate !== 'adjective') {
-      setBaseCandidates([])
-      setKeptBase(null)
-      setFormsVisible(false)
-      setTemplateCheck(null)
       return
     }
 
@@ -480,8 +485,7 @@ export function CardForm({
     setFormsVisible(false)
     setTemplateCheck(null)
     dismissedBaseRef.current = ''
-    const nextWordLike =
-      next === 'word' || next === 'verb' || next === 'adjective'
+    const nextWordLike = isWordLikeTemplate(next)
     const nextFront = nextWordLike ? primaryWord(front, kanjiForm) : wordFront
     if (nextWordLike && !isWordLike) {
       const values = formValuesFromFront(nextFront)
@@ -492,7 +496,7 @@ export function CardForm({
       setKanjiForm('')
     }
     if (
-      (next === 'verb' || next === 'adjective' || next === 'kanji') &&
+      cardTemplateCapabilities(next).detection !== 'none' &&
       nextFront.trim()
     ) {
       checkTemplate(next)
@@ -833,48 +837,50 @@ export function CardForm({
     let blockForms = false
     let verbClassOverride: VerbClass | undefined
     let adjectiveClassOverride: AdjectiveClass | undefined
-    if (template === 'verb' || template === 'adjective') {
-      // Словарь отвечает асинхронно; двойной клик не должен создать две карточки.
-      if (savePendingRef.current) return
-      savePendingRef.current = true
-      try {
-        const check = await detectTemplateCheck(cleanFront, template)
-        setTemplateCheck(check)
-        blockForms =
-          check.status === 'mismatch' || check.status === 'ambiguous'
-        if (blockForms) {
-          setBaseCandidates([])
-          setKeptBase(null)
-          setFormsVisible(false)
-        } else if (check.status === 'ok' && check.exact && check.entry) {
-          const stored =
-            card && cleanFront === card.front
-              ? template === 'verb'
-                ? card.verbClass
-                : card.adjectiveClass
-              : undefined
-          const chosen =
-            template === 'verb' ? verbForms.manual : adjectiveForms.manual
-          // Словарь поправляет эвристику, но не сохранённый или ручной выбор.
-          if (!stored && !chosen) {
-            if (template === 'verb') {
-              verbClassOverride = dictionaryVerbClass(check.entry)
-            } else {
-              adjectiveClassOverride = dictionaryAdjectiveClass(check.entry)
+    if (isCheckedCardTemplate(template)) {
+      if (template === 'kanji') {
+        if (savePendingRef.current) return
+        savePendingRef.current = true
+        try {
+          // Проверка кандзи — подсказка, а не запрет сохранения.
+          setTemplateCheck(await detectTemplateCheck(cleanFront, 'kanji'))
+        } finally {
+          savePendingRef.current = false
+        }
+      } else {
+        // Словарь отвечает асинхронно; двойной клик не должен создать две карточки.
+        if (savePendingRef.current) return
+        savePendingRef.current = true
+        try {
+          const check = await detectTemplateCheck(cleanFront, template)
+          setTemplateCheck(check)
+          blockForms =
+            check.status === 'mismatch' || check.status === 'ambiguous'
+          if (blockForms) {
+            setBaseCandidates([])
+            setKeptBase(null)
+            setFormsVisible(false)
+          } else if (check.status === 'ok' && check.exact && check.entry) {
+            const stored =
+              card && cleanFront === card.front
+                ? template === 'verb'
+                  ? card.verbClass
+                  : card.adjectiveClass
+                : undefined
+            const chosen =
+              template === 'verb' ? verbForms.manual : adjectiveForms.manual
+            // Словарь поправляет эвристику, но не сохранённый или ручной выбор.
+            if (!stored && !chosen) {
+              if (template === 'verb') {
+                verbClassOverride = dictionaryVerbClass(check.entry)
+              } else {
+                adjectiveClassOverride = dictionaryAdjectiveClass(check.entry)
+              }
             }
           }
+        } finally {
+          savePendingRef.current = false
         }
-      } finally {
-        savePendingRef.current = false
-      }
-    } else if (template === 'kanji') {
-      if (savePendingRef.current) return
-      savePendingRef.current = true
-      try {
-        // Проверка кандзи — подсказка, а не запрет сохранения.
-        setTemplateCheck(await detectTemplateCheck(cleanFront, 'kanji'))
-      } finally {
-        savePendingRef.current = false
       }
     }
 
@@ -928,82 +934,13 @@ export function CardForm({
     }
   }
 
-  const mismatchNotice =
-    templateCheck?.status === 'kanjiCount' ? (
-      <div
-        className="base-suggestion base-suggestion--warning"
-        role="status"
-        aria-live="polite"
-      >
-        <div className="base-suggestion-head">
-          <Icon name="alert" size={14} />
-          <strong>{t('cardForm.templateMismatch')}</strong>
-        </div>
-        <p className="base-suggestion-body">
-          {t('cardForm.kanjiMismatchBody', {
-            template: cardTemplateName(t, templateCheck.suggested),
-          })}
-        </p>
-        <div className="base-suggestion-actions">
-          <button
-            type="button"
-            className="btn btn-primary btn-small"
-            onClick={() => changeTemplate(templateCheck.suggested)}
-          >
-            {t('cardForm.templateMismatchAction', {
-              template: cardTemplateName(t, templateCheck.suggested),
-            })}
-          </button>
-        </div>
-      </div>
-    ) : templateCheck?.status === 'mismatch' ? (
-      <div
-        className="base-suggestion base-suggestion--warning"
-        role="status"
-        aria-live="polite"
-      >
-        <div className="base-suggestion-head">
-          <Icon name="alert" size={14} />
-          <strong>{t('cardForm.templateMismatch')}</strong>
-        </div>
-        <p className="base-suggestion-body">
-          {t('cardForm.templateMismatchBody', {
-            pos: t(`pos.${templateCheck.kind}`),
-            template: cardTemplateName(t, templateCheck.suggested),
-          })}
-        </p>
-        <div className="base-suggestion-actions">
-          <button
-            type="button"
-            className="btn btn-primary btn-small"
-            onClick={() => changeTemplate(templateCheck.suggested)}
-          >
-            {t('cardForm.templateMismatchAction', {
-              template: cardTemplateName(t, templateCheck.suggested),
-            })}
-          </button>
-        </div>
-        <p className="field-hint">{t('cardForm.templateMismatchHint')}</p>
-      </div>
-    ) : templateCheck?.status === 'ambiguous' ? (
-      <div
-        className="base-suggestion base-suggestion--warning"
-        role="status"
-        aria-live="polite"
-      >
-        <div className="base-suggestion-head">
-          <Icon name="alert" size={14} />
-          <strong>{t('cardForm.templateAmbiguous')}</strong>
-        </div>
-        <p className="base-suggestion-body">
-          {t('cardForm.templateAmbiguousBody', {
-            list: templateCheck.kinds
-              .map((kind) => t(`pos.${kind}`))
-              .join(', '),
-          })}
-        </p>
-      </div>
-    ) : null
+  const hasMismatchNotice =
+    templateCheck?.status === 'kanjiCount' ||
+    templateCheck?.status === 'mismatch' ||
+    templateCheck?.status === 'ambiguous'
+  const mismatchNotice = hasMismatchNotice ? (
+    <TemplateCheckNotice check={templateCheck} onChangeTemplate={changeTemplate} />
+  ) : null
 
   const posUnknownNotice =
     templateCheck?.status === 'unknown' ? (
@@ -1014,106 +951,20 @@ export function CardForm({
 
   const validKanji = isSingleKanji(front.trim())
   const kanjiSections = isKanji ? (
-    <>
-      <section className="kanji-block">
-        <div className="kanji-block-head">
-          <div>
-            <h3>{t('kanjiForm.readings')}</h3>
-            <p className="field-hint">{t('kanjiForm.readingsHint')}</p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={addReading}
-          >
-            <Icon name="plus" size={14} />
-            {t('common.add')}
-          </button>
-        </div>
-        {readings.map((item, index) => (
-          <div className="kanji-row" key={item.id}>
-            <KanaInput
-              id={`reading-kana-${item.id}`}
-              value={item.kana}
-              onChange={(value) => changeReadingKana(item.id, value)}
-              mode={
-                readingModes[item.id] ??
-                guessKanaMode(item.kana, 'hiragana')
-              }
-              onModeChange={(mode) =>
-                setReadingModes((current) => ({
-                  ...current,
-                  [item.id]: mode,
-                }))
-              }
-              placeholder={index === 0 ? 'みず' : 'すい'}
-              maxLength={60}
-              ariaLabel={t('kanjiForm.readingKanaAria')}
-              compact
-            />
-            <button
-              type="button"
-              className="icon-btn danger kanji-remove"
-              onClick={() => removeReading(item.id)}
-              title={t('kanjiForm.removeReading')}
-              aria-label={t('kanjiForm.removeReading')}
-            >
-              <Icon name="x" size={16} />
-            </button>
-          </div>
-        ))}
-      </section>
-
-      <section className="kanji-block">
-        <div className="kanji-block-head">
-          <div>
-            <h3>{t('kanjiForm.words')}</h3>
-            <p className="field-hint">{t('kanjiForm.wordsHint')}</p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={() => setAddWordOpen(true)}
-            disabled={!validKanji}
-          >
-            <Icon name="plus" size={14} />
-            {t('kanjiForm.addWord')}
-          </button>
-        </div>
-        {linkedWords.length > 0 ? (
-          <div className="kanji-word-list">
-            {linkedWords.map((item) => {
-              const meaning = cardMeaning(item, t)
-              return (
-                <button
-                  type="button"
-                  className="kanji-word"
-                  key={item.id}
-                  onClick={() => setLinkedPreview(item)}
-                >
-                  <span className="kanji-word-head">
-                    <span className="kanji-word-front">{item.front}</span>
-                    <span className="kanji-word-template">
-                      {cardTemplateName(t, item.template)}
-                    </span>
-                  </span>
-                  {item.reading && (
-                    <span className="kanji-word-reading">{item.reading}</span>
-                  )}
-                  {meaning && (
-                    <span className="kanji-word-meaning">{meaning}</span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        ) : (
-          <p className="empty-note">
-            {validKanji ? t('kanjiForm.noWords') : t('kanjiForm.noKanji')}
-          </p>
-        )}
-      </section>
-    </>
+    <KanjiCardSections
+      readings={readings}
+      readingModes={readingModes}
+      onChangeKana={changeReadingKana}
+      onModeChange={(id, mode) =>
+        setReadingModes((current) => ({ ...current, [id]: mode }))
+      }
+      onAddReading={addReading}
+      onRemoveReading={removeReading}
+      linkedWords={linkedWords}
+      validKanji={validKanji}
+      onPreviewWord={setLinkedPreview}
+      onAddWord={() => setAddWordOpen(true)}
+    />
   ) : null
 
   const formsMode: 'idle' | 'notice' | 'ready' =
@@ -1124,198 +975,51 @@ export function CardForm({
         : 'idle'
   const baseSuggestion =
     baseCandidates.length > 0 ? (
-      <div className="base-suggestion" role="status" aria-live="polite">
-        <div className="base-suggestion-head">
-          <Icon name="sparkles" size={14} />
-          <strong>
-            {t(
-              template === 'verb'
-                ? 'cardForm.baseSuggestionVerb'
-                : 'cardForm.baseSuggestionAdjective',
-            )}
-          </strong>
-        </div>
-
-        {baseCandidates.length > 1 ? (
-          <div
-            className="base-suggestion-options"
-            role="radiogroup"
-            aria-label={t('cardForm.baseChoose')}
-          >
-            {baseCandidates.map((candidate, index) => (
-              <label
-                key={candidate.base}
-                className={`base-suggestion-option${
-                  index === baseCandidateIndex ? ' is-selected' : ''
-                }`}
-                onClick={() => setBaseCandidateIndex(index)}
-              >
-                <input
-                  type="radio"
-                  name="base-form-suggestion"
-                  checked={index === baseCandidateIndex}
-                  onChange={() => setBaseCandidateIndex(index)}
-                />
-                <span>{candidate.base}</span>
-                {candidate.reading && (
-                  <small>{transcriptionFor(candidate.reading)}</small>
-                )}
-              </label>
-            ))}
-          </div>
-        ) : (
-          <div className="base-suggestion-value">
-            <span>{baseCandidates[0].base}</span>
-            {baseCandidates[0].reading && (
-              <small>{transcriptionFor(baseCandidates[0].reading)}</small>
-            )}
-          </div>
-        )}
-
-        <div className="base-suggestion-actions">
-          <button
-            type="button"
-            className="btn btn-primary btn-small"
-            onClick={acceptBaseSuggestion}
-          >
-            {baseCandidates.length > 1
-              ? t('cardForm.baseUseSelected')
-              : t('cardForm.baseUse', { base: baseCandidates[0].base })}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={keepBaseSuggestion}
-          >
-            {t('cardForm.baseKeep')}
-          </button>
-        </div>
-        <p className="field-hint">{t('cardForm.baseHint')}</p>
-      </div>
+      <BaseFormSuggestion
+        kind={template === 'verb' ? 'verb' : 'adjective'}
+        candidates={baseCandidates}
+        selected={baseCandidateIndex}
+        onSelect={setBaseCandidateIndex}
+        onAccept={acceptBaseSuggestion}
+        onKeep={keepBaseSuggestion}
+        transcriptionFor={transcriptionFor}
+      />
     ) : null
-  const formsPanel =
-    template === 'verb' ? (
-      <div className="side-stack">
-        {wordKanjiPanel}
-        <FormsPanel
-          title={t('verbForm.title')}
-          hint={formsMode === 'ready' ? t('verbForm.hint') : ''}
-          resetLabel={t('verbForm.reset')}
-          canReset={formsMode === 'ready' && Boolean(front.trim())}
-          onReset={verbForms.reset}
-          classFieldId="verb-class"
-          classLabel={t('verbForm.class')}
-          classHint={t('verbForm.classHint')}
-          classValue={verbForms.cls}
-          classOptions={VERB_CLASSES.map((item) => ({
-            value: item,
-            label: t(VERB_CLASS_LABEL_KEYS[item]),
-          }))}
-          onClassChange={(value) => verbForms.changeClass(value as VerbClass)}
-          emptyLabel={front.trim() ? '' : t('verbForm.empty')}
-          fieldIdPrefix="verb-form"
-          fields={
-            formsMode === 'ready' && front.trim()
-              ? VERB_FORMS.filter(
-                  (form) =>
-                    verbForms.values.dictionary.trim() !== front.trim() ||
-                    form.key !== 'dictionary',
-                ).map((form) => ({
-                  key: form.key,
-                  label: t(form.labelKey),
-                  value: verbForms.values[form.key],
-                }))
-              : []
-          }
-          onFieldChange={(key, value) =>
-            verbForms.changeValue(key as VerbFormKey, value)
-          }
-          mode={formsMode}
-          notice={mismatchNotice ?? baseSuggestion}
-          observedForms={observedForms}
-          observedTitle={t('cardForm.observedForms')}
-          onRemoveObserved={(value) =>
-            setObservedForms((current) => current.filter((item) => item !== value))
-          }
-          removeObservedTitle={(value) =>
-            t('cardForm.observedFormRemove', { form: value })
-          }
-          onKeyDown={handleKeyDown}
-        />
-      </div>
-    ) : template === 'adjective' ? (
-      <div className="side-stack">
-        {wordKanjiPanel}
-        <FormsPanel
-          title={t('adjectiveForm.title')}
-          hint={formsMode === 'ready' ? t('adjectiveForm.hint') : ''}
-          resetLabel={t('adjectiveForm.reset')}
-          canReset={formsMode === 'ready' && Boolean(front.trim())}
-          onReset={adjectiveForms.reset}
-          classFieldId="adjective-class"
-          classLabel={t('adjectiveForm.class')}
-          classHint={t('adjectiveForm.classHint')}
-          classValue={adjectiveForms.cls}
-          classOptions={ADJECTIVE_CLASSES.map((item) => ({
-            value: item,
-            label: t(ADJECTIVE_CLASS_LABEL_KEYS[item]),
-          }))}
-          onClassChange={(value) =>
-            adjectiveForms.changeClass(value as AdjectiveClass)
-          }
-          emptyLabel={front.trim() ? '' : t('adjectiveForm.empty')}
-          fieldIdPrefix="adjective-form"
-          fields={
-            formsMode === 'ready' && front.trim()
-              ? [
-                  ...(adjectiveForms.values.dictionary.trim() !== front.trim()
-                    ? ADJECTIVE_FORMS.filter(
-                        (form) => form.key === 'dictionary',
-                      )
-                    : []),
-                  ...adjectiveFormDefs(adjectiveForms.cls),
-                ].map((form) => ({
-                  key: form.key,
-                  label: t(form.labelKey),
-                  value: adjectiveForms.values[form.key],
-                }))
-              : []
-          }
-          onFieldChange={(key, value) =>
-            adjectiveForms.changeValue(key as AdjectiveFormKey, value)
-          }
-          mode={formsMode}
-          notice={mismatchNotice ?? baseSuggestion}
-          observedForms={observedForms}
-          observedTitle={t('cardForm.observedForms')}
-          onRemoveObserved={(value) =>
-            setObservedForms((current) => current.filter((item) => item !== value))
-          }
-          removeObservedTitle={(value) =>
-            t('cardForm.observedFormRemove', { form: value })
-          }
-          onKeyDown={handleKeyDown}
-        />
-      </div>
-    ) : template === 'kanji' ? (
-      <CardSidePanel
-        title={t('kanjiForm.sideTitle')}
-        notice={mismatchNotice}
-      >
-        {kanjiSections}
-      </CardSidePanel>
-    ) : wordKanjiLinks.length > 0 ? (
-      wordKanjiPanel
-    ) : undefined
+
+  const hasSidePanel =
+    templateUsesGeneratedForms(template) ||
+    isKanji ||
+    wordKanjiLinks.length > 0
+  const formsPanel = hasSidePanel ? (
+    <CardFormSidePanel
+      template={template}
+      wordKanjiPanel={wordKanjiPanel}
+      wordKanjiLinks={wordKanjiLinks}
+      formsMode={formsMode}
+      front={front}
+      mismatchNotice={mismatchNotice}
+      baseSuggestion={baseSuggestion}
+      observedForms={observedForms}
+      onRemoveObserved={(value) =>
+        setObservedForms((current) => current.filter((item) => item !== value))
+      }
+      onKeyDown={handleKeyDown}
+      verbForms={verbForms}
+      adjectiveForms={adjectiveForms}
+      kanjiSections={kanjiSections}
+    />
+  ) : undefined
 
   const kanjiTemplateDisabled =
-    template !== 'kanji' &&
+    !isKanjiTemplate(template) &&
     Boolean(wordFront.trim()) &&
     !isSingleKanji(wordFront)
 
   const templateOptions =
     allowedTemplates ??
-    (template === 'kana' ? CARD_TEMPLATES : USER_CARD_TEMPLATES)
+    (cardTemplateCapabilities(template).user
+      ? USER_CARD_TEMPLATES
+      : CARD_TEMPLATES)
   const templateField = (
     <div className="field">
       <label htmlFor={`${idPrefix}-template`}>
@@ -1629,7 +1333,7 @@ export function CardForm({
           initialTemplate="word"
           initialFront={wordFront.trim()}
           requireContain={wordFront.trim()}
-          allowedTemplates={['word', 'verb', 'adjective']}
+          allowedTemplates={WORD_LIKE_USER_TEMPLATES}
           idPrefix="add-word"
           onClose={() => setAddWordOpen(false)}
         />

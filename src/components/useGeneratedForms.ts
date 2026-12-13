@@ -15,6 +15,16 @@ interface GeneratedFormsOptions<C extends string, K extends string> {
   generate: (front: string, cls: C, reading: string) => Record<K, string>
 }
 
+export interface GeneratedFormsState<C extends string, K extends string> {
+  cls: C
+  values: Record<K, string>
+  manual: boolean
+  setManual: (value: boolean) => void
+  changeClass: (next: C) => void
+  changeValue: (key: K, value: string) => void
+  reset: () => void
+}
+
 /**
  * Состояние редактирования генерируемых форм (глагол или прилагательное).
  * Формы пересчитываются при смене слова, чтения или класса, а ручные
@@ -31,7 +41,7 @@ export function useGeneratedForms<C extends string, K extends string>({
   initialValues,
   detect,
   generate,
-}: GeneratedFormsOptions<C, K>) {
+}: GeneratedFormsOptions<C, K>): GeneratedFormsState<C, K> {
   const [cls, setCls] = useState<C>(initialClass)
   const [values, setValues] = useState<Record<K, string>>(initialValues)
   const [manual, setManual] = useState(false)

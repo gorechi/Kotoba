@@ -1,4 +1,6 @@
 import type { AppData, TrashEntry } from '../types'
+import { isProtectedDeck } from './content'
+import { isProtectedCard } from './card-ops'
 
 /** Сколько дней корзина хранится по умолчанию. */
 export const DEFAULT_TRASH_RETENTION_DAYS = 10
@@ -34,7 +36,17 @@ export function trashCards(current: AppData, ids: Iterable<string>): AppData {
   const idSet = new Set(ids)
   if (idSet.size === 0) return current
 
-  const removed = current.cards.filter((card) => idSet.has(card.id))
+  const deckMap = new Map(
+    current.decks.map((deck) => [deck.id, deck] as const),
+  )
+  const requested = current.cards.filter((card) => idSet.has(card.id))
+  if (
+    requested.some((card) => isProtectedCard(card, deckMap.get(card.deckId)))
+  ) {
+    return current
+  }
+
+  const removed = requested
   if (removed.length === 0) return current
 
   const now = Date.now()
@@ -92,7 +104,7 @@ function trashTexts(current: AppData, ids: Iterable<string>): AppData {
  */
 export function trashDeck(current: AppData, deckId: string): AppData {
   const deck = current.decks.find((item) => item.id === deckId)
-  if (!deck) return current
+  if (!deck || isProtectedDeck(deck)) return current
 
   const now = Date.now()
   const ownCards = current.cards.filter((card) => card.deckId === deckId)

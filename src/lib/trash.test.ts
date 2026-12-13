@@ -93,6 +93,29 @@ describe('trashCards', () => {
     const next = trashCards(data, ['card-1'])
     expect(next.trash.map((entry) => entry.id)).toEqual(['card-1'])
   })
+
+  it('не удаляет карточки системной колоды', () => {
+    const data = makeData({
+      decks: [
+        makeDeck({
+          id: 'system',
+          builtin: true,
+          system: true,
+          defaultTemplate: 'kana',
+        }),
+      ],
+      cards: [
+        makeCard({
+          id: 'kana-card',
+          deckId: 'system',
+          template: 'kana',
+          front: 'あ',
+        }),
+      ],
+    })
+
+    expect(trashCards(data, ['kana-card'])).toBe(data)
+  })
 })
 
 describe('trashText', () => {
@@ -162,6 +185,22 @@ describe('trashDeck', () => {
   it('ничего не делает с неизвестной колодой', () => {
     const data = makeData()
     expect(trashDeck(data, 'missing')).toBe(data)
+  })
+
+  it('не удаляет системную колоду', () => {
+    const data = makeData({
+      decks: [
+        makeDeck({
+          id: 'system',
+          builtin: true,
+          system: true,
+          defaultTemplate: 'kana',
+        }),
+      ],
+      cards: [makeCard({ id: 'kana-card', deckId: 'system', template: 'kana' })],
+    })
+
+    expect(trashDeck(data, 'system')).toBe(data)
   })
 })
 

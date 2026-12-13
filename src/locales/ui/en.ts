@@ -982,6 +982,7 @@ export const messages: Record<string, string> = {
   "cardForm.deckPlaceholder": "Choose a deck",
   "cardForm.deckHint": "Where to save the new card.",
   "cardForm.deckError": "Choose a deck for the new card.",
+  "cardForm.protectedDeck": "Cards in the system deck cannot be edited.",
   "cardForm.requireContain": "The word must contain “{value}”.",
   "cardForm.requireContainHint": "The word must contain “{value}”.",
   "cardForm.addMore": "Add and keep going",

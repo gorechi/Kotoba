@@ -130,7 +130,8 @@ export type Route =
   | { name: 'home' }
   | { name: 'decks'; tab?: CardTemplate }
   | { name: 'deck'; deckId: string }
-  | { name: 'cards'; cardId?: string; query?: string; returnTo?: Route }
+  | { name: 'cards'; cardId?: string; returnTo?: Route }
+  | { name: 'search' }
   | { name: 'texts' }
   | { name: 'problems' }
   | { name: 'kanamap' }

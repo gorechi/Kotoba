@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Route } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
@@ -8,7 +8,10 @@ import { Icon, type IconName } from './Icon'
 interface SidebarProps {
   route: Route
   onNavigate: (route: Route) => void
-  onSearch: () => void
+  searchQuery: string
+  onSearch: (query: string) => void
+  /** Метка фокуса поиска: меняется при Ctrl+K. */
+  searchFocus?: number
   /** Тур временно разворачивает меню, не меняя выбор пользователя. */
   forceExpanded?: boolean
 }
@@ -30,10 +33,18 @@ const NAV: {
 
 const SIDEBAR_STORAGE_KEY = 'kotoba.sidebarCollapsed'
 
-export function Sidebar({ route, onNavigate, onSearch, forceExpanded }: SidebarProps) {
+export function Sidebar({
+  route,
+  onNavigate,
+  searchQuery,
+  onSearch,
+  searchFocus,
+  forceExpanded,
+}: SidebarProps) {
   const { data } = useStore()
   const { t } = useI18n()
   const days = streak(data.history, Date.now(), data.settings.dayStartHour)
+  const searchRef = useRef<HTMLInputElement>(null)
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1'
@@ -49,6 +60,15 @@ export function Sidebar({ route, onNavigate, onSearch, forceExpanded }: SidebarP
       /* настройка не критична */
     }
   }, [collapsed])
+
+  useEffect(() => {
+    if (!searchFocus) return
+    setCollapsed(false)
+    const input = searchRef.current
+    if (!input) return
+    input.focus()
+    input.select()
+  }, [searchFocus])
 
   const isCollapsed = collapsed && !forceExpanded
 
@@ -77,19 +97,26 @@ export function Sidebar({ route, onNavigate, onSearch, forceExpanded }: SidebarP
           </button>
         </div>
 
+        <label
+          className="sidebar-search"
+          title={t('search.fieldHint')}
+        >
+          <Icon name="search" size={17} />
+          <input
+            ref={searchRef}
+            type="search"
+            value={searchQuery}
+            onChange={(event) => onSearch(event.target.value)}
+            onFocus={() => {
+              if (collapsed) setCollapsed(false)
+            }}
+            placeholder={t('nav.search')}
+            aria-label={t('search.fieldAria')}
+          />
+          <kbd className="nav-kbd">Ctrl K</kbd>
+        </label>
+
         <nav className="nav" id="sidebar-nav">
-          <button
-            type="button"
-            className="nav-item nav-search"
-            onClick={onSearch}
-            data-label={t('palette.openAria')}
-            title={t('palette.openAria')}
-            aria-label={t('palette.openAria')}
-          >
-            <Icon name="search" size={19} />
-            <span className="nav-label">{t('nav.search')}</span>
-            <kbd className="nav-kbd">Ctrl K</kbd>
-          </button>
           {NAV.map((item) => (
             <button
               key={item.id}

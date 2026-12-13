@@ -30,24 +30,18 @@ import { useCardBrowserFilters } from './card-browser/useCardBrowserFilters'
 
 interface CardBrowserProps {
   focusCardId?: string
-  /** Поиск из боковой панели: единый источник запроса. */
-  query: string
-  onQueryChange: (query: string) => void
+  initialQuery?: string
   /** Вызывается при закрытии превью, открытого по focusCardId (например, возврат на «Проблемные»). */
   onCloseFocus?: () => void
 }
 
-export function CardBrowser({
-  focusCardId,
-  query,
-  onQueryChange,
-  onCloseFocus,
-}: CardBrowserProps) {
+export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBrowserProps) {
   const { data, update, trackWork } = useStore()
   const { t, locale } = useI18n()
   const now = Date.now()
 
   const {
+    query,
     setQuery,
     deckFilter,
     setDeckFilter,
@@ -70,7 +64,11 @@ export function CardBrowser({
     visibleCards,
     visibleTags,
     setVisibleCount,
-  } = useCardBrowserFilters(data.cards, data.decks, t, locale.intl, query, onQueryChange)
+  } = useCardBrowserFilters(data.cards, data.decks, t, locale.intl)
+
+  useEffect(() => {
+    if (initialQuery !== undefined) setQuery(initialQuery)
+  }, [initialQuery, setQuery])
 
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [preview, setPreview] = useState<Card | null>(null)
@@ -419,7 +417,18 @@ export function CardBrowser({
 
         <div className="browser-main">
           <section className="panel browser-toolbar">
-            <div className="browser-filter-row">
+            <div className="browser-search-row">
+              <div className="browser-search">
+                <Icon name="search" size={16} />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={t('browser.searchPlaceholder')}
+                  aria-label={t('browser.searchAria')}
+                  type="search"
+                />
+              </div>
+
               <label className="browser-select-field">
                 <span>{t('browser.deck')}</span>
                 <Select value={deckFilter} onChange={(event) => setDeckFilter(event.target.value)}>

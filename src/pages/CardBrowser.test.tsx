@@ -25,8 +25,6 @@ afterEach(() => {
   store.update.mockClear()
 })
 
-const noop = () => {}
-
 beforeEach(() => {
   const deck = makeDeck({ id: 'deck-1', defaultTemplate: 'word' })
   store.data = makeData({
@@ -39,15 +37,8 @@ beforeEach(() => {
 })
 
 describe('CardBrowser', () => {
-  it('фильтрует карточки по запросу из поиска', () => {
-    render(<CardBrowser query="ねこ" onQueryChange={noop} />)
-
-    expect(screen.getByLabelText('ねこ')).toBeTruthy()
-    expect(screen.queryByLabelText('いぬ')).toBeNull()
-  })
-
   it('меняет шаблон у выбранных карточек', () => {
-    render(<CardBrowser query="" onQueryChange={noop} />)
+    render(<CardBrowser />)
 
     fireEvent.click(screen.getByLabelText('ねこ'))
     fireEvent.click(screen.getByLabelText('いぬ'))
@@ -62,7 +53,7 @@ describe('CardBrowser', () => {
   })
 
   it('сохраняет выделение после массового действия', () => {
-    const { rerender } = render(<CardBrowser query="" onQueryChange={noop} />)
+    const { rerender } = render(<CardBrowser />)
 
     fireEvent.click(screen.getByLabelText('ねこ'))
     fireEvent.click(screen.getByLabelText('いぬ'))
@@ -73,7 +64,7 @@ describe('CardBrowser', () => {
 
     const update = store.update.mock.calls[0][0] as (current: unknown) => unknown
     store.data = update(store.data)
-    rerender(<CardBrowser query="" onQueryChange={noop} />)
+    rerender(<CardBrowser />)
 
     expect((screen.getByLabelText('ねこ') as HTMLInputElement).checked).toBe(true)
     expect((screen.getByLabelText('いぬ') as HTMLInputElement).checked).toBe(true)
@@ -81,7 +72,7 @@ describe('CardBrowser', () => {
   })
 
   it('убирает из выделения карточки, выпавшие из фильтра', async () => {
-    const { rerender } = render(<CardBrowser query="" onQueryChange={noop} />)
+    const { rerender } = render(<CardBrowser />)
 
     const statusNew = [...document.querySelectorAll('.status-filter-btn')].find(
       (button) => button.textContent.trim() === 'browser.statusNew',
@@ -92,7 +83,7 @@ describe('CardBrowser', () => {
 
     const update = store.update.mock.calls[0][0] as (current: unknown) => unknown
     store.data = update(store.data)
-    rerender(<CardBrowser query="" onQueryChange={noop} />)
+    rerender(<CardBrowser />)
 
     await waitFor(() => {
       expect(document.querySelector('.browser-bulk')).toBeNull()

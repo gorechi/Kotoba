@@ -131,6 +131,7 @@ export type Route =
   | { name: 'decks'; tab?: CardTemplate }
   | { name: 'deck'; deckId: string }
   | { name: 'cards'; cardId?: string; returnTo?: Route }
+  | { name: 'search' }
   | { name: 'texts' }
   | { name: 'problems' }
   | { name: 'kanamap' }

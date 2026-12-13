@@ -19,10 +19,12 @@ interface CardPreviewProps {
   card: Card
   deck?: Deck
   onClose: () => void
+  /** Показывает действие «Редактировать» в подвале. */
+  onEdit?: () => void
 }
 
 /** Модалка просмотра карточки — общая для «Карточек» и экрана колоды. */
-export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
+export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
   const { t } = useI18n()
   const { data } = useStore()
   const [kanjiPreview, setKanjiPreview] = useState<Card | null>(null)
@@ -63,9 +65,17 @@ export function CardPreview({ card, deck, onClose }: CardPreviewProps) {
       className={hasForms ? 'modal-preview-forms' : undefined}
       side={side}
       footer={
-        <button className="btn btn-ghost" onClick={onClose}>
-          {t('common.close')}
-        </button>
+        <>
+          {onEdit && (
+            <button className="btn btn-ghost" onClick={onEdit}>
+              <Icon name="pencil" size={15} />
+              {t('search.editCard')}
+            </button>
+          )}
+          <button className="btn btn-ghost" onClick={onClose}>
+            {t('common.close')}
+          </button>
+        </>
       }
     >
       <div className="browser-preview">

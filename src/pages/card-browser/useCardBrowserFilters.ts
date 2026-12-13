@@ -15,10 +15,8 @@ export function useCardBrowserFilters(
   decks: Deck[],
   t: Translate,
   intl: string,
-  query: string,
-  onQueryChange: (query: string) => void,
 ) {
-  const setQuery = onQueryChange
+  const [query, setQuery] = useState('')
   const [deckFilter, setDeckFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusKey>('all')

@@ -99,7 +99,7 @@ export function Sidebar({
 
         <label
           className="sidebar-search"
-          title={t('browser.searchPlaceholder')}
+          title={t('search.fieldHint')}
         >
           <Icon name="search" size={17} />
           <input
@@ -111,7 +111,7 @@ export function Sidebar({
               if (collapsed) setCollapsed(false)
             }}
             placeholder={t('nav.search')}
-            aria-label={t('browser.searchAria')}
+            aria-label={t('search.fieldAria')}
           />
           <kbd className="nav-kbd">Ctrl K</kbd>
         </label>

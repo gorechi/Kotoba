@@ -20,6 +20,9 @@ const DeckDetail = lazy(() =>
 const CardBrowser = lazy(() =>
   import('./pages/CardBrowser').then((module) => ({ default: module.CardBrowser })),
 )
+const SearchResults = lazy(() =>
+  import('./pages/SearchResults').then((module) => ({ default: module.SearchResults })),
+)
 const Stats = lazy(() => import('./pages/Stats').then((module) => ({ default: module.Stats })))
 const Data = lazy(() => import('./pages/Data').then((module) => ({ default: module.Data })))
 const Settings = lazy(() =>
@@ -218,12 +221,13 @@ function Shell() {
   const navigate = (next: Route) => {
     setShortcutsOpen(false)
     setSession(null)
+    setSearchQuery('')
     setRoute(next)
   }
 
   const changeSearch = (query: string) => {
     setSearchQuery(query)
-    if (query.trim() && route.name !== 'cards') setRoute({ name: 'cards' })
+    if (query.trim() && route.name !== 'search') setRoute({ name: 'search' })
   }
 
   const showTourStep = (index: number) => {
@@ -459,10 +463,11 @@ function Shell() {
             {route.name === 'cards' && (
               <CardBrowser
                 focusCardId={route.cardId}
-                query={searchQuery}
-                onQueryChange={setSearchQuery}
                 onCloseFocus={route.returnTo ? () => navigate(route.returnTo!) : undefined}
               />
+            )}
+            {route.name === 'search' && (
+              <SearchResults key={searchQuery} query={searchQuery} />
             )}
             {route.name === 'texts' && <Texts />}
             {route.name === 'problems' && (

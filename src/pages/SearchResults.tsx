@@ -1,36 +1,24 @@
 import { useMemo, useState } from 'react'
-import type { Card, TextDocument } from '../types'
+import type { Card } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardSearchText } from '../lib/card-browser'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { canEditCard } from '../lib/card-ops'
 import { cardTemplateName } from '../lib/card-templates'
+import {
+  normalizeSearchText,
+  textMatchesQuery,
+  textSearchSnippet,
+} from '../lib/text-search'
 import { Icon } from '../components/Icon'
 import { CardPreview } from '../components/CardPreview'
 import { CardForm } from '../components/CardForm'
 import { TextReader } from '../components/TextReader'
+import { useOpenText } from '../components/useOpenText'
 
 const CARD_PAGE = 40
 const TEXT_PAGE = 20
-
-function normalize(value: string): string {
-  return value.toLowerCase().replace(/\s+/g, ' ').trim()
-}
-
-/** Фрагмент текста вокруг первого совпадения, чтобы результат был узнаваемым. */
-function textSnippet(text: TextDocument, search: string): string {
-  const body = text.body.replace(/\s+/g, ' ').trim()
-  const index = search ? body.toLowerCase().indexOf(search) : -1
-  if (index < 0) {
-    return body.length > 180 ? `${body.slice(0, 180)}…` : body
-  }
-  const start = Math.max(0, index - 60)
-  const end = Math.min(body.length, index + search.length + 120)
-  return `${start > 0 ? '…' : ''}${body.slice(start, end)}${
-    end < body.length ? '…' : ''
-  }`
-}
 
 interface SearchResultsProps {
   query: string
@@ -39,13 +27,13 @@ interface SearchResultsProps {
 export function SearchResults({ query }: SearchResultsProps) {
   const { data } = useStore()
   const { t, locale } = useI18n()
+  const { openText, setOpenTextId } = useOpenText(data.texts)
   const [preview, setPreview] = useState<Card | null>(null)
   const [editing, setEditing] = useState<Card | null>(null)
-  const [openTextId, setOpenTextId] = useState<string | null>(null)
   const [cardLimit, setCardLimit] = useState(CARD_PAGE)
   const [textLimit, setTextLimit] = useState(TEXT_PAGE)
 
-  const search = normalize(query)
+  const search = normalizeSearchText(query)
 
   const deckMap = useMemo(
     () => new Map(data.decks.map((deck) => [deck.id, deck])),
@@ -70,16 +58,10 @@ export function SearchResults({ query }: SearchResultsProps) {
     return data.texts
       .filter((text) => {
         const story = text.storyId ? storyTitles.get(text.storyId) ?? '' : ''
-        return normalize(
-          `${text.title} ${text.source ?? ''} ${story} ${text.body}`,
-        ).includes(search)
+        return textMatchesQuery(text, search, story)
       })
       .sort((a, b) => b.createdAt - a.createdAt)
   }, [data.texts, search, storyTitles])
-
-  const openText = openTextId
-    ? data.texts.find((text) => text.id === openTextId)
-    : undefined
 
   if (openText) {
     return <TextReader text={openText} onBack={() => setOpenTextId(null)} />
@@ -203,7 +185,7 @@ export function SearchResults({ query }: SearchResultsProps) {
                       <span className="search-text-body">
                         <span className="search-result-title">{text.title}</span>
                         <span className="search-result-preview">
-                          {textSnippet(text, search)}
+                          {textSearchSnippet(text, search)}
                         </span>
                         <span className="search-result-meta">
                           {story && <span>{story}</span>}

@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon'
 import { Select } from '../components/Select'
 import { TextForm } from '../components/TextForm'
 import { TextReader } from '../components/TextReader'
+import { useOpenText } from '../components/useOpenText'
 
 function textPreview(body: string): string {
   const compact = body.replace(/\s+/g, ' ').trim()
@@ -22,8 +23,8 @@ interface FormState {
 export function Texts() {
   const { data, update } = useStore()
   const { t, locale } = useI18n()
+  const { openText, setOpenTextId } = useOpenText(data.texts)
   const [form, setForm] = useState<FormState | null>(null)
-  const [openTextId, setOpenTextId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<TextDocument | null>(null)
   const [storyFilter, setStoryFilter] = useState('all')
   const [notice, setNotice] = useState<string | null>(null)
@@ -82,10 +83,6 @@ export function Texts() {
     const timer = window.setTimeout(() => setNotice(null), 4000)
     return () => window.clearTimeout(timer)
   }, [notice])
-
-  const openText = openTextId
-    ? data.texts.find((text) => text.id === openTextId)
-    : undefined
 
   if (openText) {
     return <TextReader text={openText} onBack={() => setOpenTextId(null)} />

@@ -241,6 +241,7 @@
 }
 
 .sidebar-search {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -287,15 +288,20 @@
 }
 
 .sidebar.is-collapsed .sidebar-search {
-  justify-content: center;
-  padding: 0;
+  padding: 0 11px;
 }
 
 .sidebar.is-collapsed .sidebar-search input {
-  flex: 0 0 0;
-  width: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   padding: 0;
   opacity: 0;
+}
+
+.sidebar.is-collapsed .sidebar-search .nav-kbd {
+  display: none;
 }
 
 .nav-kbd {

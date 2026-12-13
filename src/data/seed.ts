@@ -3,6 +3,7 @@ import { freshSrs, STANDARD_SRS_SETTINGS } from '../lib/srs'
 import { DEFAULT_DECK_SETTINGS } from '../lib/deck-settings'
 import { detectSystemLocale } from '../lib/i18n'
 import { detectKanaScript } from '../lib/kana-script'
+import { DATA_VERSION } from '../lib/data-version'
 import {
   HIRAGANA_BASIC,
   HIRAGANA_VOICED,
@@ -50,7 +51,7 @@ export function createBaseSeedData(now = Date.now()) {
   ]
 
   return {
-    version: 2 as const,
+    version: DATA_VERSION,
     decks,
     cards,
     texts: [],

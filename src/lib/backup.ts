@@ -1,5 +1,6 @@
 import type { AppData, Card, Deck } from '../types'
 import { normalizeData, normalizeImported } from './normalize'
+import { DATA_VERSION } from './data-version'
 import { uid } from './utils'
 
 export type BackupImportMode = 'replace' | 'merge'
@@ -47,9 +48,18 @@ export function inspectBackup(raw: unknown): BackupInspection {
     return { ok: false, error: 'not-object', ...EMPTY_INSPECTION }
   }
 
-  // Поддерживаем текущие копии (version 2) и старые/легаси-файлы без версии.
-  if (raw.version !== undefined && raw.version !== 1 && raw.version !== 2) {
-    return { ok: false, error: 'unsupported-version', ...EMPTY_INSPECTION }
+  // Поддерживаем текущую схему и старые/легаси-файлы без версии.
+  // Копию из будущей версии приложение не обязано понимать.
+  if (raw.version !== undefined) {
+    const version = raw.version
+    if (
+      typeof version !== 'number' ||
+      !Number.isInteger(version) ||
+      version < 1 ||
+      version > DATA_VERSION
+    ) {
+      return { ok: false, error: 'unsupported-version', ...EMPTY_INSPECTION }
+    }
   }
 
   if (!Array.isArray(raw.decks)) {

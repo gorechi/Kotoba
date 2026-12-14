@@ -155,16 +155,36 @@ export function buildTextMarks(
   const boundaries = tokens
     ? new Set([...tokens.map((token) => token.start), body.length])
     : wordBoundaries(body)
-  const words = splitWords(body)
-  const starts = words.map((word) => word.start)
+  const words = tokens ? [] : splitWords(body)
+  const starts = tokens
+    ? tokens
+        .filter(
+          (token) => token.kind !== 'space' && token.kind !== 'punctuation',
+        )
+        .map((token) => token.start)
+    : words.map((word) => word.start)
+  const tokenEnds = tokens
+    ? new Map(
+        tokens
+          .filter((token) => token.kind === 'word')
+          .map((token) => [token.start, token.end]),
+      )
+    : null
   const wordAt = new Map(words.map((word) => [word.start, word.text]))
-  const wordStarts = new Set(
-    words.filter((word) => word.wordLike).map((word) => word.start),
-  )
+  const wordStarts = tokens
+    ? new Set(
+        tokens
+          .filter((token) => token.kind === 'word')
+          .map((token) => token.start),
+      )
+    : new Set(
+        words.filter((word) => word.wordLike).map((word) => word.start),
+      )
   const deinflectCache = new Map<string, string[]>()
 
   const canStartDeinflection = (start: number): boolean => {
     if (!wordStarts.has(start)) return false
+    if (tokens) return true
     const word = wordAt.get(start)
     return !word || !isAuxiliaryFragment(body, start, word)
   }
@@ -175,13 +195,41 @@ export function buildTextMarks(
     return candidates.find(
       (item) =>
         body.startsWith(item.front, start) &&
-        (!boundaries || boundaries.has(start + item.front.length)),
+        (!boundaries ||
+          (boundaries.has(start) &&
+            boundaries.has(start + item.front.length))),
     )
   }
 
   const deinflectedAt = (
     start: number,
   ): { end: number; cardIds: string[] } | null => {
+    if (tokenEnds) {
+      const tokenEnd = tokenEnds.get(start)
+      if (!tokenEnd) return null
+      for (let end = tokenEnd; end > start + 1; end -= 1) {
+        const surface = body.slice(start, end)
+        if (!isInflectable(surface)) continue
+
+        let forms = deinflectCache.get(surface)
+        if (!forms) {
+          forms = deinflect(surface)
+          deinflectCache.set(surface, forms)
+        }
+
+        const cardIds: string[] = []
+        for (const form of forms) {
+          const ids = grouped.get(form)
+          if (!ids) continue
+          for (const id of ids) {
+            if (!cardIds.includes(id)) cardIds.push(id)
+          }
+        }
+        if (cardIds.length > 0) return { end: tokenEnd, cardIds }
+      }
+      return null
+    }
+
     const limit = Math.min(body.length, start + MAX_SPAN)
     let stop = limit
     for (let index = start; index < limit; index += 1) {

@@ -150,13 +150,18 @@ function trailingTokensFor(
   )
 }
 
+const INFLECTION_PARTICLES = new Set(['て', 'で', 'ば', 'ながら', 'たり', 'だり'])
+
 function isAttachablePart(token: AnalyzedToken): boolean {
-  if (token.pos === '助動詞') return true
-  if (token.pos === '助詞' && token.posDetail1 === '接続助詞') return true
+  if (token.pos === '助動詞') return token.surface !== 'で'
+  if (token.pos === '助詞' && INFLECTION_PARTICLES.has(token.surface)) {
+    return (
+      token.posDetail1 === '接続助詞' || token.posDetail1 === '並立助詞'
+    )
+  }
+  if (token.pos === '名詞') return token.posDetail1 === '接尾'
   return (
-    (token.pos === '動詞' ||
-      token.pos === '形容詞' ||
-      token.pos === '名詞') &&
+    (token.pos === '動詞' || token.pos === '形容詞') &&
     (token.posDetail1 === '接尾' || token.posDetail1 === '非自立')
   )
 }
@@ -335,7 +340,31 @@ export async function analyzeWordHint(
     const likelyFromToken =
       mainKind && mainKind !== 'other' ? mainKind : undefined
 
-    const found = await lookupDictionaryForm(selectedSurface)
+    let found = await lookupDictionaryForm(selectedSurface)
+    if (!found && mainBase && mainBase !== selectedSurface && main) {
+      const beforeMain = overlapping.filter(
+        (token) => token.end <= main.start,
+      )
+      const afterMain = overlapping.filter(
+        (token) => token.start >= main.end,
+      )
+      if (
+        beforeMain.length === 0 &&
+        afterMain.length > 0 &&
+        afterMain.every(isAttachablePart)
+      ) {
+        const mainEntry = await lookupDictionaryWord(mainBase)
+        if (mainEntry) {
+          found = {
+            entry: mainEntry,
+            exact: false,
+            base: mainBase,
+            forcedKind:
+              mainKind && mainKind !== 'other' ? mainKind : undefined,
+          }
+        }
+      }
+    }
     if (!found) return { status: 'unknown', surface: selectedSurface }
     const entry = found.entry
 

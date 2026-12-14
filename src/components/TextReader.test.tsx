@@ -356,7 +356,7 @@ describe('TextReader', () => {
     expect(screen.queryByText('texts.createCard')).toBeNull()
   })
 
-  it('находит глагол в изменённой форме', () => {
+  it('находит глагол в изменённой форме', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'go',
@@ -370,9 +370,10 @@ describe('TextReader', () => {
     render(<TextReader text={text} onBack={() => {}} />)
     fireEvent.click(screen.getByText('texts.cardsMode'))
 
+    await waitFor(() => {
+      expect(document.querySelector('.text-mark')?.textContent).toBe('行きました')
+    })
     const mark = document.querySelector('.text-mark') as HTMLElement
-    expect(mark?.textContent).toBe('行きました')
-
     fireEvent.click(mark)
     expect(screen.getByText('идти')).toBeTruthy()
     expect(screen.queryByText('texts.createCard')).toBeNull()

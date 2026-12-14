@@ -142,6 +142,52 @@ describe('buildTextMarks', () => {
     ])
   })
 
+  it('не ставит пометку на кусок формы и расширяет пометку до всего слова', async () => {
+    const text = '着きました。'
+    const tokens = buildTextTokens(await analyze(text), text)
+    const shita = makeCard({ id: 'shita', front: 'した' })
+    const arrive = makeCard({ id: 'arrive', front: '着く' })
+
+    expect(buildTextMarks(text, [shita], tokens)).toEqual([])
+    expect(buildTextMarks(text, [arrive], tokens)).toEqual([
+      { start: 0, end: 5, cardIds: ['arrive'] },
+    ])
+  })
+
+  it('не ставит пометку на связку внутри слова с суффиксом', async () => {
+    const text = '工事中で、'
+    const tokens = buildTextTokens(await analyze(text), text)
+    const de = makeCard({ id: 'de', front: 'で' })
+    const construction = makeCard({ id: 'construction', front: '工事中' })
+
+    expect(buildTextMarks(text, [de], tokens)).toEqual([
+      { start: 3, end: 4, cardIds: ['de'] },
+    ])
+    expect(buildTextMarks(text, [construction], tokens)).toEqual([
+      { start: 0, end: 3, cardIds: ['construction'] },
+    ])
+  })
+
+  it('выравнивает автоматические пометки по границам слов', async () => {
+    const text = '着きました。駅で待ちましたが、来ません。'
+    const tokens = buildTextTokens(await analyze(text), text)
+    const cards = ['した', 'せん', 'が', 'で'].map((front, index) =>
+      makeCard({ id: `card-${index}`, front }),
+    )
+    const marks = buildTextMarks(text, cards, tokens)
+    const boundaries = new Set([
+      ...tokens.map((token) => token.start),
+      text.length,
+    ])
+
+    expect(marks.every((mark) => boundaries.has(mark.start))).toBe(true)
+    expect(marks.every((mark) => boundaries.has(mark.end))).toBe(true)
+    expect(marks.map((mark) => text.slice(mark.start, mark.end))).toEqual([
+      'で',
+      'が',
+    ])
+  })
+
   it('точное совпадение важнее деинфлексии', () => {
     const student = makeCard({ id: 'student', front: '学生' })
 

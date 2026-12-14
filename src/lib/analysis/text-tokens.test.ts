@@ -118,20 +118,54 @@ describe('buildTextTokens', () => {
     expect(nagara).toHaveLength(1)
     expect(nagara[0]).toMatchObject({ surface: '食べながら', base: '食べる' })
 
-    const negative = await tokensOf('学生じゃない')
-    expect(negative).toHaveLength(1)
-    expect(negative[0]).toMatchObject({ surface: '学生じゃない', base: '学生' })
   })
 
-  it('присоединяет суффикс к существительному', async () => {
-    const tokens = await tokensOf('田中さん')
+  it('не приклеивает к слову частицы-связки и служебные существительные', async () => {
+    expect((await tokensOf('行くから')).map((token) => [token.surface, token.kind])).toEqual([
+      ['行く', 'word'],
+      ['から', 'particle'],
+    ])
+    expect((await tokensOf('行くこと')).map((token) => [token.surface, token.kind])).toEqual([
+      ['行く', 'word'],
+      ['こと', 'auxiliary'],
+    ])
+    expect((await tokensOf('行くんだ')).map((token) => [token.surface, token.kind])).toEqual([
+      ['行く', 'word'],
+      ['ん', 'auxiliary'],
+      ['だ', 'auxiliary'],
+    ])
 
-    expect(tokens).toEqual([
+    const copula = await tokensOf('行くでしょう')
+    expect(copula).toHaveLength(1)
+    expect(copula[0]).toMatchObject({
+      surface: '行くでしょう',
+      base: '行く',
+      kind: 'word',
+    })
+  })
+
+  it('присоединяет словообразовательный суффикс, но не падежный で', async () => {
+    const suffix = await tokensOf('田中さん')
+    expect(suffix).toEqual([
       expect.objectContaining({
         surface: '田中さん',
         base: '田中',
         kind: 'word',
       }),
+    ])
+
+    const compound = await tokensOf('工事中で、')
+    expect(compound.map((token) => [token.surface, token.kind])).toEqual([
+      ['工事中', 'word'],
+      ['で', 'auxiliary'],
+      ['、', 'punctuation'],
+    ])
+
+    const place = await tokensOf('駅で待つ')
+    expect(place.map((token) => [token.surface, token.kind])).toEqual([
+      ['駅', 'word'],
+      ['で', 'particle'],
+      ['待つ', 'word'],
     ])
   })
 

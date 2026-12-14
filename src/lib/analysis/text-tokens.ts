@@ -55,32 +55,39 @@ function isPrefix(token: AnalyzedToken): boolean {
   return token.pos === '接頭詞'
 }
 
+/** Частицы, которые входят в форму слова, а не начинают новую часть фразы. */
+const INFLECTION_PARTICLES = new Set(['て', 'で', 'ば', 'ながら', 'たり', 'だり'])
+
 function isAttachableParticle(token: AnalyzedToken): boolean {
-  if (token.pos !== '助詞') return false
-  if (token.posDetail1 === '接続助詞') return true
+  if (token.pos !== '助詞' || !INFLECTION_PARTICLES.has(token.surface)) {
+    return false
+  }
   return (
-    token.posDetail1 === '並立助詞' &&
-    (token.surface === 'たり' || token.surface === 'だり')
+    token.posDetail1 === '接続助詞' || token.posDetail1 === '並立助詞'
   )
+}
+
+function isDependentNoun(token: AnalyzedToken): boolean {
+  return token.pos === '名詞' && token.posDetail1 === '非自立'
 }
 
 function isAttachableSuffix(token: AnalyzedToken): boolean {
-  if (
-    token.pos !== '動詞' &&
-    token.pos !== '形容詞' &&
-    token.pos !== '名詞'
-  ) {
-    return false
-  }
+  if (token.pos === '名詞') return token.posDetail1 === '接尾'
+  if (token.pos !== '動詞' && token.pos !== '形容詞') return false
   return token.posDetail1 === '非自立' || token.posDetail1 === '接尾'
 }
 
-function isAttachable(token: AnalyzedToken): boolean {
+function isAuxiliaryToken(token: AnalyzedToken): boolean {
   return (
     token.pos === '助動詞' ||
-    isAttachableParticle(token) ||
-    isAttachableSuffix(token)
+    isAttachableSuffix(token) ||
+    isAttachableParticle(token)
   )
+}
+
+function isAttachable(token: AnalyzedToken): boolean {
+  if (token.pos === '助動詞') return token.surface !== 'で'
+  return isAttachableParticle(token) || isAttachableSuffix(token)
 }
 
 function isSuruVerb(token: AnalyzedToken): boolean {
@@ -160,7 +167,11 @@ function standaloneToken(segment: Segment): TextToken {
   if (isSpace(token)) return baseToken(segment, 'space')
   if (isPunctuation(token)) return baseToken(segment, 'punctuation')
   if (isParticle(token)) return baseToken(segment, 'particle')
-  if (isPrefix(token) || isAttachable(token)) {
+  if (
+    isPrefix(token) ||
+    isAuxiliaryToken(token) ||
+    isDependentNoun(token)
+  ) {
     return baseToken(segment, 'auxiliary')
   }
   return baseToken(segment, 'word')
@@ -241,7 +252,10 @@ function buildGroup(segments: Segment[], start: number): {
   if (isParticle(first.token)) {
     return { token: standaloneToken(first), next: start + 1 }
   }
-  if (isAttachable(first.token)) {
+  if (
+    isAuxiliaryToken(first.token) ||
+    isDependentNoun(first.token)
+  ) {
     return { token: standaloneToken(first), next: start + 1 }
   }
 
@@ -255,7 +269,8 @@ function buildGroup(segments: Segment[], start: number): {
       !isSpace(nextSegment.token) &&
       !isPunctuation(nextSegment.token) &&
       !isParticle(nextSegment.token) &&
-      !isAttachable(nextSegment.token) &&
+      !isAuxiliaryToken(nextSegment.token) &&
+      !isDependentNoun(nextSegment.token) &&
       !isPrefix(nextSegment.token)
     ) {
       parts.push(first, nextSegment)
@@ -285,16 +300,6 @@ function buildGroup(segments: Segment[], start: number): {
         continue
       }
       break
-    }
-    if (
-      token.pos === '助詞' &&
-      (token.surface === 'じゃ' || token.surface === 'では')
-    ) {
-      const after = segments[index + 1]?.token
-      if (!after || !isAttachable(after)) break
-      parts.push(next)
-      index += 1
-      continue
     }
     if (!isAttachable(token)) break
     parts.push(next)

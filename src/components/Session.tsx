@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { QueueItem, Rating, RatingUndo, StudyMode } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
@@ -10,6 +11,15 @@ import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
 import { requeueAgain } from '../lib/session-queue'
 import { formatDuration } from '../lib/utils'
 import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
+import {
+  answerMaxLength,
+  answerPromptSurface,
+  buildAnswerTargets,
+  checkAnswer,
+  diffAnswerText,
+  displayAnswerText,
+  type AnswerCheckResult,
+} from '../lib/answer-check'
 import { FitText } from './FitText'
 import { ReadingTypeBadge } from './ReadingTypeBadge'
 import { Icon } from './Icon'
@@ -23,6 +33,10 @@ const RATINGS: { rating: Rating; labelKey: string; key: string }[] = [
   { rating: 'good', labelKey: 'session.ratings.good', key: '3' },
   { rating: 'easy', labelKey: 'session.ratings.easy', key: '4' },
 ]
+
+const RATING_BY_KEY: Record<string, Rating> = Object.fromEntries(
+  RATINGS.map((item) => [item.key, item.rating]),
+)
 
 interface SessionProps {
   deckId: string
@@ -40,6 +54,8 @@ interface SessionStats {
   correct: number
   newCards: number
   startedAt: number
+  inputAttempts: number
+  inputCorrect: number
 }
 
 interface MistakeEntry {
@@ -57,6 +73,8 @@ interface SessionSnapshot {
   stats: SessionStats
   mistakes: MistakeEntry[]
   shownAt: number
+  answerValue: string
+  answerStatus: AnswerCheckResult | null
 }
 
 const RATING_LABEL_KEY: Record<Rating, string> = {
@@ -75,7 +93,7 @@ export function Session({
   onRestart,
   onClose,
 }: SessionProps) {
-  const { data, rateCard, undoRating, update } = useStore()
+  const { data, rateCard, undoRating, update, setSettings } = useStore()
   const { t } = useI18n()
   const [queue, setQueue] = useState<QueueItem[]>(items)
   const [pos, setPos] = useState(0)
@@ -86,7 +104,14 @@ export function Session({
     correct: 0,
     newCards: 0,
     startedAt: Date.now(),
+    inputAttempts: 0,
+    inputCorrect: 0,
   })
+  const [answerValue, setAnswerValue] = useState('')
+  const [answerStatus, setAnswerStatus] = useState<AnswerCheckResult | null>(null)
+  const answerInputRef = useRef<HTMLInputElement>(null)
+  const answerNextRef = useRef<HTMLButtonElement>(null)
+  const focusAnswerAfterUndoRef = useRef(false)
   const [lastRating, setLastRating] = useState<SessionSnapshot | null>(null)
   const [mistakes, setMistakes] = useState<MistakeEntry[]>([])
   const [mnemonicOpen, setMnemonicOpen] = useState(false)
@@ -101,9 +126,29 @@ export function Session({
   const card = current ? data.cards.find((item) => item.id === current.cardId) : undefined
   const meaningText = card ? cardMeaning(card, t) : ''
   const studyScript = data.settings.studyScript
-  const frontSurfaces = card ? cardSurfaces(card, studyScript) : undefined
-  const frontPrimary = frontSurfaces?.primary ?? card?.front ?? ''
-  const frontSecondary = frontSurfaces?.secondary
+  const readingInputOn = mode === 'reading' && data.settings.readingInput
+  const answerTargets = useMemo(
+    () => (card && readingInputOn ? buildAnswerTargets(card) : []),
+    [card, readingInputOn],
+  )
+  const answerInputAvailable = readingInputOn && answerTargets.length > 0
+  const answerChecked = answerInputAvailable && answerStatus !== null
+  const baseSurfaces = card ? cardSurfaces(card, studyScript) : undefined
+  const frontPrimary =
+    answerInputAvailable && card
+      ? answerPromptSurface(card)
+      : baseSurfaces?.primary ?? card?.front ?? ''
+  const frontSecondary = answerInputAvailable ? undefined : baseSurfaces?.secondary
+  const answerMaxInputLength = answerInputAvailable
+    ? answerMaxLength(answerTargets)
+    : undefined
+  const suggestedRating: Rating = answerStatus === 'correct' ? 'good' : 'again'
+  const enteredAnswerDisplay = displayAnswerText(answerValue)
+  const expectedAnswerDisplay = answerTargets[0]?.display ?? ''
+  const answerDiff =
+    answerChecked && answerStatus !== 'correct'
+      ? diffAnswerText(enteredAnswerDisplay, expectedAnswerDisplay)
+      : null
   const cardShowsForms = card ? showsFormsOnStudyCard(card, data.settings) : false
   // Поле мнемоники есть у всех карточек, не только у встроенной каны.
   const canUseMnemonic = Boolean(card)
@@ -157,6 +202,30 @@ export function Session({
     setReadingRevealed(false)
     setEditingCard(false)
   }, [card?.id, pos])
+
+  useEffect(() => {
+    if (!answerInputAvailable || answerStatus !== null || revealed) return
+    if (editingCard || mnemonicEditing) return
+    answerInputRef.current?.focus()
+  }, [
+    answerInputAvailable,
+    answerStatus,
+    editingCard,
+    mnemonicEditing,
+    revealed,
+    card?.id,
+    pos,
+  ])
+
+  useEffect(() => {
+    if (!answerChecked) return
+    if (focusAnswerAfterUndoRef.current) {
+      focusAnswerAfterUndoRef.current = false
+      answerInputRef.current?.focus()
+      return
+    }
+    answerNextRef.current?.focus()
+  }, [answerChecked, answerStatus])
 
   useEffect(() => {
     if (!suspendedNotice) return
@@ -217,6 +286,8 @@ export function Session({
     setSuspendedNotice(cardId)
     setRevealed(false)
     setEditingCard(false)
+    setAnswerValue('')
+    setAnswerStatus(null)
     if (pos >= nextQueue.length) setFinished(true)
     else shownAt.current = Date.now()
   }
@@ -252,7 +323,15 @@ export function Session({
     (rating: Rating) => {
       if (finished || !current || !card) return
       const elapsed = Date.now() - shownAt.current
-      const ratingUndo = rateCard(card.id, rating, elapsed, mode)
+      const inputAttempt = answerInputAvailable && answerStatus !== null
+      const inputCorrect = inputAttempt && answerStatus === 'correct'
+      const ratingUndo = rateCard(
+        card.id,
+        rating,
+        elapsed,
+        mode,
+        inputAttempt ? { correct: inputCorrect } : undefined,
+      )
       if (ratingUndo) {
         setLastRating({
           data: ratingUndo,
@@ -264,9 +343,11 @@ export function Session({
           stats,
           mistakes,
           shownAt: shownAt.current,
+          answerValue,
+          answerStatus,
         })
       }
-      if (rating === 'again') {
+      if (rating === 'again' || (inputAttempt && !inputCorrect)) {
         setMistakes((prev) => {
           const existing = prev.find((entry) => entry.cardId === card.id)
           if (existing) {
@@ -283,6 +364,8 @@ export function Session({
         reviews: prev.reviews + 1,
         correct: prev.correct + (rating === 'again' ? 0 : 1),
         newCards: prev.newCards + (current.isNew ? 1 : 0),
+        inputAttempts: prev.inputAttempts + (inputAttempt ? 1 : 0),
+        inputCorrect: prev.inputCorrect + (inputCorrect ? 1 : 0),
       }))
 
       let nextQueue = queue
@@ -295,6 +378,8 @@ export function Session({
         if (nextQueue !== queue) setQueue(nextQueue)
       }
 
+      setAnswerValue('')
+      setAnswerStatus(null)
       if (pos + 1 >= nextQueue.length) {
         setFinished(true)
       } else {
@@ -303,7 +388,21 @@ export function Session({
         shownAt.current = Date.now()
       }
     },
-    [card, current, finished, mistakes, mode, pos, queue, rateCard, revealed, stats],
+    [
+      answerInputAvailable,
+      answerStatus,
+      answerValue,
+      card,
+      current,
+      finished,
+      mistakes,
+      mode,
+      pos,
+      queue,
+      rateCard,
+      revealed,
+      stats,
+    ],
   )
 
   const undoLastRating = useCallback(() => {
@@ -315,6 +414,9 @@ export function Session({
     setFinished(lastRating.finished)
     setStats(lastRating.stats)
     setMistakes(lastRating.mistakes)
+    setAnswerValue(lastRating.answerValue)
+    setAnswerStatus(lastRating.answerStatus)
+    focusAnswerAfterUndoRef.current = lastRating.answerStatus !== null
     shownAt.current = lastRating.shownAt
     setLastRating(null)
   }, [lastRating, undoRating])
@@ -325,22 +427,75 @@ export function Session({
     void speakJa(speakText, { reportErrors: false })
   }, [data.settings.ttsAutoplay, mode, speakText])
 
+  const submitAnswer = useCallback(() => {
+    if (!answerInputAvailable || answerStatus !== null || revealed) return
+    if (!answerValue.trim()) return
+    setAnswerStatus(checkAnswer(answerTargets, answerValue))
+    autoplaySpeak()
+  }, [answerInputAvailable, answerStatus, answerTargets, answerValue, autoplaySpeak, revealed])
+
+  const handleAnswerKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLInputElement>) => {
+      if (answerStatus !== null) {
+        if (event.key === 'Escape') {
+          event.currentTarget.blur()
+          return
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          rate(suggestedRating)
+          return
+        }
+        const rating = RATING_BY_KEY[event.key]
+        if (rating) {
+          event.preventDefault()
+          rate(rating)
+        }
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        if (answerValue) setAnswerValue('')
+        else event.currentTarget.blur()
+        return
+      }
+      if (event.key !== 'Enter') return
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return
+      event.preventDefault()
+      submitAnswer()
+    },
+    [answerStatus, answerValue, rate, submitAnswer, suggestedRating],
+  )
+
+  const toggleInput = useCallback(() => {
+    if (mode !== 'reading') return
+    const next = !data.settings.readingInput
+    setSettings({ readingInput: next })
+    setAnswerValue('')
+    setAnswerStatus(null)
+    setRevealed(false)
+    setReadingRevealed(false)
+  }, [data.settings.readingInput, mode, setSettings])
+
   const revealAnswer = useCallback(() => {
     setRevealed(true)
     autoplaySpeak()
   }, [autoplaySpeak])
 
   const toggleAnswer = useCallback(() => {
+    if (answerInputAvailable && !revealed) return
     if (revealed) {
       setRevealed(false)
       return
     }
     revealAnswer()
-  }, [revealed, revealAnswer])
+  }, [answerInputAvailable, revealed, revealAnswer])
 
   useSessionShortcuts({
     finished,
     revealed,
+    checked: answerChecked,
     mnemonicEditing,
     mnemonicOpen,
     canUndo: Boolean(lastRating),
@@ -348,6 +503,7 @@ export function Session({
     onClose,
     onUndo: undoLastRating,
     onToggleAnswer: toggleAnswer,
+    onNext: () => rate(suggestedRating),
     onCancelMnemonic: cancelMnemonicEditor,
     onCloseMnemonic: () => setMnemonicOpen(false),
     onSpeak: () => speakJa(speakText),
@@ -373,10 +529,19 @@ export function Session({
     setPos(0)
     setRevealed(false)
     setFinished(false)
-    setStats({ reviews: 0, correct: 0, newCards: 0, startedAt: Date.now() })
+    setStats({
+      reviews: 0,
+      correct: 0,
+      newCards: 0,
+      startedAt: Date.now(),
+      inputAttempts: 0,
+      inputCorrect: 0,
+    })
     setLastRating(null)
     setMistakes([])
     setReadingRevealed(false)
+    setAnswerValue('')
+    setAnswerStatus(null)
     shownAt.current = Date.now()
     onRestart?.()
   }
@@ -393,14 +558,88 @@ export function Session({
     setPos(0)
     setRevealed(false)
     setFinished(false)
-    setStats({ reviews: 0, correct: 0, newCards: 0, startedAt: Date.now() })
+    setStats({
+      reviews: 0,
+      correct: 0,
+      newCards: 0,
+      startedAt: Date.now(),
+      inputAttempts: 0,
+      inputCorrect: 0,
+    })
     setLastRating(null)
     setMistakes([])
     setReadingRevealed(false)
+    setAnswerValue('')
+    setAnswerStatus(null)
     shownAt.current = Date.now()
   }
 
   const accuracy = stats.reviews ? Math.round((stats.correct / stats.reviews) * 100) : 0
+  const hasInputStats = stats.inputAttempts > 0
+  const inputAccuracy = hasInputStats
+    ? Math.round((stats.inputCorrect / stats.inputAttempts) * 100)
+    : 0
+  const doneAccuracy = hasInputStats ? inputAccuracy : accuracy
+
+  const renderAnswerBody = (writing: boolean) => {
+    if (!card) return null
+    if (isKanji) {
+      return (
+        <div className={`answer kanji-answer${writing ? ' answer-writing' : ''}`}>
+          {writing && (
+            <FitText
+              className="answer-jp"
+              text={frontPrimary}
+              maxFontSize={110}
+              minFontSize={20}
+            />
+          )}
+          {meaningText && <div className="answer-meaning">{meaningText}</div>}
+          {card.readings.length > 0 && (
+            <div className="kanji-readings">
+              {card.readings.map((item) => (
+                <div className="kanji-reading" key={item.id}>
+                  {item.kana && <span className="kanji-reading-kana">{item.kana}</span>}
+                  {item.transcription && (
+                    <span className="kanji-reading-transcription">{item.transcription}</span>
+                  )}
+                  <ReadingTypeBadge kanji={card.front} reading={item} />
+                </div>
+              ))}
+            </div>
+          )}
+          {card.note && <p className="answer-note">{card.note}</p>}
+          {!writing &&
+            !meaningText &&
+            card.readings.length === 0 &&
+            !card.note && <div className="answer-meaning">{frontPrimary}</div>}
+        </div>
+      )
+    }
+    return (
+      <div className={`answer${writing ? ' answer-writing' : ''}`}>
+        {writing && (
+          <FitText
+            className="answer-jp"
+            text={frontPrimary}
+            maxFontSize={110}
+            minFontSize={20}
+          />
+        )}
+        {card.reading && <div className="answer-reading">{card.reading}</div>}
+        {meaningText && <div className="answer-meaning">{meaningText}</div>}
+        {card.note && <p className="answer-note">{card.note}</p>}
+        {cardShowsForms && (
+          <CardFormsView card={card} compact scriptMode={studyScript} />
+        )}
+        {!writing &&
+          !cardShowsForms &&
+          !card.reading &&
+          !meaningText &&
+          !card.note && <div className="answer-meaning">{frontPrimary}</div>}
+      </div>
+    )
+  }
 
   return (
     <div className="session">
@@ -422,6 +661,18 @@ export function Session({
             {finished ? queue.length : `${pos + 1} / ${queue.length}`}
           </span>
         </div>
+        {!finished && !isWriting && (
+          <button
+            type="button"
+            className={`keyboard-toggle${readingInputOn ? ' active' : ''}`}
+            onClick={toggleInput}
+            aria-pressed={readingInputOn}
+            title={t('session.answerInput')}
+            aria-label={t('session.answerInput')}
+          >
+            <Icon name="keyboard" size={22} />
+          </button>
+        )}
         {!finished && card && (
           <div className="session-tools">
             <button
@@ -466,8 +717,8 @@ export function Session({
               <span>{t('session.cards')}</span>
             </div>
             <div>
-              <strong>{accuracy}%</strong>
-              <span>{t('session.accuracy')}</span>
+              <strong>{doneAccuracy}%</strong>
+              <span>{hasInputStats ? t('session.inputAccuracy') : t('session.accuracy')}</span>
             </div>
             <div>
               <strong>{stats.newCards}</strong>
@@ -568,8 +819,10 @@ export function Session({
         <div className="session-body">
           <div className="flashcard-wrap">
             <div
-              className={`flashcard${revealed ? ' flipped' : ''}`}
-              onClick={toggleAnswer}
+              className={`flashcard${revealed ? ' flipped' : ''}${
+                answerInputAvailable ? ' no-flip' : ''
+              }`}
+              onClick={answerInputAvailable ? undefined : toggleAnswer}
             >
               <div className="face face-front">
                 <div className="face-top">
@@ -730,7 +983,7 @@ export function Session({
                 )}
 
                 <div className="face-bottom">
-                  {!isWriting && (
+                  {!isWriting && (!answerInputAvailable || answerStatus !== null) && (
                     <button
                       className="icon-btn speak"
                       onClick={(event) => {
@@ -743,9 +996,11 @@ export function Session({
                       <Icon name="speaker" size={19} />
                     </button>
                   )}
-                  <span className="face-hint">
-                    {isWriting ? t('session.checkYourself') : t('session.flipHint')}
-                  </span>
+                  {!answerInputAvailable && (
+                    <span className="face-hint">
+                      {isWriting ? t('session.checkYourself') : t('session.flipHint')}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -754,69 +1009,7 @@ export function Session({
                   <span className="face-deck">{t('session.answer')}</span>
                   {!isWriting && <span className="face-jp-small">{frontPrimary}</span>}
                 </div>
-                {isKanji ? (
-                  <div className={`answer kanji-answer${isWriting ? ' answer-writing' : ''}`}>
-                    {isWriting && (
-                      <FitText
-                        className="answer-jp"
-                        text={frontPrimary}
-                        maxFontSize={110}
-                        minFontSize={20}
-                      />
-                    )}
-                    {meaningText && <div className="answer-meaning">{meaningText}</div>}
-                    {card.readings.length > 0 && (
-                      <div className="kanji-readings">
-                        {card.readings.map((item) => (
-                          <div className="kanji-reading" key={item.id}>
-                            {item.kana && (
-                              <span className="kanji-reading-kana">{item.kana}</span>
-                            )}
-                            {item.transcription && (
-                              <span className="kanji-reading-transcription">
-                                {item.transcription}
-                              </span>
-                            )}
-                            <ReadingTypeBadge kanji={card.front} reading={item} />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {card.note && <p className="answer-note">{card.note}</p>}
-                    {!isWriting &&
-                      !meaningText &&
-                      card.readings.length === 0 &&
-                      !card.note && <div className="answer-meaning">{frontPrimary}</div>}
-                  </div>
-                ) : (
-                  <div className={`answer${isWriting ? ' answer-writing' : ''}`}>
-                    {isWriting && (
-                      <FitText
-                        className="answer-jp"
-                        text={frontPrimary}
-                        maxFontSize={110}
-                        minFontSize={20}
-                      />
-                    )}
-                    {card.reading && <div className="answer-reading">{card.reading}</div>}
-                    {meaningText && <div className="answer-meaning">{meaningText}</div>}
-                    {card.note && <p className="answer-note">{card.note}</p>}
-                    {cardShowsForms && (
-                      <CardFormsView
-                        card={card}
-                        compact
-                        scriptMode={studyScript}
-                      />
-                    )}
-                    {!isWriting &&
-                      !cardShowsForms &&
-                      !card.reading &&
-                      !meaningText &&
-                      !card.note && (
-                        <div className="answer-meaning">{frontPrimary}</div>
-                      )}
-                  </div>
-                )}
+                {renderAnswerBody(isWriting)}
                 <div className="face-bottom">
                   <button
                     className="icon-btn speak"
@@ -835,9 +1028,138 @@ export function Session({
             </div>
           </div>
 
+          {answerInputAvailable && !revealed && (
+            <div className="answer-panel">
+              <div className="answer-input-row">
+                <input
+                  ref={answerInputRef}
+                  type="text"
+                  className={`answer-input${answerChecked ? ' is-checked' : ''}`}
+                  value={answerValue}
+                  readOnly={answerChecked}
+                  onChange={(event) => setAnswerValue(event.target.value)}
+                  onKeyDown={handleAnswerKeyDown}
+                  placeholder={t('session.answerPlaceholder')}
+                  aria-label={t('session.answerInput')}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  maxLength={answerMaxInputLength}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary answer-check-btn"
+                  onClick={submitAnswer}
+                  disabled={answerChecked || !answerValue.trim()}
+                >
+                  {t('session.checkAnswer')}
+                </button>
+              </div>
+              {!answerChecked && (
+                <>
+                  <div className="answer-input-hint">{t('session.answerHint')}</div>
+                  <button
+                    type="button"
+                    className="answer-skip-btn"
+                    onClick={revealAnswer}
+                  >
+                    {t('session.showAnswer')}
+                  </button>
+                </>
+              )}
+              {answerChecked && (
+                <div
+                  className={`answer-result ${answerStatus}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="answer-result-status">
+                    {t(
+                      answerStatus === 'correct'
+                        ? 'session.resultCorrect'
+                        : answerStatus === 'almost'
+                          ? 'session.resultAlmost'
+                          : 'session.resultWrong',
+                    )}
+                  </div>
+                  {answerStatus === 'correct' ? (
+                    <div className="answer-result-entered">{enteredAnswerDisplay}</div>
+                  ) : (
+                    <div className="answer-result-compare">
+                      <div className="answer-compare-row">
+                        <span className="answer-compare-label">
+                          {t('session.yourAnswer')}
+                        </span>
+                        <span className="answer-compare-value">
+                          {answerDiff?.entered.map((segment, index) => (
+                            <span
+                              key={index}
+                              className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
+                            >
+                              {segment.text}
+                            </span>
+                          ))}
+                        </span>
+                      </div>
+                      <div className="answer-compare-row">
+                        <span className="answer-compare-label">
+                          {t('session.correctAnswer')}
+                        </span>
+                        <span className="answer-compare-value">
+                          {answerDiff?.expected.map((segment, index) => (
+                            <span
+                              key={index}
+                              className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
+                            >
+                              {segment.text}
+                            </span>
+                          ))}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  {renderAnswerBody(false)}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="session-actions">
             <div className="session-actions-main">
-              {revealed ? (
+              {answerChecked ? (
+                <div className="input-result-actions">
+                  <button
+                    ref={answerNextRef}
+                    type="button"
+                    className="btn btn-primary btn-lg answer-next"
+                    onClick={() => rate(suggestedRating)}
+                  >
+                    {t('session.next')}
+                    <kbd>Enter</kbd>
+                  </button>
+                  <div className="rating-row">
+                    {RATINGS.map((item) => (
+                      <button
+                        key={item.rating}
+                        className={`rate-btn rate-${item.rating}${
+                          item.rating === suggestedRating ? ' suggested' : ''
+                        }`}
+                        onClick={() => rate(item.rating)}
+                      >
+                        <span className="rate-top">
+                          <b>{t(item.labelKey)}</b>
+                          <kbd>{item.key}</kbd>
+                        </span>
+                        <span className="rate-interval">
+                          {intervalPreview(card.srs, item.rating, data.settings.srs)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : revealed ? (
                 <div className="rating-row">
                   {RATINGS.map((item) => (
                     <button
@@ -855,7 +1177,7 @@ export function Session({
                     </button>
                   ))}
                 </div>
-              ) : (
+              ) : answerInputAvailable ? null : (
                 <button
                   className="btn btn-primary btn-lg show-answer"
                   onClick={revealAnswer}

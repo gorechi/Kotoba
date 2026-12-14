@@ -3,16 +3,19 @@ import {
   accuracy,
   buildHeatmap,
   dailyGoalProgress,
+  dayModeStat,
   deckStat,
   HEATMAP_WEEKS,
   lastDays,
   memoryStrength,
+  modeAccuracy,
   nearestMilestone,
   overallStat,
   paceForecast,
   personalRecords,
   streak,
   todayStat,
+  totalModeStudyTime,
   totalReviews,
   upcomingLoad,
 } from './stats'
@@ -140,6 +143,48 @@ describe('lastDays', () => {
     expect(points[13].key).toBe('2026-01-15')
     expect(points[13].reviews).toBe(2)
     expect(points[0].key).toBe('2026-01-02')
+  })
+
+  it('делит день на чтение, письмо и ввод', () => {
+    const day = makeDayStat({
+      reviews: 10,
+      correct: 8,
+      ms: 1000,
+      writing: { reviews: 2, correct: 1, newCards: 0, ms: 200 },
+      input: { reviews: 3, correct: 2, newCards: 1, ms: 300 },
+    })
+    expect(dayModeStat(day, 'reading')).toEqual({
+      reviews: 5,
+      correct: 5,
+      newCards: 0,
+      ms: 500,
+    })
+    expect(dayModeStat(day, 'writing')).toEqual(day.writing)
+    expect(dayModeStat(day, 'input')).toEqual(day.input)
+    expect(lastDays({ '2026-01-15': day }, 1, NOW)[0]).toMatchObject({
+      readingReviews: 5,
+      writingReviews: 2,
+      inputReviews: 3,
+    })
+  })
+})
+
+describe('режим ввода в статистике', () => {
+  const history = {
+    '2026-01-15': makeDayStat({
+      reviews: 5,
+      correct: 4,
+      input: { reviews: 3, correct: 2, newCards: 1, ms: 700 },
+    }),
+  }
+
+  it('считает точность и время ввода отдельно', () => {
+    expect(modeAccuracy(history, 'input', 7, NOW)).toBe(67)
+    expect(totalModeStudyTime(history, 'input')).toBe(700)
+  })
+
+  it('не включает ввод в точность чтения', () => {
+    expect(modeAccuracy(history, 'reading', 7, NOW)).toBe(100)
   })
 })
 

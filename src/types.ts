@@ -241,6 +241,8 @@ export interface DayStat extends StudyTotals {
   work?: number
   /** Подмножество счётчиков за режим письма (входит в общие значения выше). */
   writing?: StudyTotals
+  /** Подмножество счётчиков за ввод ответа в чтении (входит в общие значения выше). */
+  input?: StudyTotals
   /** Новые карточки за день по колодам. */
   newByDeck?: Record<string, number>
   /** Все повторения за день по колодам. */
@@ -254,6 +256,8 @@ export interface Settings {
   defaultTranscription: 'romaji' | 'cyrillic'
   /** Последний выбранный режим сеанса. */
   studyMode: StudyMode
+  /** Включён ли ввод ответа с клавиатуры в сессиях чтения. */
+  readingInput: boolean
   /** Какую письменность показывать в изучении. */
   studyScript: StudyScript
   /** Сложность режима письма. */

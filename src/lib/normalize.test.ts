@@ -112,6 +112,7 @@ describe('normalizeData: настройки', () => {
     expect(settings.ttsAutoplay).toBe('off')
     expect(settings.duplicateAction).toBe('ask')
     expect(settings.studyScript).toBe('kanji')
+    expect(settings.readingInput).toBe(false)
     expect(settings.srs).toMatchObject({
       preset: 'standard',
       againMinutes: 10,
@@ -327,6 +328,11 @@ describe('normalizeData: настройки', () => {
     expect(settings.studyMode).toBe('reading')
     expect(settings.ttsAutoplay).toBe('off')
   })
+
+  it('читает тумблер ввода ответа', () => {
+    expect(normalizeData({ settings: { readingInput: true } }).settings.readingInput).toBe(true)
+    expect(normalizeData({ settings: { readingInput: 'да' } }).settings.readingInput).toBe(false)
+  })
 })
 
 describe('normalizeData: история', () => {
@@ -362,6 +368,26 @@ describe('normalizeData: история', () => {
     expect(history.newCards).toBe(2)
     expect(history.ms).toBe(500)
     expect(history.writing?.reviews).toBe(4)
+  })
+
+  it('сохраняет статистику ввода и подтягивает общие счётчики', () => {
+    const history = normalizeData({
+      history: {
+        '2026-01-15': {
+          reviews: 1,
+          correct: 1,
+          newCards: 0,
+          ms: 100,
+          input: { reviews: 3, correct: 2, newCards: 1, ms: 900 },
+        },
+      },
+    }).history['2026-01-15']
+
+    expect(history.reviews).toBe(3)
+    expect(history.correct).toBe(2)
+    expect(history.newCards).toBe(1)
+    expect(history.ms).toBe(900)
+    expect(history.input).toEqual({ reviews: 3, correct: 2, newCards: 1, ms: 900 })
   })
 })
 

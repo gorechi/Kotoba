@@ -5,29 +5,33 @@ import { getActiveLocale } from './i18n'
 
 const ZERO_TOTALS: StudyTotals = { reviews: 0, correct: 0, newCards: 0, ms: 0 }
 
-/** Делит счётчики дня на чтение и письмо. Верхние значения дня — общие. */
-function splitDayStat(day: DayStat | undefined): {
-  reading: StudyTotals
-  writing: StudyTotals
-} {
+export type StatsMode = StudyMode | 'input'
+
+/** Делит счётчики дня на чтение, письмо и ввод. Верхние значения дня — общие. */
+function splitDayStat(day: DayStat | undefined): Record<StatsMode, StudyTotals> {
   const total = day ?? ZERO_TOTALS
   const writing = day?.writing ?? ZERO_TOTALS
+  const input = day?.input ?? ZERO_TOTALS
   return {
     writing: { ...writing },
+    input: { ...input },
     reading: {
-      reviews: Math.max(0, total.reviews - writing.reviews),
-      correct: Math.max(0, total.correct - writing.correct),
-      newCards: Math.max(0, total.newCards - writing.newCards),
-      ms: Math.max(0, total.ms - writing.ms),
+      reviews: Math.max(0, total.reviews - writing.reviews - input.reviews),
+      correct: Math.max(0, total.correct - writing.correct - input.correct),
+      newCards: Math.max(0, total.newCards - writing.newCards - input.newCards),
+      ms: Math.max(0, total.ms - writing.ms - input.ms),
     },
   }
 }
 
-export function dayModeStat(day: DayStat | undefined, mode: StudyMode): StudyTotals {
+export function dayModeStat(day: DayStat | undefined, mode: StatsMode): StudyTotals {
   return splitDayStat(day)[mode]
 }
 
-export function totalModeStudyTime(history: Record<string, DayStat>, mode: StudyMode): number {
+export function totalModeStudyTime(
+  history: Record<string, DayStat>,
+  mode: StatsMode,
+): number {
   return Object.values(history).reduce((sum, day) => sum + dayModeStat(day, mode).ms, 0)
 }
 
@@ -38,7 +42,7 @@ function businessDayNoon(now: number, dayStartHour: number): Date {
 
 export function modeAccuracy(
   history: Record<string, DayStat>,
-  mode: StudyMode,
+  mode: StatsMode,
   days: number,
   now = Date.now(),
   dayStartHour = 0,
@@ -160,6 +164,7 @@ export interface DayPoint {
   ms: number
   readingReviews: number
   writingReviews: number
+  inputReviews: number
 }
 
 export function lastDays(
@@ -187,6 +192,7 @@ export function lastDays(
       ms: stat?.ms ?? 0,
       readingReviews: split.reading.reviews,
       writingReviews: split.writing.reviews,
+      inputReviews: split.input.reviews,
     })
     cursor.setDate(cursor.getDate() + 1)
   }

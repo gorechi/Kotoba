@@ -4,6 +4,8 @@ import type { Rating } from '../../types'
 interface SessionShortcutsOptions {
   finished: boolean
   revealed: boolean
+  /** Ответ введён и проверен: Enter/Space идут дальше, 1–4 меняют оценку. */
+  checked?: boolean
   mnemonicEditing: boolean
   mnemonicOpen: boolean
   canUndo: boolean
@@ -12,6 +14,7 @@ interface SessionShortcutsOptions {
   onClose: () => void
   onUndo: () => void
   onToggleAnswer: () => void
+  onNext?: () => void
   onCancelMnemonic: () => void
   onCloseMnemonic: () => void
   onSpeak: () => void
@@ -29,6 +32,7 @@ const RATING_KEYS: Record<string, Rating> = {
 export function useSessionShortcuts({
   finished,
   revealed,
+  checked = false,
   mnemonicEditing,
   mnemonicOpen,
   canUndo,
@@ -36,6 +40,7 @@ export function useSessionShortcuts({
   onClose,
   onUndo,
   onToggleAnswer,
+  onNext,
   onCancelMnemonic,
   onCloseMnemonic,
   onSpeak,
@@ -85,7 +90,8 @@ export function useSessionShortcuts({
       if (event.key === ' ' || event.key === 'Enter') {
         if (target?.closest('button')) return
         event.preventDefault()
-        onToggleAnswer()
+        if (checked && onNext) onNext()
+        else onToggleAnswer()
         return
       }
 
@@ -95,7 +101,7 @@ export function useSessionShortcuts({
         return
       }
 
-      if (!revealed) return
+      if (!revealed && !checked) return
       const rating = RATING_KEYS[event.key]
       if (rating) {
         event.preventDefault()
@@ -107,6 +113,7 @@ export function useSessionShortcuts({
     return () => window.removeEventListener('keydown', onKey)
   }, [
     canUndo,
+    checked,
     disabled,
     finished,
     mnemonicEditing,
@@ -114,6 +121,7 @@ export function useSessionShortcuts({
     onCancelMnemonic,
     onClose,
     onCloseMnemonic,
+    onNext,
     onRate,
     onSpeak,
     onToggleAnswer,

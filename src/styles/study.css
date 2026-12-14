@@ -43,6 +43,36 @@
   flex: none;
 }
 
+.keyboard-toggle {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.keyboard-toggle:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.keyboard-toggle.active {
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
 .session-tools .icon-btn {
   width: 34px;
   height: 34px;
@@ -67,6 +97,7 @@
 .session-body {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -91,6 +122,10 @@
 .flashcard.flipped {
   transform: rotateY(180deg);
   cursor: pointer;
+}
+
+.flashcard.no-flip {
+  cursor: default;
 }
 
 .face {
@@ -485,6 +520,244 @@
 
 .kanji-answer.answer-writing .kanji-reading-transcription {
   font-size: 11.5px;
+}
+
+.answer-panel {
+  width: min(640px, 92%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: fadeIn 0.16s ease;
+}
+
+.answer-input-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.answer-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.answer-input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.answer-input::placeholder {
+  color: var(--muted);
+}
+
+.answer-input.is-checked {
+  color: var(--text-soft);
+  background: var(--surface-2);
+}
+
+.answer-check-btn {
+  flex: none;
+  height: 46px;
+  padding: 0 18px;
+}
+
+.answer-input-hint {
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.answer-skip-btn {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.answer-skip-btn:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.answer-result {
+  width: 100%;
+  max-height: 42vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.answer-result.correct {
+  border-color: color-mix(in srgb, var(--green) 35%, var(--line));
+  background: color-mix(in srgb, var(--green) 5%, var(--surface));
+}
+
+.answer-result.almost {
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--line));
+  background: color-mix(in srgb, var(--amber) 6%, var(--surface));
+}
+
+.answer-result.wrong {
+  border-color: color-mix(in srgb, #c0473e 35%, var(--line));
+  background: color-mix(in srgb, #c0473e 5%, var(--surface));
+}
+
+.answer-result-status {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.answer-result.correct .answer-result-status {
+  color: var(--green);
+}
+
+.answer-result.almost .answer-result-status {
+  color: var(--amber);
+}
+
+.answer-result.wrong .answer-result-status {
+  color: #c0473e;
+}
+
+.answer-result-entered {
+  font-family: var(--font-jp);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+
+.answer-result-compare {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.answer-compare-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.answer-compare-label {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.answer-compare-value {
+  font-family: var(--font-jp);
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.answer-diff-mismatch {
+  padding: 0 1px;
+  border-radius: 4px;
+  border-bottom: 2px solid #c0473e;
+  background: color-mix(in srgb, #c0473e 16%, transparent);
+}
+
+.answer-result .answer {
+  flex: none;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.answer-result .answer-reading {
+  font-size: clamp(22px, 3.4vw, 30px);
+}
+
+.answer-result .answer-meaning {
+  margin-top: 4px;
+  font-size: 18px;
+}
+
+.answer-result .answer-note {
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+
+.input-result-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.answer-next {
+  gap: 8px;
+}
+
+.answer-next kbd {
+  background: color-mix(in srgb, #fff 14%, transparent);
+  border-color: color-mix(in srgb, #fff 22%, transparent);
+  color: #fff;
+  box-shadow: none;
+}
+
+.rate-btn.suggested {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
+    var(--shadow-sm);
+}
+
+.rate-again.suggested {
+  border-color: color-mix(in srgb, #c0473e 55%, var(--line));
+  background: color-mix(in srgb, #c0473e 8%, var(--surface));
+}
+
+.rate-hard.suggested {
+  border-color: color-mix(in srgb, #c08a2e 55%, var(--line));
+  background: color-mix(in srgb, #c08a2e 9%, var(--surface));
+}
+
+.rate-good.suggested {
+  border-color: color-mix(in srgb, #4a6fc1 55%, var(--line));
+  background: color-mix(in srgb, #4a6fc1 9%, var(--surface));
+}
+
+.rate-easy.suggested {
+  border-color: color-mix(in srgb, #4e8a62 55%, var(--line));
+  background: color-mix(in srgb, #4e8a62 9%, var(--surface));
 }
 
 .session-actions {

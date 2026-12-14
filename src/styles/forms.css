@@ -677,7 +677,7 @@
 .kanji-row .reading-warning {
   grid-column: 1 / -1;
   margin: 2px 0 0;
-  color: var(--amber);
+  color: var(--red);
   line-height: 1.4;
 }
 

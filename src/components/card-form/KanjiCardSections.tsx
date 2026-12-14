@@ -7,6 +7,7 @@ import { cardTemplateName } from '../../lib/card-templates'
 import { readingTypeFor } from '../../lib/kanji-readings'
 import { Icon } from '../Icon'
 import { KanaInput } from '../KanaInput'
+import { Select } from '../Select'
 
 interface KanjiCardSectionsProps {
   kanji: string
@@ -75,27 +76,28 @@ export function KanjiCardSections({
                 ariaLabel={t('kanjiForm.readingKanaAria')}
                 compact
               />
-              <select
-                className="kanji-reading-type"
-                value={type}
-                onChange={(event) =>
-                  onChangeType(
-                    item.id,
-                    (event.target.value || undefined) as
-                      | KanjiReadingType
-                      | undefined,
-                  )
-                }
-                aria-label={t('kanjiForm.readingTypeAria')}
-                title={t('kanjiForm.readingTypeAria')}
-              >
-                <option value="">{t('kanjiForm.readingTypeUnknown')}</option>
-                <option value="on">{t('kanjiForm.readingTypeOn')}</option>
-                <option value="kun">{t('kanjiForm.readingTypeKun')}</option>
-                <option value="nanori">
-                  {t('kanjiForm.readingTypeNanori')}
-                </option>
-              </select>
+              <div className="kanji-reading-type-field">
+                <Select
+                  value={type}
+                  onChange={(event) =>
+                    onChangeType(
+                      item.id,
+                      (event.target.value || undefined) as
+                        | KanjiReadingType
+                        | undefined,
+                    )
+                  }
+                  aria-label={t('kanjiForm.readingTypeAria')}
+                  title={t('kanjiForm.readingTypeAria')}
+                >
+                  <option value="">{t('kanjiForm.readingTypeUnknown')}</option>
+                  <option value="on">{t('kanjiForm.readingTypeOn')}</option>
+                  <option value="kun">{t('kanjiForm.readingTypeKun')}</option>
+                  <option value="nanori">
+                    {t('kanjiForm.readingTypeNanori')}
+                  </option>
+                </Select>
+              </div>
               <button
                 type="button"
                 className="icon-btn danger kanji-remove"

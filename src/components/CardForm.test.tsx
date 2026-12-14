@@ -81,9 +81,8 @@ describe('CardForm', () => {
 
     await waitFor(() => {
       expect(
-        (screen.getByLabelText('kanjiForm.readingTypeAria') as HTMLSelectElement)
-          .value,
-      ).toBe('on')
+        screen.getByLabelText('kanjiForm.readingTypeAria').textContent,
+      ).toBe('kanjiForm.readingTypeOn')
     })
   })
 

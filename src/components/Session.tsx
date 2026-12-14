@@ -17,7 +17,7 @@ import {
   buildAnswerTargets,
   checkAnswer,
   diffAnswerText,
-  displayAnswerText,
+  transcriptionAnswerText,
   type AnswerCheckResult,
 } from '../lib/answer-check'
 import { FitText } from './FitText'
@@ -143,12 +143,14 @@ export function Session({
     ? answerMaxLength(answerTargets)
     : undefined
   const suggestedRating: Rating = answerStatus === 'correct' ? 'good' : 'again'
-  const enteredAnswerDisplay = displayAnswerText(answerValue)
-  const expectedAnswerDisplay = answerTargets[0]?.display ?? ''
-  const answerDiff =
-    answerChecked && answerStatus !== 'correct'
-      ? diffAnswerText(enteredAnswerDisplay, expectedAnswerDisplay)
-      : null
+  const transcriptionDiff = useMemo(() => {
+    if (!answerChecked || answerStatus === 'correct') return null
+    const transcription = card?.reading.trim() ?? ''
+    if (!transcription) return null
+    const comparable = transcriptionAnswerText(answerValue, transcription)
+    if (!comparable) return null
+    return diffAnswerText(comparable, transcription).expected
+  }, [answerChecked, answerStatus, answerValue, card?.reading])
   const cardShowsForms = card ? showsFormsOnStudyCard(card, data.settings) : false
   // Поле мнемоники есть у всех карточек, не только у встроенной каны.
   const canUseMnemonic = Boolean(card)
@@ -627,7 +629,20 @@ export function Session({
             minFontSize={20}
           />
         )}
-        {card.reading && <div className="answer-reading">{card.reading}</div>}
+        {card.reading && (
+          <div className="answer-reading">
+            {transcriptionDiff
+              ? transcriptionDiff.map((segment, index) => (
+                  <span
+                    key={index}
+                    className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
+                  >
+                    {segment.text}
+                  </span>
+                ))
+              : card.reading}
+          </div>
+        )}
         {meaningText && <div className="answer-meaning">{meaningText}</div>}
         {card.note && <p className="answer-note">{card.note}</p>}
         {cardShowsForms && (
@@ -1018,40 +1033,6 @@ export function Session({
                   <span className="face-deck">{t('session.answer')}</span>
                   {!isWriting && <span className="face-jp-small">{frontPrimary}</span>}
                 </div>
-                {answerChecked && answerStatus !== 'correct' && (
-                  <div className="answer-back-compare">
-                    <div className="answer-compare-row">
-                      <span className="answer-compare-label">
-                        {t('session.yourAnswer')}
-                      </span>
-                      <span className="answer-compare-value">
-                        {answerDiff?.entered.map((segment, index) => (
-                          <span
-                            key={index}
-                            className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
-                          >
-                            {segment.text}
-                          </span>
-                        ))}
-                      </span>
-                    </div>
-                    <div className="answer-compare-row">
-                      <span className="answer-compare-label">
-                        {t('session.correctAnswer')}
-                      </span>
-                      <span className="answer-compare-value">
-                        {answerDiff?.expected.map((segment, index) => (
-                          <span
-                            key={index}
-                            className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
-                          >
-                            {segment.text}
-                          </span>
-                        ))}
-                      </span>
-                    </div>
-                  </div>
-                )}
                 {renderAnswerBody(isWriting)}
                 <div className="face-bottom">
                   <button

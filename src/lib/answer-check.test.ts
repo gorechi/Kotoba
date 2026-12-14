@@ -7,6 +7,7 @@ import {
   checkAnswer,
   diffAnswerText,
   displayAnswerText,
+  transcriptionAnswerText,
 } from './answer-check'
 
 function check(input: string, card = makeCard()) {
@@ -269,6 +270,11 @@ describe('display and diff', () => {
   it('показывает введённый текст в кане', () => {
     expect(displayAnswerText('taberu')).toBe('たべる')
     expect(displayAnswerText('табэру')).toBe('たべる')
+  })
+
+  it('приводит ответ к письменности транскрипции', () => {
+    expect(transcriptionAnswerText('taberi', 'taberu')).toBe('taberi')
+    expect(transcriptionAnswerText('たべり', 'taberu')).toBe('taberi')
   })
 
   it('подсвечивает расходящийся символ', () => {

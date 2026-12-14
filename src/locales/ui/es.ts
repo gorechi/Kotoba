@@ -849,8 +849,6 @@ export const messages: Record<string, string> = {
   "session.resultCorrect": "Correcto",
   "session.resultAlmost": "Casi correcto",
   "session.resultWrong": "Incorrecto",
-  "session.yourAnswer": "Tu respuesta",
-  "session.correctAnswer": "Respuesta correcta",
   "session.inputAccuracy": "precisión de entrada",
   "session.next": "Siguiente",
   "kanaMap.eyebrow": "Mapa de kana",

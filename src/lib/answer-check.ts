@@ -1,6 +1,7 @@
-import { toHiragana } from 'wanakana'
+import { toHiragana, toRomaji } from 'wanakana'
 import type { Card } from '../types'
 import { cardKanaSurface, cardKanjiSurface } from './card-display'
+import { toCyrillic } from './cyrillic'
 import { convertCyrillicInput } from './cyrillic-input'
 
 export type AnswerCheckResult = 'correct' | 'almost' | 'wrong'
@@ -211,6 +212,15 @@ export function checkAnswer(targets: AnswerTarget[], input: string): AnswerCheck
 
 export function displayAnswerText(value: string): string {
   return toAnswerKana(value)
+}
+
+/** Приводит ответ к той же письменности, что и транскрипция на карточке. */
+export function transcriptionAnswerText(value: string, transcription: string): string {
+  const display = displayAnswerText(value)
+  if (!display) return ''
+  if (/[\u3040-\u30ff]/u.test(transcription)) return display
+  if (/[\u0400-\u04ff]/u.test(transcription)) return toCyrillic(display)
+  return toRomaji(display)
 }
 
 function pushSegment(

@@ -164,8 +164,8 @@ describe('Session: ввод ответа', () => {
 
     expect(screen.getByText('session.resultAlmost')).toBeTruthy()
     expect(document.querySelector('.face-back')?.className).toContain('answer-wrong')
-    expect(document.querySelector('.answer-back-compare')?.textContent).toContain('たべり')
-    expect(document.querySelector('.answer-back-compare')?.textContent).toContain('たべる')
+    expect(document.querySelector('.answer-back-compare')).toBeNull()
+    expect(document.querySelector('.answer-reading .answer-diff-mismatch')?.textContent).toBe('u')
     expect(document.querySelector('.rate-again')?.className).toContain('suggested')
     fireEvent.click(screen.getByRole('button', { name: /session\.next/ }))
 

@@ -1475,5 +1475,21 @@ export const messages: Record<string, string> = {
   "help.tourMeta": "10 steps · about 2 minutes",
   "settings.tour": "App tour",
   "settings.tourHint": "Take a quick walk through every section of the app.",
-  "settings.tourAction": "Start the tour"
+  "settings.tourAction": "Start the tour",
+  "wordHint.title": "About the word",
+  "wordHint.loading": "Looking it up…",
+  "wordHint.notFound": "Not in the dictionary",
+  "wordHint.pos": "Part of speech",
+  "wordHint.lemma": "Lemma",
+  "wordHint.reading": "Reading",
+  "wordHint.formReading": "Form reading",
+  "wordHint.form": "Form",
+  "wordHint.on": "On",
+  "wordHint.kun": "Kun",
+  "wordHint.classIrregular": "irregular",
+  "wordHint.classMixed": "mixed",
+  "wordHint.formChanged": "changed form",
+  "wordHint.formAttributive": "attributive form",
+  "wordHint.formFinal": "final form",
+  "texts.parseWord": "Analyze word"
 }

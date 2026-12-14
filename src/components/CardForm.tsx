@@ -83,6 +83,7 @@ import { CardFormSidePanel } from './card-form/CardFormSidePanel'
 import { KanjiCardSections } from './card-form/KanjiCardSections'
 import { TemplateCheckNotice } from './card-form/TemplateCheckNotice'
 import { Modal } from './Modal'
+import { WordHint } from './WordHint'
 
 interface CardFormProps {
   deckId: string
@@ -1283,6 +1284,18 @@ export function CardForm({
               {readingField}
               {meaningField}
             </>
+          )}
+
+          {isWordLike && wordFront.trim() && (
+            <div className="card-form-hint">
+              <WordHint
+                sentence={wordFront.trim()}
+                start={0}
+                end={wordFront.trim().length}
+                transcription={defaultTranscription}
+                delayMs={300}
+              />
+            </div>
           )}
 
           <div className="field">

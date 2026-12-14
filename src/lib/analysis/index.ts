@@ -21,3 +21,9 @@ export {
   preloadPosDictionary,
   type DictionaryLookup,
 } from './pos-dictionary'
+export {
+  analyzeWordHint,
+  type HintTranscription,
+  type WordHint,
+  type WordHintReading,
+} from './word-hint'

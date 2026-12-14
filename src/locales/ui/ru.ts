@@ -1483,5 +1483,21 @@ export const messages: Record<string, string> = {
   "help.tourMeta": "10 шагов · около 2 минут",
   "settings.tour": "Тур по приложению",
   "settings.tourHint": "Коротко пройтись по всем разделам приложения.",
-  "settings.tourAction": "Пройти тур"
+  "settings.tourAction": "Пройти тур",
+  "wordHint.title": "О слове",
+  "wordHint.loading": "Смотрим в словаре…",
+  "wordHint.notFound": "Нет в словаре",
+  "wordHint.pos": "Часть речи",
+  "wordHint.lemma": "Лемма",
+  "wordHint.reading": "Чтение",
+  "wordHint.formReading": "Чтение формы",
+  "wordHint.form": "Форма",
+  "wordHint.on": "Он",
+  "wordHint.kun": "Кун",
+  "wordHint.classIrregular": "нерегулярный",
+  "wordHint.classMixed": "смешанный",
+  "wordHint.formChanged": "изменённая форма",
+  "wordHint.formAttributive": "определительная форма",
+  "wordHint.formFinal": "заключительная форма",
+  "texts.parseWord": "Разобрать слово"
 }

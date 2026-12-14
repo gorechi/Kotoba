@@ -47,6 +47,7 @@ export type IconName =
   | 'alert'
   | 'pause'
   | 'query'
+  | 'keyboard'
 
 const paths: Record<IconName, ReactNode> = {
   book: (
@@ -326,6 +327,20 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M8.5 8.2C8.8 5.7 10.9 4.1 13.3 4.5C15.5 4.9 16.9 6.9 16.2 9C15.6 10.8 13.8 11.1 13.1 12.4C12.8 12.9 12.8 13.5 12.8 14" />
       <path d="M12.8 17.3h.01" />
+    </>
+  ),
+  keyboard: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M6 9h.01" />
+      <path d="M10 9h.01" />
+      <path d="M14 9h.01" />
+      <path d="M18 9h.01" />
+      <path d="M6 13h.01" />
+      <path d="M10 13h.01" />
+      <path d="M14 13h.01" />
+      <path d="M18 13h.01" />
+      <path d="M8 16h8" />
     </>
   ),
 }

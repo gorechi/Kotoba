@@ -78,6 +78,22 @@
   }
 }
 
+@media (max-width: 560px) {
+  .answer-input-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .answer-check-btn {
+    width: 100%;
+  }
+
+  .keyboard-toggle {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -76,6 +76,7 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
     newPerDay: 10,
     defaultTranscription: 'romaji',
     studyMode: 'reading',
+    readingInput: false,
     studyScript: 'kanji',
     writingDifficulty: 'normal',
     dailyGoalType: 'reviews',

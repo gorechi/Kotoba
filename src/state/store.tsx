@@ -46,6 +46,7 @@ interface StoreValue {
     rating: Rating,
     elapsedMs: number,
     mode: StudyMode,
+    input?: { correct: boolean },
   ) => RatingUndo | null
   undoRating: (snapshot: RatingUndo) => void
   setSettings: (patch: Partial<Settings>) => void
@@ -332,6 +333,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       rating: Rating,
       elapsedMs: number,
       mode: StudyMode,
+      input?: { correct: boolean },
     ): RatingUndo | null => {
       const prev = dataRef.current
       const card = prev?.cards.find((item) => item.id === cardId)
@@ -383,6 +385,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ? { ...previousDayState }
           : { reviews: 0, correct: 0, newCards: 0, ms: 0 }
         if (previousDayState?.writing) day.writing = { ...previousDayState.writing }
+        if (previousDayState?.input) day.input = { ...previousDayState.input }
         if (previousDayState?.newByDeck) day.newByDeck = { ...previousDayState.newByDeck }
         if (previousDayState?.reviewByDeck) {
           day.reviewByDeck = { ...previousDayState.reviewByDeck }
@@ -410,6 +413,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (wasNew) writing.newCards += 1
           writing.ms += elapsed
           day.writing = writing
+        }
+
+        if (input) {
+          const inputStat = day.input ?? { reviews: 0, correct: 0, newCards: 0, ms: 0 }
+          inputStat.reviews += 1
+          if (input.correct) inputStat.correct += 1
+          if (wasNew) inputStat.newCards += 1
+          inputStat.ms += elapsed
+          day.input = inputStat
         }
 
         return {

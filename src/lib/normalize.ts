@@ -616,6 +616,15 @@ function normalizeHistory(raw: unknown): Record<string, DayStat> {
       day.ms = Math.max(day.ms, writing.ms)
       day.writing = writing
     }
+    const input = normalizeTotals(value.input)
+    if (input && (input.reviews || input.correct || input.newCards || input.ms)) {
+      // Ввод ответа — тоже подмножество общего счётчика дня.
+      day.reviews = Math.max(day.reviews, input.reviews)
+      day.correct = Math.max(day.correct, input.correct)
+      day.newCards = Math.max(day.newCards, input.newCards)
+      day.ms = Math.max(day.ms, input.ms)
+      day.input = input
+    }
     const newByDeck = normalizeDeckCounts(value.newByDeck)
     if (newByDeck) day.newByDeck = newByDeck
     const reviewByDeck = normalizeDeckCounts(value.reviewByDeck)
@@ -631,6 +640,7 @@ function normalizeSettings(raw: unknown): Settings {
     newPerDay: 10,
     defaultTranscription: 'romaji',
     studyMode: 'reading',
+    readingInput: false,
     studyScript: 'kanji',
     writingDifficulty: 'normal',
     dailyGoalType: 'reviews',
@@ -671,6 +681,7 @@ function normalizeSettings(raw: unknown): Settings {
     studyMode: STUDY_MODES.includes(raw.studyMode as StudyMode)
       ? (raw.studyMode as StudyMode)
       : base.studyMode,
+    readingInput: raw.readingInput === true,
     studyScript: STUDY_SCRIPTS.includes(raw.studyScript as StudyScript)
       ? (raw.studyScript as StudyScript)
       : base.studyScript,

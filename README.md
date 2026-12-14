@@ -56,7 +56,7 @@ Kotoba also runs in the browser for development — see [Development](#developme
 
 - **Built-in kana decks** — hiragana and katakana, 71 cards each (46 basic characters + 25 voiced). Basic characters include example words.
 - **Kanji N5 and N4** — 103 N5 and 181 N4 kanji with readings, meanings, and up to two example words. Meanings and translations follow the app language. The built-in cards are protected from editing; create your own kanji deck to add or change cards.
-- **Reading and Writing modes** — choose a mode next to the Study button. Reading shows Japanese and asks for the reading and meaning; Writing shows the meaning and asks you to write the Japanese yourself. The Normal/Hard setting controls whether the transcription is visible in Writing mode.
+- **Reading and Writing modes** - choose a mode next to the Study button. Reading shows Japanese and asks for the reading and meaning; Writing shows the meaning and asks you to write the Japanese yourself. In a Reading session, the keyboard icon in the header turns on typed answer checking: enter the reading in romaji, kana, or Cyrillic, and the app checks it and records a separate input accuracy. The Normal/Hard setting controls whether the transcription is visible in Writing mode.
 - **Spaced repetition** — a card returns after 10 minutes, 12 hours, 1 day, 3 days, and so on, based on your rating. New cards are introduced in small portions to avoid overload.
 - **Mistake review** — at the end of a session you see the cards you marked “Again”, with reading, translation, and a listen button. “Practice mistakes again” starts a session with just those cards.
 - **Undo** — pressed the wrong rating? Use the Undo button or `Ctrl+Z`; progress and statistics are restored.

@@ -54,6 +54,10 @@ export function Stats() {
   const writing14 = points.reduce((sum, point) => sum + point.writingReviews, 0)
   const writingAccuracy = modeAccuracy(data.history, 'writing', 7, now, dayStart)
   const writingTimeTotal = totalModeStudyTime(data.history, 'writing')
+  const inputToday = dayModeStat(todayKey ? data.history[todayKey] : undefined, 'input')
+  const input14 = points.reduce((sum, point) => sum + point.inputReviews, 0)
+  const inputAccuracy = modeAccuracy(data.history, 'input', 7, now, dayStart)
+  const inputTimeTotal = totalModeStudyTime(data.history, 'input')
   const dailyGoal = dailyGoalProgress(today, data.settings)
   const milestone = nearestMilestone(reviewsTotal, overall.learned, days, data.settings)
   const strength = memoryStrength(data.cards)
@@ -231,6 +235,7 @@ export function Stats() {
           <span className="chart-total">
             {t('stats.weekTotal', { n: last14 })}
             {writing14 > 0 ? t('stats.writingInline', { n: writing14 }) : ''}
+            {input14 > 0 ? t('stats.inputInline', { n: input14 }) : ''}
           </span>
         </div>
 
@@ -243,6 +248,10 @@ export function Stats() {
             <i className="legend-dot writing" />
             {t('stats.writing')}
           </span>
+          <span>
+            <i className="legend-dot input" />
+            {t('stats.input')}
+          </span>
         </div>
 
         <div className="chart">
@@ -250,6 +259,9 @@ export function Stats() {
             const height = Math.max(3, Math.round((point.reviews / max) * 100))
             const writingShare = point.reviews
               ? (point.writingReviews / point.reviews) * 100
+              : 0
+            const inputShare = point.reviews
+              ? (point.inputReviews / point.reviews) * 100
               : 0
             return (
               <div
@@ -260,6 +272,7 @@ export function Stats() {
                   reviews: point.reviews,
                   reading: point.readingReviews,
                   writing: point.writingReviews,
+                  input: point.inputReviews,
                 })}
               >
                 <div className="chart-bar-track">
@@ -271,6 +284,15 @@ export function Stats() {
                       <span
                         className="chart-bar-writing"
                         style={{ height: `${writingShare}%` }}
+                      />
+                    )}
+                    {point.inputReviews > 0 && (
+                      <span
+                        className="chart-bar-input"
+                        style={{
+                          height: `${inputShare}%`,
+                          bottom: `${writingShare}%`,
+                        }}
                       />
                     )}
                     {point.reviews > 0 && <span className="chart-value">{point.reviews}</span>}
@@ -317,6 +339,38 @@ export function Stats() {
           <div>
             <strong>{formatDuration(writingTimeTotal)}</strong>
             <span>{t('stats.writingTime')}</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel input-panel">
+        <div className="panel-head">
+          <div>
+            <h2>
+              <i className="legend-dot input" />
+              {t('stats.inputPanel')}
+            </h2>
+            <p>{t('stats.inputPanelSub')}</p>
+          </div>
+          <span className="chart-total">{t('stats.today', { n: inputToday.reviews })}</span>
+        </div>
+
+        <div className="mode-stats">
+          <div>
+            <strong>{inputToday.reviews}</strong>
+            <span>{t('stats.reviewsTodayLabel')}</span>
+          </div>
+          <div>
+            <strong>{input14}</strong>
+            <span>{t('stats.twoWeeks')}</span>
+          </div>
+          <div>
+            <strong>{percent(inputAccuracy)}</strong>
+            <span>{t('stats.accuracy7short')}</span>
+          </div>
+          <div>
+            <strong>{formatDuration(inputTimeTotal)}</strong>
+            <span>{t('stats.inputTime')}</span>
           </div>
         </div>
       </section>

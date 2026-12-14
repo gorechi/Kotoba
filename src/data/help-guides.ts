@@ -334,15 +334,15 @@ export const HELP_GUIDES: HelpGuide[] = [
     id: 'study-modes',
     section: 'learning',
     icon: 'book',
-    title: L('Что такое режимы «Чтение» и «Письмо»', 'What Reading and Writing modes mean'),
+    title: L('Режимы «Чтение», «Письмо» и ввод ответа', 'Reading, Writing, and answer input'),
     description: L(
-      'Два способа тренировки: узнавать японский текст или вспоминать его по переводу.',
-      'Two ways to practice: recognize Japanese text or recall it from the translation.',
+      'Три способа тренировки: узнавать японский текст, вспоминать его по переводу или вводить чтение с клавиатуры.',
+      'Three ways to practice: recognize Japanese text, recall it from the translation, or type the reading.',
     ),
     time: L('2 минуты', '2 min'),
     intro: L(
-      'Режим определяет, что показывается на карточке первой и что вы тренируете. Оба режима используют один и тот же прогресс SRS, поэтому переключение не сбрасывает повторения.',
-      'The mode decides what appears on the card first and what you practice. Both modes share the same SRS progress, so switching does not reset reviews.',
+      'Режим определяет, что показывается на карточке первой и что вы тренируете. «Чтение» и «Письмо» используют один и тот же прогресс SRS; ввод ответа — дополнительный переключатель внутри «Чтения».',
+      'The mode decides what appears on the card first and what you practice. Reading and Writing share the same SRS progress; answer input is an extra toggle inside Reading.',
     ),
     steps: [
       step(
@@ -356,6 +356,12 @@ export const HELP_GUIDES: HelpGuide[] = [
         'Reading mode',
         'Сначала показывается японская сторона. Вспомните чтение и значение, переверните карточку и проверьте себя. Кнопка динамика озвучит слово.',
         'The Japanese side appears first. Recall the reading and meaning, flip the card, and check yourself. The speaker button plays the word.',
+      ),
+      step(
+        'Ввод ответа',
+        'Answer input',
+        'В сессии «Чтения» нажмите иконку клавиатуры в шапке. Введите чтение ромадзи, каной или кириллицей и нажмите Enter: приложение проверит ответ и покажет значение. Оценку можно изменить вручную.',
+        'In a Reading session, press the keyboard icon in the header. Type the reading in romaji, kana, or Cyrillic and press Enter: the app checks it and shows the meaning. You can change the rating manually.',
       ),
       step(
         'Режим «Письмо»',

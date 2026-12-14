@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -35,6 +36,7 @@ import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { Select } from './Select'
 import { TranslationWorkspace } from './TranslationWorkspace'
+import { WordHint } from './WordHint'
 
 interface TextReaderProps {
   text: TextDocument
@@ -69,6 +71,7 @@ interface PopoverState {
   cardIds: string[]
   x: number
   y: number
+  fromMark?: boolean
 }
 
 function selectionOffsets(container: HTMLElement, range: Range) {
@@ -266,7 +269,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     }
   }, [])
 
-  const readSelection = (): TextSelection | null => {
+  const readSelection = useCallback((): TextSelection | null => {
     const container = readerRef.current
     const selected = window.getSelection()
     if (!container || !selected || selected.isCollapsed || selected.rangeCount === 0) {
@@ -281,7 +284,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     const selectedText = text.body.slice(start, end)
     if (!selectedText) return null
     return { text: selectedText, start, end }
-  }
+  }, [text.body])
 
   const setGloss = (term: string, gloss: string | null) => {
     update((current) => {
@@ -440,26 +443,66 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       end: mark.end,
       cardIds,
       x: Math.min(window.innerWidth - 300, Math.max(12, event.clientX)),
-      y: Math.max(12, Math.min(window.innerHeight - 320, event.clientY + 12)),
+      y: Math.max(12, Math.min(window.innerHeight - 440, event.clientY + 12)),
+      fromMark: true,
     })
   }
 
+  const openTextPopover = useCallback(
+    (value: string, start: number, end: number, x: number, y: number) => {
+      const cards = isAuxiliaryFragment(text.body, start, value)
+        ? searchCards.filter((card) => card.front.trim() === value)
+        : cardsMatchingText(value, searchCards)
+      const cardIds = cards.map((card) => card.id)
+      setPopover({
+        text: value,
+        start,
+        end,
+        cardIds,
+        x: Math.min(window.innerWidth - 300, Math.max(12, x)),
+        y: Math.max(12, Math.min(window.innerHeight - 440, y)),
+      })
+      setSelectionMenu(null)
+    },
+    [searchCards, text.body],
+  )
+
   const openWordPopover = (event: ReactMouseEvent, word: TextWord) => {
     const value = text.body.slice(word.start, word.end)
-    const cards = isAuxiliaryFragment(text.body, word.start, value)
-      ? searchCards.filter((card) => card.front.trim() === value)
-      : cardsMatchingText(value, searchCards)
-    const cardIds = cards.map((card) => card.id)
-    setPopover({
-      text: value,
-      start: word.start,
-      end: word.end,
-      cardIds,
-      x: Math.min(window.innerWidth - 300, Math.max(12, event.clientX)),
-      y: Math.max(12, Math.min(window.innerHeight - 320, event.clientY + 12)),
-    })
-    setSelectionMenu(null)
+    openTextPopover(
+      value,
+      word.start,
+      word.end,
+      event.clientX,
+      event.clientY + 12,
+    )
   }
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const isContextKey =
+        event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')
+      if (!isContextKey) return
+      const selected = readSelection()
+      if (!selected) return
+      event.preventDefault()
+      const selection = window.getSelection()
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+      const rect =
+        range && typeof range.getBoundingClientRect === 'function'
+          ? range.getBoundingClientRect()
+          : null
+      const x = rect
+        ? Math.min(window.innerWidth - 300, Math.max(12, rect.left))
+        : 12
+      const y = rect
+        ? Math.max(12, Math.min(window.innerHeight - 440, rect.bottom + 8))
+        : 12
+      openTextPopover(selected.text, selected.start, selected.end, x, y)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [openTextPopover, readSelection])
 
   const handleReaderClick = (event: ReactMouseEvent<HTMLElement>) => {
     if (!cardMode) return
@@ -558,6 +601,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       decksById={decksById}
       glosses={text.glosses ?? []}
       showGlosses={showGlosses}
+      transcription={data.settings.defaultTranscription}
       onToggleGlosses={toggleGlosses}
       onSetGloss={setGloss}
     />
@@ -568,6 +612,12 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         .map((id) => cardsById.get(id))
         .filter((card): card is Card => Boolean(card))
     : []
+
+  const popoverSentence = popover
+    ? sentences.find(
+        (sentence) => sentence.start <= popover.start && popover.start < sentence.end,
+      ) ?? { start: 0, end: text.body.length, text: text.body }
+    : null
 
   const selectionKind = selectionMenu
     ? classifyCardText(selectionMenu.text)
@@ -793,6 +843,46 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                   <Icon name="speaker" size={15} />
                 </button>
               </div>
+
+              {popoverSentence && (
+                <WordHint
+                  sentence={popoverSentence.text}
+                  start={popover.start - popoverSentence.start}
+                  end={popover.end - popoverSentence.start}
+                  transcription={data.settings.defaultTranscription}
+                  expandFragment={!popover.fromMark}
+                  onResolve={
+                    popover.fromMark
+                      ? undefined
+                      : (hint) => {
+                          if (!hint.surface || hint.surface === popover.text) {
+                            return
+                          }
+                          const cards = isAuxiliaryFragment(
+                            text.body,
+                            popover.start,
+                            hint.surface,
+                          )
+                            ? searchCards.filter(
+                                (card) => card.front.trim() === hint.surface,
+                              )
+                            : cardsMatchingText(hint.surface, searchCards)
+                          setPopover((current) =>
+                            current &&
+                            current.start === popover.start &&
+                            current.end === popover.end &&
+                            current.text !== hint.surface
+                              ? {
+                                  ...current,
+                                  text: hint.surface,
+                                  cardIds: cards.map((card) => card.id),
+                                }
+                              : current,
+                          )
+                        }
+                  }
+                />
+              )}
 
               {popoverCards.length > 0 ? (
                 <div className="text-popover-list">

@@ -19,6 +19,7 @@ import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { Select } from './Select'
 import { SpeakButton } from './SpeakButton'
+import { WordHint } from './WordHint'
 
 interface TranslationWorkspaceProps {
   sentences: TextSentence[]
@@ -29,6 +30,7 @@ interface TranslationWorkspaceProps {
   decksById: Map<string, Deck>
   glosses: TextGloss[]
   showGlosses: boolean
+  transcription?: 'romaji' | 'cyrillic'
   onToggleGlosses: () => void
   onSetGloss: (term: string, gloss: string | null) => void
 }
@@ -44,6 +46,7 @@ interface TranslationRowProps {
   decksById: Map<string, Deck>
   glosses: TextGloss[]
   showGlosses: boolean
+  transcription: 'romaji' | 'cyrillic'
   onSetGloss: (term: string, gloss: string | null) => void
 }
 
@@ -56,8 +59,28 @@ interface MenuState {
   x: number
   y: number
   text: string
+  /** Смещения выделенного текста внутри предложения. */
+  start?: number
+  end?: number
+  /** Меню открыто с клавиатуры: первому пункту нужен фокус. */
+  keyboard?: boolean
   /** Меню открыто по правому клику на подсвеченную пометку. */
   gloss?: boolean
+}
+
+interface WordHintState {
+  surface: string
+  start: number
+  end: number
+}
+
+function selectionOffsets(container: HTMLElement, range: Range) {
+  const measure = document.createRange()
+  measure.selectNodeContents(container)
+  measure.setEnd(range.startContainer, range.startOffset)
+  const start = measure.toString().length
+  measure.setEnd(range.endContainer, range.endOffset)
+  return { start, end: measure.toString().length }
 }
 
 function TranslationRow({
@@ -71,12 +94,14 @@ function TranslationRow({
   decksById,
   glosses,
   showGlosses,
+  transcription,
   onSetGloss,
 }: TranslationRowProps) {
   const { t } = useI18n()
   const [value, setValue] = useState(translation)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [lookup, setLookup] = useState<LookupState | null>(null)
+  const [wordHint, setWordHint] = useState<WordHintState | null>(null)
   const [cardTarget, setCardTarget] = useState<{
     word: string
     front: string
@@ -128,6 +153,17 @@ function TranslationRow({
   )
 
   useEffect(() => {
+    if (!wordHint) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setWordHint(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [wordHint])
+
+  useEffect(() => {
     if (!menu) return
     const close = (event: PointerEvent) => {
       if (menuRef.current?.contains(event.target as Node)) return
@@ -148,6 +184,56 @@ function TranslationRow({
       window.removeEventListener('resize', onScroll)
     }
   }, [menu])
+
+  useEffect(() => {
+    if (!menu?.keyboard) return
+    menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+  }, [menu])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const isContextKey =
+        event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')
+      if (!isContextKey) return
+      const container = textRef.current
+      const selected = window.getSelection()
+      if (
+        !container ||
+        !selected ||
+        selected.isCollapsed ||
+        selected.rangeCount === 0
+      ) {
+        return
+      }
+      const range = selected.getRangeAt(0)
+      if (!container.contains(range.commonAncestorContainer)) return
+      const offsets = selectionOffsets(container, range)
+      const raw = sentence.text.slice(offsets.start, offsets.end)
+      const start = offsets.start + raw.length - raw.trimStart().length
+      const end = offsets.end - (raw.length - raw.trimEnd().length)
+      const text = sentence.text.slice(start, end)
+      if (!text) return
+      event.preventDefault()
+      const rect =
+        typeof range.getBoundingClientRect === 'function'
+          ? range.getBoundingClientRect()
+          : null
+      setMenu({
+        x: rect
+          ? Math.min(window.innerWidth - 240, Math.max(8, rect.left))
+          : 8,
+        y: rect
+          ? Math.min(window.innerHeight - 210, Math.max(8, rect.bottom + 4))
+          : 8,
+        text,
+        start,
+        end,
+        keyboard: true,
+      })
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [sentence.text])
 
   const flush = () => {
     if (valueRef.current === lastSavedRef.current) return
@@ -185,7 +271,11 @@ function TranslationRow({
       setMenu(null)
       return
     }
-    const text = selected.toString().trim()
+    const offsets = selectionOffsets(container, range)
+    const raw = sentence.text.slice(offsets.start, offsets.end)
+    const start = offsets.start + raw.length - raw.trimStart().length
+    const end = offsets.end - (raw.length - raw.trimEnd().length)
+    const text = sentence.text.slice(start, end)
     if (!text) {
       setMenu(null)
       return
@@ -194,8 +284,10 @@ function TranslationRow({
     event.stopPropagation()
     setMenu({
       x: Math.min(window.innerWidth - 240, Math.max(8, event.clientX)),
-      y: Math.min(window.innerHeight - 170, Math.max(8, event.clientY)),
+      y: Math.min(window.innerHeight - 210, Math.max(8, event.clientY)),
       text,
+      start,
+      end,
     })
   }
 
@@ -223,7 +315,18 @@ function TranslationRow({
       query: menu.text,
       cards: cardsMatchingText(menu.text, searchCards),
     })
+    setWordHint(null)
     setCreatedCard(null)
+    setMenu(null)
+  }
+
+  const runWordHint = () => {
+    if (!menu || menu.start === undefined || menu.end === undefined) return
+    setWordHint({
+      surface: menu.text,
+      start: menu.start,
+      end: menu.end,
+    })
     setMenu(null)
   }
 
@@ -239,6 +342,7 @@ function TranslationRow({
     const known = cardsMatchingText(menu.text, searchCards)[0]?.front
     setCardError(null)
     setCreatedCard(null)
+    setWordHint(null)
     setTargetDeckId(
       (availableDecks.find((deck) => deck.defaultTemplate === template) ??
         availableDecks[0]).id,
@@ -269,7 +373,7 @@ function TranslationRow({
     focusTranslation()
   }
 
-  const hasTools = Boolean(lookup || createdCard || cardTarget || cardError)
+  const hasTools = Boolean(lookup || wordHint || createdCard || cardTarget || cardError)
   const cardDecks = cardTarget
     ? [...availableDecks].sort(
         (a, b) =>
@@ -379,6 +483,38 @@ function TranslationRow({
               </section>
             )}
 
+            {wordHint && (
+              <section className="translation-lookup translation-word-hint">
+                <div className="translation-lookup-head">
+                  <strong>
+                    {t('wordHint.title')}
+                    {wordHint.surface && (
+                      <span className="word-hint-head-surface">
+                        {' '}
+                        · {wordHint.surface}
+                      </span>
+                    )}
+                  </strong>
+                  <button
+                    type="button"
+                    className="icon-btn translation-lookup-close"
+                    onClick={() => setWordHint(null)}
+                    aria-label={t('common.close')}
+                    title={t('common.close')}
+                  >
+                    <Icon name="x" size={14} />
+                  </button>
+                </div>
+                <WordHint
+                  sentence={sentence.text}
+                  start={wordHint.start}
+                  end={wordHint.end}
+                  transcription={transcription}
+                  showTitle={false}
+                />
+              </section>
+            )}
+
             {createdCard && (
               <p className="translation-card-created" role="status">
                 {t('texts.cardCreated', { word: createdCard })}
@@ -485,6 +621,14 @@ function TranslationRow({
                 <button
                   type="button"
                   className="context-menu-item"
+                  onClick={runWordHint}
+                >
+                  <span>{t('texts.parseWord')}</span>
+                  <Icon name="book" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="context-menu-item"
                   onClick={runLookup}
                 >
                   <span>{t('texts.lookupCards')}</span>
@@ -547,6 +691,7 @@ export function TranslationWorkspace({
   decksById,
   glosses,
   showGlosses,
+  transcription = 'romaji',
   onToggleGlosses,
   onSetGloss,
 }: TranslationWorkspaceProps) {
@@ -633,6 +778,7 @@ export function TranslationWorkspace({
               decksById={decksById}
               glosses={glosses}
               showGlosses={showGlosses}
+              transcription={transcription}
               onSetGloss={onSetGloss}
             />
           ))}

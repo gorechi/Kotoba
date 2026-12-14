@@ -52,7 +52,7 @@ export type TemplateMismatch =
       suggested: 'word'
     }
 
-function kindForToken(token: AnalyzedToken): WordKind {
+export function kindForToken(token: AnalyzedToken): WordKind {
   if (token.pos === '動詞' && token.posDetail1 === '自立') return 'verb'
   if (token.pos === '形容詞' && token.posDetail1 === '自立') return 'adjective'
   if (token.pos === '名詞') {
@@ -108,7 +108,7 @@ function isSuruVerb(token: AnalyzedToken): boolean {
  * Например, у 青 есть существительное и редкий префикс; для выбора шаблона
  * важнее существительное.
  */
-function normalizeKinds(kinds: WordKind[]): WordKind[] {
+export function normalizeKinds(kinds: WordKind[]): WordKind[] {
   const specific = [...new Set(kinds.filter((kind) => kind !== 'other'))]
   return specific.length > 0 ? specific : ['other']
 }
@@ -133,9 +133,11 @@ function suggestedForKind(
   return suggestedByScript(word)
 }
 
-interface FoundEntry {
+export interface DictionaryFormLookup {
   entry: DictionaryLookup
   exact: boolean
+  /** Словарная форма, по которой нашлась статья. */
+  base: string
   /** Часть речи самой введённой формы, если это спрягаемая форма. */
   forcedKind?: WordKind
 }
@@ -145,12 +147,12 @@ interface FoundEntry {
  * базовая форма через kuromoji. Части речи из kuromoji напрямую не берём:
  * они ошибаются на словах вроде くもり и うららか.
  */
-async function lookupTemplateEntry(
+export async function lookupDictionaryForm(
   value: string,
-): Promise<FoundEntry | null> {
+): Promise<DictionaryFormLookup | null> {
   try {
     const exact = await lookupDictionaryWord(value)
-    if (exact) return { entry: exact, exact: true }
+    if (exact) return { entry: exact, exact: true, base: value }
 
     const tokens = await analyze(value)
     if (!tokens.length) return null
@@ -202,7 +204,7 @@ async function lookupTemplateEntry(
       const clean = candidate.trim()
       if (!clean || clean === value) continue
       const found = await lookupDictionaryWord(clean)
-      if (found) return { entry: found, exact: false, forcedKind }
+      if (found) return { entry: found, exact: false, base: clean, forcedKind }
     }
 
     return null
@@ -230,7 +232,7 @@ export async function detectTemplateCheck(
     return { status: 'kanjiCount', suggested: 'word' }
   }
 
-  const found = await lookupTemplateEntry(value)
+  const found = await lookupDictionaryForm(value)
   if (!found) return { status: 'unknown' }
 
   const kinds = normalizeKinds(

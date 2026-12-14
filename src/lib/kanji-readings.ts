@@ -51,6 +51,19 @@ export function hasKanjiReadings(kanji: string): boolean {
   return Boolean(KANJI_READINGS[kanji.trim()])
 }
 
+/** Чтения иероглифа из KANJIDIC2 по типам. */
+export function kanjiReadingsFor(
+  kanji: string,
+): Partial<Record<KanjiReadingType, string[]>> {
+  const entry = KANJI_READINGS[kanji.trim()]
+  if (!entry) return {}
+  const result: Partial<Record<KanjiReadingType, string[]>> = {}
+  if (entry.on?.length) result.on = [...entry.on]
+  if (entry.kun?.length) result.kun = [...entry.kun]
+  if (entry.nanori?.length) result.nanori = [...entry.nanori]
+  return result
+}
+
 export const READING_TYPE_LABEL_KEY: Record<KanjiReadingType, string> = {
   on: 'kanjiForm.readingTypeOn',
   kun: 'kanjiForm.readingTypeKun',

@@ -144,14 +144,15 @@ describe('Session: ввод ответа', () => {
     )
   })
 
-  it('отправляет ответ по Enter и не переворачивает карточку', () => {
+  it('отправляет ответ по Enter и переворачивает карточку без второй карточки ответа', () => {
     setup({})
     const input = answerInput()
     fireEvent.change(input, { target: { value: 'табэру' } })
     fireEvent.keyDown(input, { key: 'Enter' })
 
     expect(screen.getByText('session.resultCorrect')).toBeTruthy()
-    expect(document.querySelector('.flashcard')?.className).not.toContain('flipped')
+    expect(document.querySelector('.flashcard')?.className).toContain('flipped')
+    expect(document.querySelectorAll('.answer-result .answer')).toHaveLength(0)
   })
 
   it('при опечатке показывает «Почти верно» и ставит «Снова» по умолчанию', () => {

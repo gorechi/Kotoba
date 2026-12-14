@@ -600,14 +600,12 @@
 
 .answer-result {
   width: 100%;
-  max-height: 42vh;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding: 14px 18px;
-  border-radius: 18px;
+  gap: 5px;
+  padding: 10px 16px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
@@ -615,8 +613,10 @@
 }
 
 .answer-result.correct {
-  border-color: color-mix(in srgb, var(--green) 35%, var(--line));
-  background: color-mix(in srgb, var(--green) 5%, var(--surface));
+  padding: 3px 8px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 .answer-result.almost {
@@ -629,8 +629,16 @@
   background: color-mix(in srgb, #c0473e 5%, var(--surface));
 }
 
+.answer-result-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .answer-result-status {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -649,7 +657,7 @@
 
 .answer-result-entered {
   font-family: var(--font-jp);
-  font-size: 24px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--green);
   overflow-wrap: anywhere;
@@ -660,7 +668,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .answer-compare-row {
@@ -681,7 +689,7 @@
 
 .answer-compare-value {
   font-family: var(--font-jp);
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -691,28 +699,6 @@
   border-radius: 4px;
   border-bottom: 2px solid #c0473e;
   background: color-mix(in srgb, #c0473e 16%, transparent);
-}
-
-.answer-result .answer {
-  flex: none;
-  width: 100%;
-  min-height: 0;
-  padding: 0;
-  overflow: visible;
-}
-
-.answer-result .answer-reading {
-  font-size: clamp(22px, 3.4vw, 30px);
-}
-
-.answer-result .answer-meaning {
-  margin-top: 4px;
-  font-size: 18px;
-}
-
-.answer-result .answer-note {
-  margin-top: 8px;
-  font-size: 12.5px;
 }
 
 .input-result-actions {

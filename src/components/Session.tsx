@@ -431,6 +431,7 @@ export function Session({
     if (!answerInputAvailable || answerStatus !== null || revealed) return
     if (!answerValue.trim()) return
     setAnswerStatus(checkAnswer(answerTargets, answerValue))
+    setRevealed(true)
     autoplaySpeak()
   }, [answerInputAvailable, answerStatus, answerTargets, answerValue, autoplaySpeak, revealed])
 
@@ -1022,13 +1023,15 @@ export function Session({
                   >
                     <Icon name="speaker" size={19} />
                   </button>
-                  <span className="face-hint">{t('session.flipBack')}</span>
+                  {!answerInputAvailable && (
+                    <span className="face-hint">{t('session.flipBack')}</span>
+                  )}
                 </div>
               </div>
             </div>
           </div>
 
-          {answerInputAvailable && !revealed && (
+          {answerInputAvailable && (!revealed || answerChecked) && (
             <div className="answer-panel">
               <div className="answer-input-row">
                 <input
@@ -1075,18 +1078,21 @@ export function Session({
                   role="status"
                   aria-live="polite"
                 >
-                  <div className="answer-result-status">
-                    {t(
-                      answerStatus === 'correct'
-                        ? 'session.resultCorrect'
-                        : answerStatus === 'almost'
-                          ? 'session.resultAlmost'
-                          : 'session.resultWrong',
+                  <div className="answer-result-head">
+                    <span className="answer-result-status">
+                      {t(
+                        answerStatus === 'correct'
+                          ? 'session.resultCorrect'
+                          : answerStatus === 'almost'
+                            ? 'session.resultAlmost'
+                            : 'session.resultWrong',
+                      )}
+                    </span>
+                    {answerStatus === 'correct' && enteredAnswerDisplay && (
+                      <span className="answer-result-entered">{enteredAnswerDisplay}</span>
                     )}
                   </div>
-                  {answerStatus === 'correct' ? (
-                    <div className="answer-result-entered">{enteredAnswerDisplay}</div>
-                  ) : (
+                  {answerStatus !== 'correct' && (
                     <div className="answer-result-compare">
                       <div className="answer-compare-row">
                         <span className="answer-compare-label">
@@ -1120,7 +1126,6 @@ export function Session({
                       </div>
                     </div>
                   )}
-                  {renderAnswerBody(false)}
                 </div>
               )}
             </div>

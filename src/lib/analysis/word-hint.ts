@@ -52,6 +52,8 @@ export type WordHint =
 
 interface WordHintOptions {
   transcription?: HintTranscription
+  /** Расширять выбранный фрагмент до границ словоформы по анализатору. */
+  expandFragment?: boolean
 }
 
 function makeReading(
@@ -148,6 +150,77 @@ function trailingTokensFor(
   )
 }
 
+function isAttachablePart(token: AnalyzedToken): boolean {
+  if (token.pos === '助動詞') return true
+  if (
+    token.pos === '助詞' &&
+    token.posDetail1 === '接続助詞' &&
+    (token.surface === 'て' || token.surface === 'で')
+  ) {
+    return true
+  }
+  return (
+    (token.pos === '動詞' ||
+      token.pos === '形容詞' ||
+      token.pos === '名詞') &&
+    (token.posDetail1 === '接尾' || token.posDetail1 === '非自立')
+  )
+}
+
+function isContentToken(token: AnalyzedToken): boolean {
+  if (isAttachablePart(token)) return false
+  const kind = kindForToken(token)
+  if (kind !== 'other') return true
+  return token.pos !== '助詞' && token.pos !== '助動詞' && token.pos !== '記号'
+}
+
+/**
+ * Расширяет выбранный фрагмент до границ словоформы по разбору анализатора.
+ * Intl.Segmenter может разрезать 食べた на 食 + べた, а подсказка должна
+ * относиться ко всей словоформе.
+ */
+function expandFormRange(
+  tokens: AnalyzedToken[],
+  start: number,
+  end: number,
+): { start: number; end: number; first: number; last: number } | null {
+  let first = -1
+  let last = -1
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index]
+    if (token.end <= start || token.start >= end) continue
+    if (first < 0) first = index
+    last = index
+  }
+  if (first < 0) return null
+
+  if (!tokens.slice(first, last + 1).some(isContentToken)) {
+    let index = first - 1
+    while (index >= 0) {
+      const current = tokens[first]
+      const previous = tokens[index]
+      if (previous.end !== current.start || !isAttachablePart(current)) break
+      first = index
+      if (isContentToken(previous)) break
+      index -= 1
+    }
+  }
+
+  while (last + 1 < tokens.length) {
+    const next = tokens[last + 1]
+    const current = tokens[last]
+    if (next.start !== current.end || !isAttachablePart(next)) break
+    last += 1
+  }
+
+  return {
+    start: tokens[first].start,
+    end: tokens[last].end,
+    first,
+    last,
+  }
+}
+
 function formLabelKeyFor(
   main: AnalyzedToken,
   trailing: AnalyzedToken[],
@@ -226,32 +299,41 @@ export async function analyzeWordHint(
     safeStart + (raw.length - raw.trimStart().length)
   const trimmedEnd = safeEnd - (raw.length - raw.trimEnd().length)
 
-  if (isSingleKanji(surface)) {
-    return kanjiHint(surface, transcription)
-  }
-
   try {
-    let tokens = await analyze(sentence)
-    let overlapping = tokens.filter(
-      (token) =>
-        token.end > trimmedStart && token.start < trimmedEnd,
-    )
-    let activeStart = trimmedStart
-    let activeEnd = trimmedEnd
+    const sentenceTokens = await analyze(sentence)
+    const expanded =
+      options.expandFragment === false
+        ? null
+        : expandFormRange(sentenceTokens, trimmedStart, trimmedEnd)
 
-    if (!overlapping.length) {
+    let tokens: AnalyzedToken[]
+    let activeStart: number
+    let activeEnd: number
+    let selectedSurface = surface
+
+    if (expanded) {
+      tokens = sentenceTokens
+      activeStart = expanded.start
+      activeEnd = expanded.end
+      selectedSurface = sentence.slice(activeStart, activeEnd).trim()
+    } else {
       tokens = await analyze(surface)
-      overlapping = tokens
       activeStart = 0
       activeEnd = surface.length
     }
 
+    if (isSingleKanji(selectedSurface)) {
+      return kanjiHint(selectedSurface, transcription)
+    }
+
+    const overlapping = tokens.filter(
+      (token) => tokenOverlap(token, activeStart, activeEnd) > 0,
+    )
     const main = chooseMainToken(overlapping, activeStart, activeEnd)
     const coveredText = overlapping
-      .filter((token) => tokenOverlap(token, activeStart, activeEnd) > 0)
       .map((token) => token.surface)
       .join('')
-    const aligned = coveredText === surface
+    const aligned = coveredText === selectedSurface
 
     const mainBase =
       main?.known && main.base && main.base !== '*' ? main.base : ''
@@ -259,12 +341,12 @@ export async function analyzeWordHint(
     const likelyFromToken =
       mainKind && mainKind !== 'other' ? mainKind : undefined
 
-    const found = await lookupDictionaryForm(surface)
-    if (!found) return { status: 'unknown', surface }
+    const found = await lookupDictionaryForm(selectedSurface)
+    if (!found) return { status: 'unknown', surface: selectedSurface }
     const entry = found.entry
 
     let lemma = found.base
-    if (mainBase && mainBase !== surface) {
+    if (mainBase && mainBase !== selectedSurface) {
       const mainEntry = await lookupDictionaryWord(mainBase)
       if (mainEntry && mainEntry.id === entry.id) lemma = mainBase
     }
@@ -281,12 +363,12 @@ export async function analyzeWordHint(
       (aligned
         ? readingsFromTokens(tokens, activeStart, activeEnd, transcription)
         : null) ??
-      (await readingForText(surface, transcription)) ??
+      (await readingForText(selectedSurface, transcription)) ??
       (await readingForText(lemma, transcription)) ??
       undefined
 
     let lemmaReading: WordHintReading | undefined
-    if (lemma !== surface) {
+    if (lemma !== selectedSurface) {
       const rawLemmaReading = await readingForText(lemma, transcription)
       if (
         rawLemmaReading &&
@@ -305,7 +387,7 @@ export async function analyzeWordHint(
 
     return {
       status: 'found',
-      surface,
+      surface: selectedSurface,
       lemma,
       formReading,
       lemmaReading,

@@ -71,6 +71,7 @@ interface PopoverState {
   cardIds: string[]
   x: number
   y: number
+  fromMark?: boolean
 }
 
 function selectionOffsets(container: HTMLElement, range: Range) {
@@ -443,6 +444,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       cardIds,
       x: Math.min(window.innerWidth - 300, Math.max(12, event.clientX)),
       y: Math.max(12, Math.min(window.innerHeight - 440, event.clientY + 12)),
+      fromMark: true,
     })
   }
 
@@ -848,6 +850,37 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                   start={popover.start - popoverSentence.start}
                   end={popover.end - popoverSentence.start}
                   transcription={data.settings.defaultTranscription}
+                  expandFragment={!popover.fromMark}
+                  onResolve={
+                    popover.fromMark
+                      ? undefined
+                      : (hint) => {
+                          if (!hint.surface || hint.surface === popover.text) {
+                            return
+                          }
+                          const cards = isAuxiliaryFragment(
+                            text.body,
+                            popover.start,
+                            hint.surface,
+                          )
+                            ? searchCards.filter(
+                                (card) => card.front.trim() === hint.surface,
+                              )
+                            : cardsMatchingText(hint.surface, searchCards)
+                          setPopover((current) =>
+                            current &&
+                            current.start === popover.start &&
+                            current.end === popover.end &&
+                            current.text !== hint.surface
+                              ? {
+                                  ...current,
+                                  text: hint.surface,
+                                  cardIds: cards.map((card) => card.id),
+                                }
+                              : current,
+                          )
+                        }
+                  }
                 />
               )}
 

@@ -21,6 +21,25 @@ describe('analyzeWordHint', () => {
     expect(hint.lemmaReading).toEqual({ kana: 'よむ', transcription: 'yomu' })
   })
 
+  it('расширяет фрагмент, разрезанный Segmenter, до всей словоформы', async () => {
+    const sentence = '今日は食べた。'
+    const tail = await analyzeWordHint(sentence, 4, 6)
+    expect(tail).toMatchObject({
+      status: 'found',
+      surface: '食べた',
+      lemma: '食べる',
+      likelyKind: 'verb',
+    })
+
+    const firstKanji = await analyzeWordHint(sentence, 3, 4)
+    expect(firstKanji).toMatchObject({
+      status: 'found',
+      surface: '食べた',
+      lemma: '食べる',
+      likelyKind: 'verb',
+    })
+  })
+
   it('показывает чтение формы и леммы, если они различаются', async () => {
     const hint = await analyzeWordHint('食べた', 0, 3)
 

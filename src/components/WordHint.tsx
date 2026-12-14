@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   analyzeWordHint,
   type HintTranscription,
@@ -14,7 +14,9 @@ interface WordHintProps {
   transcription: HintTranscription
   showSurface?: boolean
   showTitle?: boolean
+  expandFragment?: boolean
   delayMs?: number
+  onResolve?: (hint: WordHintData) => void
 }
 
 const VERB_CLASS_LABELS: Record<string, string> = {
@@ -49,11 +51,15 @@ export function WordHint({
   transcription,
   showSurface = false,
   showTitle = true,
+  expandFragment = true,
   delayMs = 0,
+  onResolve,
 }: WordHintProps) {
   const { t } = useI18n()
   const [hint, setHint] = useState<WordHintData | null>(null)
   const [loading, setLoading] = useState(false)
+  const onResolveRef = useRef(onResolve)
+  onResolveRef.current = onResolve
 
   useEffect(() => {
     let cancelled = false
@@ -62,9 +68,14 @@ export function WordHint({
     setLoading(true)
 
     const run = () => {
-      void analyzeWordHint(sentence, start, end, { transcription })
+      void analyzeWordHint(sentence, start, end, {
+        transcription,
+        ...(expandFragment ? {} : { expandFragment: false }),
+      })
         .then((result) => {
-          if (!cancelled) setHint(result)
+          if (cancelled) return
+          setHint(result)
+          onResolveRef.current?.(result)
         })
         .catch(() => {
           if (!cancelled) {
@@ -89,7 +100,7 @@ export function WordHint({
       cancelled = true
       if (timer !== undefined) window.clearTimeout(timer)
     }
-  }, [delayMs, end, sentence, start, transcription])
+  }, [delayMs, end, expandFragment, sentence, start, transcription])
 
   if (loading && !hint) {
     return (

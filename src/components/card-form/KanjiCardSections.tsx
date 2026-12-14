@@ -90,7 +90,9 @@ export function KanjiCardSections({
                   aria-label={t('kanjiForm.readingTypeAria')}
                   title={t('kanjiForm.readingTypeAria')}
                 >
-                  <option value="">{t('kanjiForm.readingTypeUnknown')}</option>
+                  <option value="" disabled>
+                    {t('kanjiForm.readingTypeUnknown')}
+                  </option>
                   <option value="on">{t('kanjiForm.readingTypeOn')}</option>
                   <option value="kun">{t('kanjiForm.readingTypeKun')}</option>
                   <option value="nanori">

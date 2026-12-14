@@ -152,7 +152,8 @@ describe('Session: ввод ответа', () => {
 
     expect(screen.getByText('session.resultCorrect')).toBeTruthy()
     expect(document.querySelector('.flashcard')?.className).toContain('flipped')
-    expect(document.querySelectorAll('.answer-result .answer')).toHaveLength(0)
+    expect(document.querySelector('.face-back')?.className).toContain('answer-correct')
+    expect(document.querySelector('.answer-result')).toBeNull()
   })
 
   it('при опечатке показывает «Почти верно» и ставит «Снова» по умолчанию', () => {
@@ -162,6 +163,9 @@ describe('Session: ввод ответа', () => {
     fireEvent.click(screen.getByRole('button', { name: 'session.checkAnswer' }))
 
     expect(screen.getByText('session.resultAlmost')).toBeTruthy()
+    expect(document.querySelector('.face-back')?.className).toContain('answer-wrong')
+    expect(document.querySelector('.answer-back-compare')?.textContent).toContain('たべり')
+    expect(document.querySelector('.answer-back-compare')?.textContent).toContain('たべる')
     expect(document.querySelector('.rate-again')?.className).toContain('suggested')
     fireEvent.click(screen.getByRole('button', { name: /session\.next/ }))
 

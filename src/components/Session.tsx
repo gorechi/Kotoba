@@ -110,7 +110,7 @@ export function Session({
   const [answerValue, setAnswerValue] = useState('')
   const [answerStatus, setAnswerStatus] = useState<AnswerCheckResult | null>(null)
   const answerInputRef = useRef<HTMLInputElement>(null)
-  const answerNextRef = useRef<HTMLButtonElement>(null)
+  const answerMainRef = useRef<HTMLButtonElement>(null)
   const focusAnswerAfterUndoRef = useRef(false)
   const [lastRating, setLastRating] = useState<SessionSnapshot | null>(null)
   const [mistakes, setMistakes] = useState<MistakeEntry[]>([])
@@ -224,7 +224,7 @@ export function Session({
       answerInputRef.current?.focus()
       return
     }
-    answerNextRef.current?.focus()
+    answerMainRef.current?.focus()
   }, [answerChecked, answerStatus])
 
   useEffect(() => {
@@ -1005,11 +1005,53 @@ export function Session({
                 </div>
               </div>
 
-              <div className="face face-back">
+              <div
+                className={`face face-back${
+                  answerChecked
+                    ? answerStatus === 'correct'
+                      ? ' answer-correct'
+                      : ' answer-wrong'
+                    : ''
+                }`}
+              >
                 <div className="face-top">
                   <span className="face-deck">{t('session.answer')}</span>
                   {!isWriting && <span className="face-jp-small">{frontPrimary}</span>}
                 </div>
+                {answerChecked && answerStatus !== 'correct' && (
+                  <div className="answer-back-compare">
+                    <div className="answer-compare-row">
+                      <span className="answer-compare-label">
+                        {t('session.yourAnswer')}
+                      </span>
+                      <span className="answer-compare-value">
+                        {answerDiff?.entered.map((segment, index) => (
+                          <span
+                            key={index}
+                            className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
+                          >
+                            {segment.text}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                    <div className="answer-compare-row">
+                      <span className="answer-compare-label">
+                        {t('session.correctAnswer')}
+                      </span>
+                      <span className="answer-compare-value">
+                        {answerDiff?.expected.map((segment, index) => (
+                          <span
+                            key={index}
+                            className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
+                          >
+                            {segment.text}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 {renderAnswerBody(isWriting)}
                 <div className="face-bottom">
                   <button
@@ -1032,7 +1074,7 @@ export function Session({
           </div>
 
           {answerInputAvailable && (!revealed || answerChecked) && (
-            <div className="answer-panel">
+            <div className={`answer-panel${answerChecked ? ' is-checked' : ''}`}>
               <div className="answer-input-row">
                 <input
                   ref={answerInputRef}
@@ -1052,117 +1094,61 @@ export function Session({
                   maxLength={answerMaxInputLength}
                 />
                 <button
+                  ref={answerMainRef}
                   type="button"
                   className="btn btn-primary answer-check-btn"
-                  onClick={submitAnswer}
-                  disabled={answerChecked || !answerValue.trim()}
+                  onClick={answerChecked ? () => rate(suggestedRating) : submitAnswer}
+                  disabled={!answerChecked && !answerValue.trim()}
                 >
-                  {t('session.checkAnswer')}
+                  {answerChecked ? t('session.next') : t('session.checkAnswer')}
                 </button>
               </div>
-              {!answerChecked && (
-                <>
-                  <div className="answer-input-hint">{t('session.answerHint')}</div>
-                  <button
-                    type="button"
-                    className="answer-skip-btn"
-                    onClick={revealAnswer}
-                  >
-                    {t('session.showAnswer')}
-                  </button>
-                </>
-              )}
-              {answerChecked && (
-                <div
-                  className={`answer-result ${answerStatus}`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  <div className="answer-result-head">
-                    <span className="answer-result-status">
-                      {t(
-                        answerStatus === 'correct'
-                          ? 'session.resultCorrect'
-                          : answerStatus === 'almost'
-                            ? 'session.resultAlmost'
-                            : 'session.resultWrong',
-                      )}
-                    </span>
-                    {answerStatus === 'correct' && enteredAnswerDisplay && (
-                      <span className="answer-result-entered">{enteredAnswerDisplay}</span>
-                    )}
-                  </div>
-                  {answerStatus !== 'correct' && (
-                    <div className="answer-result-compare">
-                      <div className="answer-compare-row">
-                        <span className="answer-compare-label">
-                          {t('session.yourAnswer')}
-                        </span>
-                        <span className="answer-compare-value">
-                          {answerDiff?.entered.map((segment, index) => (
-                            <span
-                              key={index}
-                              className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
-                            >
-                              {segment.text}
-                            </span>
-                          ))}
-                        </span>
-                      </div>
-                      <div className="answer-compare-row">
-                        <span className="answer-compare-label">
-                          {t('session.correctAnswer')}
-                        </span>
-                        <span className="answer-compare-value">
-                          {answerDiff?.expected.map((segment, index) => (
-                            <span
-                              key={index}
-                              className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
-                            >
-                              {segment.text}
-                            </span>
-                          ))}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+              <div className="answer-input-hint">{t('session.answerHint')}</div>
+              <button
+                type="button"
+                className="answer-skip-btn"
+                onClick={revealAnswer}
+                disabled={answerChecked}
+                aria-hidden={answerChecked || undefined}
+                tabIndex={answerChecked ? -1 : undefined}
+              >
+                {t('session.showAnswer')}
+              </button>
+              <span className="sr-only" role="status" aria-live="polite">
+                {answerChecked
+                  ? t(
+                      answerStatus === 'correct'
+                        ? 'session.resultCorrect'
+                        : answerStatus === 'almost'
+                          ? 'session.resultAlmost'
+                          : 'session.resultWrong',
+                    )
+                  : ''}
+              </span>
             </div>
           )}
 
-          <div className="session-actions">
+          <div className={`session-actions${answerInputAvailable ? ' input-mode' : ''}`}>
             <div className="session-actions-main">
               {answerChecked ? (
-                <div className="input-result-actions">
-                  <button
-                    ref={answerNextRef}
-                    type="button"
-                    className="btn btn-primary btn-lg answer-next"
-                    onClick={() => rate(suggestedRating)}
-                  >
-                    {t('session.next')}
-                    <kbd>Enter</kbd>
-                  </button>
-                  <div className="rating-row">
-                    {RATINGS.map((item) => (
-                      <button
-                        key={item.rating}
-                        className={`rate-btn rate-${item.rating}${
-                          item.rating === suggestedRating ? ' suggested' : ''
-                        }`}
-                        onClick={() => rate(item.rating)}
-                      >
-                        <span className="rate-top">
-                          <b>{t(item.labelKey)}</b>
-                          <kbd>{item.key}</kbd>
-                        </span>
-                        <span className="rate-interval">
-                          {intervalPreview(card.srs, item.rating, data.settings.srs)}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                <div className="rating-row">
+                  {RATINGS.map((item) => (
+                    <button
+                      key={item.rating}
+                      className={`rate-btn rate-${item.rating}${
+                        item.rating === suggestedRating ? ' suggested' : ''
+                      }`}
+                      onClick={() => rate(item.rating)}
+                    >
+                      <span className="rate-top">
+                        <b>{t(item.labelKey)}</b>
+                        <kbd>{item.key}</kbd>
+                      </span>
+                      <span className="rate-interval">
+                        {intervalPreview(card.srs, item.rating, data.settings.srs)}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               ) : revealed ? (
                 <div className="rating-row">

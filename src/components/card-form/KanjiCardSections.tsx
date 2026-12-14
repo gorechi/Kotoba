@@ -67,7 +67,6 @@ export function KanjiCardSections({
             kanjiKnown &&
             checked.has(item.id) &&
             item.kana.trim().length > 0 &&
-            !item.type &&
             !readingTypeFor(kanji, item.kana)
           return (
             <div className="kanji-row" key={item.id}>
@@ -99,14 +98,15 @@ export function KanjiCardSections({
               <div className="kanji-reading-type-field">
                 <Select
                   value={type}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setChecked((current) => new Set(current).add(item.id))
                     onChangeType(
                       item.id,
                       (event.target.value || undefined) as
                         | KanjiReadingType
                         | undefined,
                     )
-                  }
+                  }}
                   aria-label={t('kanjiForm.readingTypeAria')}
                   title={t('kanjiForm.readingTypeAria')}
                 >

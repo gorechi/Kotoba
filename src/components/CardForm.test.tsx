@@ -112,6 +112,28 @@ describe('CardForm', () => {
     expect(screen.queryByText('kanjiForm.readingUnknown')).toBeNull()
   })
 
+  it('проверяет чтение при смене типа', async () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="立"
+        onClose={() => {}}
+      />,
+    )
+
+    const input = screen.getByLabelText('kanjiForm.readingKanaAria')
+    fireEvent.change(input, { target: { value: 'ぬぬ' } })
+    fireEvent.click(screen.getByLabelText('kanjiForm.readingTypeAria'))
+    fireEvent.click(
+      screen.getByRole('option', { name: 'kanjiForm.readingTypeOn' }),
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('kanjiForm.readingUnknown')).toBeTruthy()
+    })
+  })
+
   it('не сохраняет карточку системной колоды', async () => {
     const system = makeDeck({
       id: 'system',

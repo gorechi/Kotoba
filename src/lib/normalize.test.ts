@@ -415,6 +415,32 @@ describe('normalizeData: карточки', () => {
     expect(card?.readings).toEqual([])
   })
 
+  it('сохраняет тип чтения и отбрасывает неизвестный', () => {
+    const data = normalizeData({
+      decks: [makeDeck({ id: 'custom' })],
+      cards: [
+        makeCard({
+          id: 'kanji',
+          deckId: 'custom',
+          template: 'kanji',
+          front: '調',
+          readings: [
+            { id: 'r1', kana: 'ちょう', transcription: 'chou', type: 'on' },
+            {
+              id: 'r2',
+              kana: 'しらべる',
+              transcription: 'shiraberu',
+              type: 'bad' as never,
+            },
+          ],
+        }),
+      ],
+    })
+    const card = data.cards.find((item) => item.id === 'kanji')
+    expect(card?.readings[0].type).toBe('on')
+    expect(card?.readings[1].type).toBeUndefined()
+  })
+
   it('сохраняет последнюю оценку карточки', () => {
     const data = normalizeData({
       decks: [makeDeck({ id: 'custom' })],

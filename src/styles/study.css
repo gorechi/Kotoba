@@ -433,6 +433,30 @@
   font-size: 13px;
 }
 
+.reading-type-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.reading-type-badge.on {
+  color: var(--blue);
+}
+
+.reading-type-badge.kun {
+  color: var(--green);
+}
+
+.reading-type-badge.nanori {
+  color: var(--amber);
+}
+
 .kanji-answer.answer-writing {
   gap: 6px;
   overflow-y: auto;

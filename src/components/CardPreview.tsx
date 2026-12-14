@@ -5,17 +5,18 @@ import { useStore } from '../state/store'
 import { cardMeaning, cardSpeakText, deckTitle } from '../lib/content'
 import { cardSurfaces } from '../lib/card-display'
 import {
+  cardTemplateName,
   isKanjiTemplate,
   isWordLikeTemplate,
   templateUsesGeneratedForms,
 } from '../lib/card-templates'
-import { cardTemplateName } from '../lib/card-templates'
 import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
 import { STATUS_LABEL_KEY, cardStatus } from '../lib/card-browser'
 import { dueLabel, formatDate } from '../lib/utils'
 import { speakJa } from '../lib/tts'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
+import { ReadingTypeBadge } from './ReadingTypeBadge'
 import { CardFormsView } from './CardFormsView'
 import { CardForm } from './CardForm'
 import { WordKanjiPanel } from './WordKanjiPanel'
@@ -167,7 +168,10 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
             <span>{t('browser.readings')}</span>
             <ul>
               {card.readings.map((item) => (
-                <li key={item.id}>{item.kana}</li>
+                <li key={item.id}>
+                  {item.kana}
+                  <ReadingTypeBadge kanji={card.front} reading={item} />
+                </li>
               ))}
             </ul>
           </div>

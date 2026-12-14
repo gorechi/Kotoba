@@ -65,6 +65,97 @@ const waitForForms = async () => {
 }
 
 describe('CardForm', () => {
+  it('определяет тип чтения кандзи по индексу', async () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="立"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('kanjiForm.readingKanaAria'), {
+      target: { value: 'りゅう' },
+    })
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText('kanjiForm.readingTypeAria').textContent,
+      ).toBe('kanjiForm.readingTypeOn')
+    })
+  })
+
+  it('предупреждает о неизвестном чтении после потери фокуса', async () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="立"
+        onClose={() => {}}
+      />,
+    )
+
+    const input = screen.getByLabelText('kanjiForm.readingKanaAria')
+    fireEvent.change(input, { target: { value: 'ぬぬ' } })
+    fireEvent.blur(input)
+
+    await waitFor(() => {
+      expect(screen.getByText('kanjiForm.readingUnknown')).toBeTruthy()
+    })
+
+    fireEvent.change(input, { target: { value: 'りつ' } })
+    await waitFor(() => {
+      expect(screen.queryByText('kanjiForm.readingUnknown')).toBeNull()
+    })
+    fireEvent.blur(input)
+    expect(screen.queryByText('kanjiForm.readingUnknown')).toBeNull()
+  })
+
+  it('проверяет чтение при смене типа', async () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="立"
+        onClose={() => {}}
+      />,
+    )
+
+    const input = screen.getByLabelText('kanjiForm.readingKanaAria')
+    fireEvent.change(input, { target: { value: 'ぬぬ' } })
+    fireEvent.click(screen.getByLabelText('kanjiForm.readingTypeAria'))
+    fireEvent.click(
+      screen.getByRole('option', { name: 'kanjiForm.readingTypeOn' }),
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('kanjiForm.readingUnknown')).toBeTruthy()
+    })
+  })
+
+  it('проверяет существующее чтение при смене типа', async () => {
+    const card = makeCard({
+      id: 'kanji-1',
+      deckId: 'deck-1',
+      template: 'kanji',
+      front: '立',
+      readings: [{ id: 'r1', kana: 'ぬぬ', transcription: 'nunu' }],
+    })
+    store.data.cards = [card]
+
+    render(<CardForm deckId="deck-1" card={card} onClose={() => {}} />)
+
+    fireEvent.click(screen.getByLabelText('kanjiForm.readingTypeAria'))
+    fireEvent.click(
+      screen.getByRole('option', { name: 'kanjiForm.readingTypeKun' }),
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('kanjiForm.readingUnknown')).toBeTruthy()
+    })
+  })
+
   it('не сохраняет карточку системной колоды', async () => {
     const system = makeDeck({
       id: 'system',

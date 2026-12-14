@@ -17,6 +17,7 @@ import type {
   DeckStudyMode,
   DeckStudySettings,
   KanaScriptFilter,
+  KanjiReadingType,
   Rating,
   SessionOrder,
   Settings,
@@ -198,6 +199,7 @@ function normalizeDeck(raw: unknown): Deck | null {
 }
 
 const CARD_GROUPS: CardGroup[] = ['basic', 'voiced', 'custom']
+const READING_TYPES: KanjiReadingType[] = ['on', 'kun', 'nanori']
 const RATINGS: Rating[] = ['again', 'hard', 'good', 'easy']
 function normalizeReadings(raw: unknown): CardReading[] {
   if (!Array.isArray(raw)) return []
@@ -207,10 +209,14 @@ function normalizeReadings(raw: unknown): CardReading[] {
     const kana = str(item.kana).trim()
     const transcription = str(item.transcription).trim()
     if (!kana && !transcription) continue
+    const type = READING_TYPES.includes(item.type as KanjiReadingType)
+      ? (item.type as KanjiReadingType)
+      : undefined
     result.push({
       id: typeof item.id === 'string' && item.id ? item.id : uid('reading'),
       kana,
       transcription,
+      ...(type ? { type } : {}),
     })
   }
   return result

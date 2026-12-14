@@ -226,6 +226,8 @@ The built-in N4 kanji readings, vocabulary, and example-word glosses are derived
 
 The part-of-speech index in `src/data/dictionary` is derived from JMdict via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). It is distributed under CC BY-SA 4.0. The source version and checksums are in `src/data/dictionary/manifest.json`; the plan and decisions are in [`docs/POS-DICTIONARY.md`](docs/POS-DICTIONARY.md).
 
+The kanji reading-type index in `src/data/kanji-readings.json` is derived from KANJIDIC2 via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) and is distributed under CC BY-SA 4.0. The source version, checksum, and attribution are in `src/data/kanji-readings.manifest.json`; the build script is `scripts/build-kanji-readings.mjs`.
+
 ## A note on how this was made
 
 Kotoba is a **personal hobby project**, not a commercial product or an official release.

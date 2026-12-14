@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import type { Card, CardReading, KanjiReadingType } from '../../types'
 import type { KanaMode } from '../../lib/romaji'
 import { useI18n } from '../../lib/i18n-react'
 import { guessKanaMode } from '../../lib/romaji'
 import { cardMeaning } from '../../lib/content'
 import { cardTemplateName } from '../../lib/card-templates'
-import { readingTypeFor } from '../../lib/kanji-readings'
+import { hasKanjiReadings, readingTypeFor } from '../../lib/kanji-readings'
 import { Icon } from '../Icon'
 import { KanaInput } from '../KanaInput'
 import { Select } from '../Select'
@@ -40,6 +41,8 @@ export function KanjiCardSections({
   onAddWord,
 }: KanjiCardSectionsProps) {
   const { t } = useI18n()
+  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const kanjiKnown = hasKanjiReadings(kanji)
 
   return (
     <>
@@ -60,12 +63,29 @@ export function KanjiCardSections({
         </div>
         {readings.map((item, index) => {
           const type = item.type ?? readingTypeFor(kanji, item.kana) ?? ''
+          const unknownReading =
+            kanjiKnown &&
+            checked.has(item.id) &&
+            item.kana.trim().length > 0 &&
+            !item.type &&
+            !readingTypeFor(kanji, item.kana)
           return (
             <div className="kanji-row" key={item.id}>
               <KanaInput
                 id={`reading-kana-${item.id}`}
                 value={item.kana}
-                onChange={(value) => onChangeKana(item.id, value)}
+                onChange={(value) => {
+                  setChecked((current) => {
+                    if (!current.has(item.id)) return current
+                    const next = new Set(current)
+                    next.delete(item.id)
+                    return next
+                  })
+                  onChangeKana(item.id, value)
+                }}
+                onBlur={() =>
+                  setChecked((current) => new Set(current).add(item.id))
+                }
                 mode={
                   readingModes[item.id] ??
                   guessKanaMode(item.kana, 'hiragana')
@@ -109,6 +129,11 @@ export function KanjiCardSections({
               >
                 <Icon name="x" size={16} />
               </button>
+              {unknownReading && (
+                <p className="field-hint reading-warning" role="status">
+                  {t('kanjiForm.readingUnknown', { kanji })}
+                </p>
+              )}
             </div>
           )
         })}

@@ -674,6 +674,13 @@
   right: 7px;
 }
 
+.kanji-row .reading-warning {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--amber);
+  line-height: 1.4;
+}
+
 .kanji-row .kana-input {
   min-width: 0;
 }

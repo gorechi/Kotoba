@@ -86,6 +86,32 @@ describe('CardForm', () => {
     })
   })
 
+  it('предупреждает о неизвестном чтении после потери фокуса', async () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="立"
+        onClose={() => {}}
+      />,
+    )
+
+    const input = screen.getByLabelText('kanjiForm.readingKanaAria')
+    fireEvent.change(input, { target: { value: 'ぬぬ' } })
+    fireEvent.blur(input)
+
+    await waitFor(() => {
+      expect(screen.getByText('kanjiForm.readingUnknown')).toBeTruthy()
+    })
+
+    fireEvent.change(input, { target: { value: 'りつ' } })
+    await waitFor(() => {
+      expect(screen.queryByText('kanjiForm.readingUnknown')).toBeNull()
+    })
+    fireEvent.blur(input)
+    expect(screen.queryByText('kanjiForm.readingUnknown')).toBeNull()
+  })
+
   it('не сохраняет карточку системной колоды', async () => {
     const system = makeDeck({
       id: 'system',

@@ -1054,6 +1054,7 @@ export const messages: Record<string, string> = {
   "kanjiForm.readingTypeOn": "on",
   "kanjiForm.readingTypeKun": "kun",
   "kanjiForm.readingTypeNanori": "name",
+  "kanjiForm.readingUnknown": "This reading isn't listed for {kanji}. Check the spelling.",
   "kanjiForm.removeReading": "Remove reading",
   "kanjiForm.words": "Words with this kanji",
   "kanjiForm.wordsHint": "Cards where this character appears.",

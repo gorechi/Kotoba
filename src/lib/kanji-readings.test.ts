@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   READING_TYPE_LABEL_KEY,
   effectiveReadingType,
+  hasKanjiReadings,
   normalizeReadingKana,
   readingTypeFor,
 } from './kanji-readings'
@@ -32,6 +33,13 @@ describe('kanji-readings', () => {
     expect(readingTypeFor('調', 'にち')).toBeUndefined()
     expect(readingTypeFor('調', '')).toBeUndefined()
     expect(readingTypeFor('未知', 'ちょう')).toBeUndefined()
+  })
+
+  it('знает, есть ли кандзи в индексе', () => {
+    expect(hasKanjiReadings('立')).toBe(true)
+    expect(hasKanjiReadings('調')).toBe(true)
+    expect(hasKanjiReadings('未知')).toBe(false)
+    expect(hasKanjiReadings('')).toBe(false)
   })
 
   it('сохранённый тип важнее автоматического', () => {

@@ -46,6 +46,11 @@ export function effectiveReadingType(
   return reading.type ?? readingTypeFor(kanji, reading.kana)
 }
 
+/** Есть ли кандзи в индексе: если нет, чтение проверять нельзя. */
+export function hasKanjiReadings(kanji: string): boolean {
+  return Boolean(KANJI_READINGS[kanji.trim()])
+}
+
 export const READING_TYPE_LABEL_KEY: Record<KanjiReadingType, string> = {
   on: 'kanjiForm.readingTypeOn',
   kun: 'kanjiForm.readingTypeKun',

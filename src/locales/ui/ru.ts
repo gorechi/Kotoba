@@ -1060,6 +1060,7 @@ export const messages: Record<string, string> = {
   "kanjiForm.readingTypeOn": "он",
   "kanjiForm.readingTypeKun": "кун",
   "kanjiForm.readingTypeNanori": "имя",
+  "kanjiForm.readingUnknown": "Такого чтения нет в словаре для {kanji}. Проверь написание.",
   "kanjiForm.removeReading": "Удалить чтение",
   "kanjiForm.words": "Слова с этим кандзи",
   "kanjiForm.wordsHint": "Карточки, в которых встречается этот иероглиф.",

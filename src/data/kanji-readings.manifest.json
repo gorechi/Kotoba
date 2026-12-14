@@ -1,0 +1,22 @@
+{
+  "generator": "scripts/build-kanji-readings.mjs",
+  "generatedAt": "2026-12-14T07:10:47.534Z",
+  "source": {
+    "name": "kanjidic2-en",
+    "url": "https://github.com/scriptin/jmdict-simplified/releases/download/3.6.2%2B20261208010459/kanjidic2-en-3.6.2%2B20261208010459.json.zip",
+    "sha256": "bc0cafddc7d96d3ea13349b686f16a7b82241ff48f8e683c6a1939989b1ff8ae",
+    "dictVersion": "3.6.2",
+    "dictDate": "2026-12-07",
+    "license": "CC BY-SA 4.0",
+    "attribution": "KANJIDIC2, Electronic Dictionary Research and Development Group"
+  },
+  "counts": {
+    "kanji": 10107
+  },
+  "files": {
+    "readings": {
+      "bytes": 527436,
+      "sha256": "55629501f5dc8e4cff3827574cbab168d34be13a6a0b9a721e778f1b4650db7f"
+    }
+  }
+}

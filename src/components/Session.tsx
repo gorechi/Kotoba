@@ -11,6 +11,7 @@ import { requeueAgain } from '../lib/session-queue'
 import { formatDuration } from '../lib/utils'
 import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
 import { FitText } from './FitText'
+import { ReadingTypeBadge } from './ReadingTypeBadge'
 import { Icon } from './Icon'
 import { CardForm } from './CardForm'
 import { CardFormsView } from './CardFormsView'
@@ -776,6 +777,7 @@ export function Session({
                                 {item.transcription}
                               </span>
                             )}
+                            <ReadingTypeBadge kanji={card.front} reading={item} />
                           </div>
                         ))}
                       </div>

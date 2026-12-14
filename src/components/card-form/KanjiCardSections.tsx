@@ -1,17 +1,20 @@
-import type { Card, CardReading } from '../../types'
+import type { Card, CardReading, KanjiReadingType } from '../../types'
 import type { KanaMode } from '../../lib/romaji'
 import { useI18n } from '../../lib/i18n-react'
 import { guessKanaMode } from '../../lib/romaji'
 import { cardMeaning } from '../../lib/content'
 import { cardTemplateName } from '../../lib/card-templates'
+import { readingTypeFor } from '../../lib/kanji-readings'
 import { Icon } from '../Icon'
 import { KanaInput } from '../KanaInput'
 
 interface KanjiCardSectionsProps {
+  kanji: string
   readings: CardReading[]
   readingModes: Record<string, KanaMode>
   onChangeKana: (id: string, value: string) => void
   onModeChange: (id: string, mode: KanaMode) => void
+  onChangeType: (id: string, type: KanjiReadingType | undefined) => void
   onAddReading: () => void
   onRemoveReading: (id: string) => void
   linkedWords: Card[]
@@ -22,10 +25,12 @@ interface KanjiCardSectionsProps {
 
 /** Правая колонка карточки-кандзи: чтения и слова с этим иероглифом. */
 export function KanjiCardSections({
+  kanji,
   readings,
   readingModes,
   onChangeKana,
   onModeChange,
+  onChangeType,
   onAddReading,
   onRemoveReading,
   linkedWords,
@@ -52,33 +57,57 @@ export function KanjiCardSections({
             {t('common.add')}
           </button>
         </div>
-        {readings.map((item, index) => (
-          <div className="kanji-row" key={item.id}>
-            <KanaInput
-              id={`reading-kana-${item.id}`}
-              value={item.kana}
-              onChange={(value) => onChangeKana(item.id, value)}
-              mode={
-                readingModes[item.id] ??
-                guessKanaMode(item.kana, 'hiragana')
-              }
-              onModeChange={(mode) => onModeChange(item.id, mode)}
-              placeholder={index === 0 ? 'みず' : 'すい'}
-              maxLength={60}
-              ariaLabel={t('kanjiForm.readingKanaAria')}
-              compact
-            />
-            <button
-              type="button"
-              className="icon-btn danger kanji-remove"
-              onClick={() => onRemoveReading(item.id)}
-              title={t('kanjiForm.removeReading')}
-              aria-label={t('kanjiForm.removeReading')}
-            >
-              <Icon name="x" size={16} />
-            </button>
-          </div>
-        ))}
+        {readings.map((item, index) => {
+          const type = item.type ?? readingTypeFor(kanji, item.kana) ?? ''
+          return (
+            <div className="kanji-row" key={item.id}>
+              <KanaInput
+                id={`reading-kana-${item.id}`}
+                value={item.kana}
+                onChange={(value) => onChangeKana(item.id, value)}
+                mode={
+                  readingModes[item.id] ??
+                  guessKanaMode(item.kana, 'hiragana')
+                }
+                onModeChange={(mode) => onModeChange(item.id, mode)}
+                placeholder={index === 0 ? 'みず' : 'すい'}
+                maxLength={60}
+                ariaLabel={t('kanjiForm.readingKanaAria')}
+                compact
+              />
+              <select
+                className="kanji-reading-type"
+                value={type}
+                onChange={(event) =>
+                  onChangeType(
+                    item.id,
+                    (event.target.value || undefined) as
+                      | KanjiReadingType
+                      | undefined,
+                  )
+                }
+                aria-label={t('kanjiForm.readingTypeAria')}
+                title={t('kanjiForm.readingTypeAria')}
+              >
+                <option value="">{t('kanjiForm.readingTypeUnknown')}</option>
+                <option value="on">{t('kanjiForm.readingTypeOn')}</option>
+                <option value="kun">{t('kanjiForm.readingTypeKun')}</option>
+                <option value="nanori">
+                  {t('kanjiForm.readingTypeNanori')}
+                </option>
+              </select>
+              <button
+                type="button"
+                className="icon-btn danger kanji-remove"
+                onClick={() => onRemoveReading(item.id)}
+                title={t('kanjiForm.removeReading')}
+                aria-label={t('kanjiForm.removeReading')}
+              >
+                <Icon name="x" size={16} />
+              </button>
+            </div>
+          )
+        })}
       </section>
 
       <section className="kanji-block">

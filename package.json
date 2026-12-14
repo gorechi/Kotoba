@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage",
     "check": "npm run typecheck && npm test",
     "dictionary:build": "node --max-old-space-size=4096 scripts/build-pos-dictionary.mjs",
+    "kanji:build": "node scripts/build-kanji-readings.mjs",
     "build": "npm run typecheck && vite build",
     "start": "electron .",
     "dist": "npm run build && electron-builder --win"

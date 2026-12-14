@@ -13,6 +13,7 @@ import type {
   Card,
   CardReading,
   CardTemplate,
+  KanjiReadingType,
   VerbClass,
   VerbFormKey,
 } from '../types'
@@ -52,6 +53,7 @@ import {
 import { freshSrs } from '../lib/srs'
 import { detectKanaScript } from '../lib/kana-script'
 import { isSingleKanji } from '../lib/card-text'
+import { readingTypeFor } from '../lib/kanji-readings'
 import { guessKanaMode, suggestReading, type KanaMode } from '../lib/romaji'
 import { convertKanaInput, finalizeKanaInput } from '../lib/cyrillic-input'
 import { toCyrillic } from '../lib/cyrillic'
@@ -603,7 +605,15 @@ export function CardForm({
 
   const changeReadingKana = (id: string, value: string) => {
     const kana = convertKanaInput(value, guessKanaMode(value, 'hiragana'))
-    updateReading(id, { kana, transcription: transcriptionFor(kana) })
+    updateReading(id, {
+      kana,
+      transcription: transcriptionFor(kana),
+      type: readingTypeFor(front.trim(), kana),
+    })
+  }
+
+  const changeReadingType = (id: string, type?: KanjiReadingType) => {
+    updateReading(id, { type })
   }
 
   const addReading = () => setReadings((prev) => [...prev, emptyReading()])
@@ -956,12 +966,14 @@ export function CardForm({
   const validKanji = isSingleKanji(front.trim())
   const kanjiSections = isKanji ? (
     <KanjiCardSections
+      kanji={front}
       readings={readings}
       readingModes={readingModes}
       onChangeKana={changeReadingKana}
       onModeChange={(id, mode) =>
         setReadingModes((current) => ({ ...current, [id]: mode }))
       }
+      onChangeType={changeReadingType}
       onAddReading={addReading}
       onRemoveReading={removeReading}
       linkedWords={linkedWords}

@@ -206,7 +206,12 @@ export interface CardReading {
   id: string
   kana: string
   transcription: string
+  /** Тип чтения: онное, кунное или именное. Может быть неизвестен. */
+  type?: KanjiReadingType
 }
+
+/** Тип чтения кандзи. */
+export type KanjiReadingType = 'on' | 'kun' | 'nanori'
 
 export interface Deck {
   id: string

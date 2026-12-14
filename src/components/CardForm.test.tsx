@@ -65,6 +65,28 @@ const waitForForms = async () => {
 }
 
 describe('CardForm', () => {
+  it('определяет тип чтения кандзи по индексу', async () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="立"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('kanjiForm.readingKanaAria'), {
+      target: { value: 'りゅう' },
+    })
+
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText('kanjiForm.readingTypeAria') as HTMLSelectElement)
+          .value,
+      ).toBe('on')
+    })
+  })
+
   it('не сохраняет карточку системной колоды', async () => {
     const system = makeDeck({
       id: 'system',

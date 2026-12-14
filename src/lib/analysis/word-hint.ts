@@ -152,13 +152,7 @@ function trailingTokensFor(
 
 function isAttachablePart(token: AnalyzedToken): boolean {
   if (token.pos === '助動詞') return true
-  if (
-    token.pos === '助詞' &&
-    token.posDetail1 === '接続助詞' &&
-    (token.surface === 'て' || token.surface === 'で')
-  ) {
-    return true
-  }
+  if (token.pos === '助詞' && token.posDetail1 === '接続助詞') return true
   return (
     (token.pos === '動詞' ||
       token.pos === '形容詞' ||

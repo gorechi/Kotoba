@@ -703,6 +703,13 @@
   color: var(--text);
 }
 
+.text-word:focus-visible {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
 .text-popover {
   position: fixed;
   z-index: 100;

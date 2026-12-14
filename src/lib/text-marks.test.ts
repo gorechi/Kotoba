@@ -7,6 +7,8 @@ import {
   sameMarks,
 } from './text-marks'
 import { makeCard, makeDeck } from '../test/factories'
+import { analyze } from './analysis/analyzer'
+import { buildTextTokens } from './analysis/text-tokens'
 
 describe('cardsForTextSearch', () => {
   it('исключает стандартные хирагану и катакану, но оставляет кандзи и свои колоды', () => {
@@ -125,6 +127,18 @@ describe('buildTextMarks', () => {
     expect(buildTextMarks('学生でした', [suru])).toEqual([])
     expect(buildTextMarks('何をした', [suru])).toEqual([
       { start: 2, end: 4, cardIds: ['suru'] },
+    ])
+  })
+
+  it('учитывает границы слов из токенизации и не режет слово карточкой', async () => {
+    const text = '食べた。'
+    const tokens = buildTextTokens(await analyze(text), text)
+    const eat = makeCard({ id: 'eat', front: '食べる' })
+    const kanji = makeCard({ id: 'kanji', front: '食' })
+
+    expect(buildTextMarks(text, [kanji], tokens)).toEqual([])
+    expect(buildTextMarks(text, [eat], tokens)).toEqual([
+      { start: 0, end: 3, cardIds: ['eat'] },
     ])
   })
 

@@ -1,4 +1,5 @@
 import type { Card, Deck, TextMark } from '../types'
+import type { TextToken } from './analysis/text-tokens'
 import { isProtectedDeck } from './content'
 import { deinflect, isInflectable } from './deinflect'
 import { splitWords, wordBoundaries } from './words'
@@ -112,7 +113,11 @@ export function cardsForTextSearch(cards: Card[], decks: Deck[]): Card[] {
  * Ищет в тексте карточки: сначала точные совпадения по границам слов,
  * затем изменённые формы глаголов и прилагательных.
  */
-export function buildTextMarks(body: string, cards: Card[]): TextMark[] {
+export function buildTextMarks(
+  body: string,
+  cards: Card[],
+  tokens?: TextToken[],
+): TextMark[] {
   if (!body) return []
 
   const grouped = new Map<string, string[]>()
@@ -147,7 +152,9 @@ export function buildTextMarks(body: string, cards: Card[]): TextMark[] {
     candidates.sort((a, b) => b.front.length - a.front.length)
   }
 
-  const boundaries = wordBoundaries(body)
+  const boundaries = tokens
+    ? new Set([...tokens.map((token) => token.start), body.length])
+    : wordBoundaries(body)
   const words = splitWords(body)
   const starts = words.map((word) => word.start)
   const wordAt = new Map(words.map((word) => [word.start, word.text]))

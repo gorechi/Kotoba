@@ -27,3 +27,13 @@ export {
   type WordHint,
   type WordHintReading,
 } from './word-hint'
+export {
+  buildTextTokens,
+  fallbackTextTokens,
+  peekCachedTextTokens,
+  TEXT_TOKENIZER_VERSION,
+  tokenizeText,
+  TOKENIZE_WORKER_THRESHOLD,
+  type TextToken,
+  type TextTokenKind,
+} from './text-tokens'

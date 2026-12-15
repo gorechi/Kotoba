@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TextReader } from './TextReader'
 import { createTextDocument } from '../lib/texts'
 import { makeCard, makeData, makeDeck, makeSettings } from '../test/factories'
@@ -69,10 +69,39 @@ describe('TextReader', () => {
 
     const marks = document.querySelectorAll('.text-mark')
     expect(marks).toHaveLength(2)
+    expect(marks[0].classList.contains('is-alt')).toBe(false)
+    expect(marks[1].classList.contains('is-alt')).toBe(true)
     fireEvent.click(marks[0])
 
     expect(screen.getByText('да')).toBeTruthy()
     expect(screen.getByText('Тест')).toBeTruthy()
+  })
+
+  it('чередует насыщенность подчёркиваний соседних карточек', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
+    const card = makeCard({
+      id: 'card-1',
+      deckId: 'deck-1',
+      front: 'はい',
+      meaning: 'да',
+    })
+    const text = createTextDocument('Текст', 'はい、はい、はい', 1)
+    store.data = makeData({
+      decks: [deck],
+      cards: [card],
+      texts: [text],
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    const marks = [...document.querySelectorAll('.text-mark')]
+    expect(marks).toHaveLength(3)
+    expect(marks.map((mark) => mark.classList.contains('is-alt'))).toEqual([
+      false,
+      true,
+      false,
+    ])
   })
 
   it('показывает переводы предложений и сохраняет изменение', () => {
@@ -356,7 +385,7 @@ describe('TextReader', () => {
     expect(screen.queryByText('texts.createCard')).toBeNull()
   })
 
-  it('находит глагол в изменённой форме', () => {
+  it('находит глагол в изменённой форме', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'go',
@@ -370,15 +399,16 @@ describe('TextReader', () => {
     render(<TextReader text={text} onBack={() => {}} />)
     fireEvent.click(screen.getByText('texts.cardsMode'))
 
+    await waitFor(() => {
+      expect(document.querySelector('.text-mark')?.textContent).toBe('行きました')
+    })
     const mark = document.querySelector('.text-mark') as HTMLElement
-    expect(mark?.textContent).toBe('行きました')
-
     fireEvent.click(mark)
     expect(screen.getByText('идти')).toBeTruthy()
     expect(screen.queryByText('texts.createCard')).toBeNull()
   })
 
-  it('не показывает служебный обломок как отдельный глагол', () => {
+  it('склеивает 行きました в одну словоформу и не находит в ней する', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const suru = makeCard({
       id: 'suru',
@@ -392,14 +422,73 @@ describe('TextReader', () => {
     render(<TextReader text={text} onBack={() => {}} />)
     fireEvent.click(screen.getByText('texts.cardsMode'))
 
-    const word = [...document.querySelectorAll('.text-word')].find(
-      (element) => element.textContent === 'した',
-    ) as HTMLElement
-    expect(word).toBeTruthy()
+    await waitFor(() => {
+      expect(
+        [...document.querySelectorAll('.text-word')].some(
+          (element) => element.textContent === '行きました',
+        ),
+      ).toBe(true)
+    })
+    const words = [...document.querySelectorAll('.text-word')].map(
+      (element) => element.textContent,
+    )
+    expect(words).toEqual(['行きました'])
 
+    const word = document.querySelector('.text-word') as HTMLElement
     fireEvent.click(word)
     expect(screen.queryByText('делать')).toBeNull()
     expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
+  })
+
+  it('склеивает спрягаемую форму в одно кликабельное слово', async () => {
+    const text = createTextDocument('Текст', '今日は食べた。', 1)
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    await waitFor(() => {
+      expect(
+        [...document.querySelectorAll('.text-word')].map(
+          (element) => element.textContent,
+        ),
+      ).toEqual(['今日', '食べた'])
+    })
+
+    const word = [...document.querySelectorAll('.text-word')].find(
+      (element) => element.textContent === '食べた',
+    ) as HTMLElement
+    fireEvent.click(word, { clientX: 100, clientY: 100 })
+    expect(document.querySelector('.text-popover-word strong')?.textContent).toBe(
+      '食べた',
+    )
+  })
+
+  it('позволяет перейти по словам стрелками и открыть слово с клавиатуры', async () => {
+    const text = createTextDocument('Текст', '今日は食べた。', 1)
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    await waitFor(() => {
+      expect(document.querySelectorAll('.text-word')).toHaveLength(2)
+    })
+    const [first, second] = [
+      ...document.querySelectorAll<HTMLElement>('.text-word'),
+    ]
+    expect(first.tabIndex).toBe(0)
+    expect(second.tabIndex).toBe(-1)
+
+    first.focus()
+    fireEvent.keyDown(first, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(second)
+    expect(second.tabIndex).toBe(0)
+
+    fireEvent.keyDown(second, { key: 'Enter' })
+    expect(document.querySelector('.text-popover-word strong')?.textContent).toBe(
+      '食べた',
+    )
   })
 
   it('открывает панель любого слова и создаёт из неё карточку', () => {

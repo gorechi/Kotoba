@@ -119,6 +119,54 @@ describe('analyzeWordHint', () => {
     expect(hint.formReading?.transcription).toBe(toCyrillic('たべる'))
   })
 
+  it('не захватывает следующие частицы и служебные существительные', async () => {
+    const fromParticle = await analyzeWordHint('行くから', 0, 2)
+    expect(fromParticle).toMatchObject({
+      status: 'found',
+      surface: '行く',
+      lemma: '行く',
+      likelyKind: 'verb',
+    })
+
+    const withNoun = await analyzeWordHint('行くこと', 0, 2)
+    expect(withNoun).toMatchObject({
+      status: 'found',
+      surface: '行く',
+      lemma: '行く',
+      likelyKind: 'verb',
+    })
+
+    const naAdjective = await analyzeWordHint('静かじゃない', 0, 2)
+    expect(naAdjective).toMatchObject({
+      status: 'found',
+      surface: '静か',
+      lemma: '静か',
+      likelyKind: 'naAdjective',
+    })
+  })
+
+  it('находит лемму у формы с вспомогательным глаголом', async () => {
+    const hint = await analyzeWordHint('行くでしょう', 0, 2)
+
+    expect(hint).toMatchObject({
+      status: 'found',
+      surface: '行くでしょう',
+      lemma: '行く',
+      likelyKind: 'verb',
+    })
+  })
+
+  it('не захватывает связку で у существительного с суффиксом', async () => {
+    const hint = await analyzeWordHint('工事中で', 0, 2)
+
+    expect(hint).toMatchObject({
+      status: 'found',
+      surface: '工事中',
+      lemma: '工事中',
+      likelyKind: 'noun',
+    })
+  })
+
   it('честно возвращает unknown для слова не из словаря', async () => {
     const hint = await analyzeWordHint('ぬへへふ', 0, 4)
     expect(hint).toEqual({ status: 'unknown', surface: 'ぬへへふ' })

@@ -45,4 +45,12 @@ describe('analyze', () => {
   it('не разбирает пустую строку', async () => {
     expect(await analyze('   ')).toEqual([])
   })
+
+  it('сохраняет UTF-16-смещения после эмодзи', async () => {
+    const tokens = await analyze('😀食べた')
+    const verb = tokens.find((token) => token.surface === '食べ')
+
+    expect(verb).toMatchObject({ start: 2, end: 4 })
+    expect(tokens.at(-1)).toMatchObject({ surface: 'た', start: 4, end: 5 })
+  })
 })

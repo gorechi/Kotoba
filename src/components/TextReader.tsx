@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react'
@@ -20,7 +21,7 @@ import { setSentenceTranslation } from '../lib/texts'
 import { setTextGloss } from '../lib/glosses'
 import { classifyCardText } from '../lib/card-text'
 import { speakJa } from '../lib/tts'
-import { splitWords, type TextWord } from '../lib/words'
+import type { TextToken } from '../lib/analysis/text-tokens'
 import {
   buildTextMarks,
   cardsForTextSearch,
@@ -36,6 +37,7 @@ import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { Select } from './Select'
 import { TranslationWorkspace } from './TranslationWorkspace'
+import { useTextTokens } from './useTextTokens'
 import { WordHint } from './WordHint'
 
 interface TextReaderProps {
@@ -105,6 +107,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
   )
+  const [activeWordStart, setActiveWordStart] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const readerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -150,9 +153,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     availableDecks.find((deck) => deck.defaultTemplate === template) ??
     availableDecks[0]
 
+  const tokens = useTextTokens(text.body)
   const automaticMarks = useMemo(
-    () => buildTextMarks(text.body, searchCards),
-    [searchCards, text.body],
+    () => buildTextMarks(text.body, searchCards, tokens),
+    [searchCards, text.body, tokens],
   )
   const manualMarks = useMemo(
     () =>
@@ -170,6 +174,15 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     [automaticMarks, manualMarks],
   )
   const sentences = useMemo(() => splitSentences(text.body), [text.body])
+  const firstWordStart = useMemo(
+    () => tokens.find((token) => token.kind === 'word')?.start ?? null,
+    [tokens],
+  )
+  const currentWordStart = tokens.some(
+    (token) => token.kind === 'word' && token.start === activeWordStart,
+  )
+    ? activeWordStart
+    : firstWordStart
   const showMarks = data.settings?.textUnderlines !== false
   const showGlosses = data.settings?.textGlossMarks !== false
   const translationsByKey = useMemo(
@@ -467,7 +480,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     [searchCards, text.body],
   )
 
-  const openWordPopover = (event: ReactMouseEvent, word: TextWord) => {
+  const openWordPopover = (event: ReactMouseEvent, word: TextToken) => {
     const value = text.body.slice(word.start, word.end)
     openTextPopover(
       value,
@@ -514,10 +527,11 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     const end = Number(target.dataset.end)
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return
     openWordPopover(event, {
-      text: text.body.slice(start, end),
+      surface: text.body.slice(start, end),
       start,
       end,
-      wordLike: true,
+      kind: 'word',
+      known: true,
     })
   }
 
@@ -528,30 +542,99 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       text.body
     )
 
-  const renderWords = (start: number, end: number): ReactNode[] =>
-    splitWords(text.body.slice(start, end)).map((word) => {
-      const wordStart = start + word.start
-      const wordEnd = start + word.end
-      if (!word.wordLike) {
-        return <span key={`gap-${wordStart}`}>{word.text}</span>
+  const handleReaderKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const container = readerRef.current
+    if (!container) return
+    const target = (event.target as HTMLElement).closest<HTMLElement>('.text-word')
+    const activeElement =
+      target ??
+      (document.activeElement instanceof HTMLElement
+        ? document.activeElement.closest<HTMLElement>('.text-word')
+        : null)
+    if (!activeElement || !container.contains(activeElement)) return
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      const start = Number(activeElement.dataset.start)
+      const end = Number(activeElement.dataset.end)
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+        return
       }
-      return (
-        <span
-          key={`word-${wordStart}`}
-          className="text-word"
-          data-start={wordStart}
-          data-end={wordEnd}
-          role="button"
-          tabIndex={-1}
-        >
-          {word.text}
-        </span>
+      const rect =
+        typeof activeElement.getBoundingClientRect === 'function'
+          ? activeElement.getBoundingClientRect()
+          : null
+      openTextPopover(
+        text.body.slice(start, end),
+        start,
+        end,
+        rect ? rect.left : 12,
+        rect ? rect.bottom + 8 : 12,
       )
-    })
+      return
+    }
+
+    if (
+      event.key !== 'ArrowLeft' &&
+      event.key !== 'ArrowRight' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    ) {
+      return
+    }
+    const words = [
+      ...container.querySelectorAll<HTMLElement>('.text-word'),
+    ]
+    const index = words.indexOf(activeElement)
+    if (index < 0) return
+    let nextIndex = index
+    if (event.key === 'ArrowLeft') nextIndex = Math.max(0, index - 1)
+    if (event.key === 'ArrowRight') nextIndex = Math.min(words.length - 1, index + 1)
+    if (event.key === 'Home') nextIndex = 0
+    if (event.key === 'End') nextIndex = words.length - 1
+    if (nextIndex === index) return
+    event.preventDefault()
+    const next = words[nextIndex]
+    next.focus()
+    const nextStart = Number(next.dataset.start)
+    if (Number.isFinite(nextStart)) setActiveWordStart(nextStart)
+  }
+
+  const renderWords = (start: number, end: number): ReactNode[] => {
+    const parts: ReactNode[] = []
+    for (const token of tokens) {
+      if (token.end <= start) continue
+      if (token.start >= end) break
+      const clipStart = Math.max(token.start, start)
+      const clipEnd = Math.min(token.end, end)
+      if (clipEnd <= clipStart) continue
+      const surface = text.body.slice(clipStart, clipEnd)
+      const whole = clipStart === token.start && clipEnd === token.end
+      if (whole && token.kind === 'word') {
+        parts.push(
+          <span
+            key={`word-${token.start}`}
+            className="text-word"
+            data-start={token.start}
+            data-end={token.end}
+            role="button"
+            tabIndex={token.start === currentWordStart ? 0 : -1}
+            onFocus={() => setActiveWordStart(token.start)}
+          >
+            {surface}
+          </span>,
+        )
+      } else {
+        parts.push(<span key={`gap-${clipStart}`}>{surface}</span>)
+      }
+    }
+    return parts
+  }
 
   const renderMarked = (): ReactNode => {
     const parts: ReactNode[] = []
     let cursor = 0
+    let markCount = 0
     for (const mark of marks) {
       if (mark.start > cursor) {
         parts.push(...renderWords(cursor, mark.start))
@@ -559,11 +642,13 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       const fragment = text.body.slice(mark.start, mark.end)
       const hasCards = mark.cardIds.some((id) => cardsById.has(id))
       if (hasCards) {
+        const alternate = markCount % 2 === 1
+        markCount += 1
         parts.push(
           <button
             key={`mark-${mark.start}`}
             type="button"
-            className="text-mark"
+            className={`text-mark${alternate ? ' is-alt' : ''}`}
             title={t('texts.showCard')}
             onClick={(event) => openPopover(event, mark)}
           >
@@ -744,6 +829,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
             ref={readerRef}
             onClick={handleReaderClick}
             onContextMenu={handleContextMenu}
+            onKeyDown={handleReaderKeyDown}
           >
             {cardMode ? renderMarked() : renderPlain()}
           </article>

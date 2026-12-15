@@ -116,14 +116,14 @@
   top: 6px;
   right: 6px;
   color: var(--accent);
-  background: color-mix(in srgb, #fff 78%, transparent);
+  background: color-mix(in srgb, var(--on-accent) 78%, transparent);
   border-radius: 6px;
   padding: 2px;
-  box-shadow: 0 1px 3px rgba(29, 27, 24, 0.1);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme='dark'] .kana-bulb {
-  background: color-mix(in srgb, #000 45%, transparent);
+  background: color-mix(in srgb, var(--bg-deep) 45%, transparent);
 }
 
 .kana-cell--due {

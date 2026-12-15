@@ -5,7 +5,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: color-mix(in srgb, #161310 45%, transparent);
+  background: var(--scrim);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
@@ -442,7 +442,7 @@
 
 .select-option[aria-selected='true'] {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -554,7 +554,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 10px 30px color-mix(in srgb, #000 18%, transparent);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--bg-deep) 18%, transparent);
 }
 
 .kana-popover-modes {

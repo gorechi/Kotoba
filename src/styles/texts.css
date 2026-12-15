@@ -673,11 +673,15 @@
   line-height: inherit;
   text-decoration-line: underline;
   text-decoration-style: dotted;
-  text-decoration-thickness: 2.5px;
-  text-decoration-color: color-mix(in srgb, var(--text-soft) 78%, transparent);
+  text-decoration-thickness: 4px;
+  text-decoration-color: var(--text);
   text-underline-offset: 0.24em;
   text-decoration-skip-ink: none;
   cursor: pointer;
+}
+
+.text-mark.is-alt {
+  text-decoration-color: var(--accent);
 }
 
 .text-mark:hover,
@@ -701,6 +705,13 @@
 .text-word:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--text);
+}
+
+.text-word:focus-visible {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
 }
 
 .text-popover {

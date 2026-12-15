@@ -27,21 +27,26 @@ function getTokenizer() {
   return tokenizerPromise
 }
 
-/** Переводит 1-based индекс kuromojin в UTF-16-смещение строки. */
-function toCodeUnitIndex(text: string, characterIndex: number): number {
-  if (characterIndex <= 0) return 0
+/**
+ * Таблица «1-based индекс символа kuromojin → UTF-16-смещение».
+ * Строится один раз на текст, иначе длинный текст разбирается квадратично.
+ */
+function codeUnitOffsets(text: string): number[] {
+  const offsets = [0]
   let index = 0
-  let count = 0
   for (const character of text) {
-    if (count === characterIndex) return index
     index += character.length
-    count += 1
+    offsets.push(index)
   }
-  return text.length
+  return offsets
 }
 
-function normalizeToken(token: KuromojiToken, text: string): AnalyzedToken {
-  const start = toCodeUnitIndex(text, Math.max(0, token.word_position - 1))
+function normalizeToken(
+  token: KuromojiToken,
+  offsets: number[],
+): AnalyzedToken {
+  const characterIndex = Math.max(0, token.word_position - 1)
+  const start = offsets[characterIndex] ?? offsets.at(-1) ?? 0
   const known = token.word_type === 'KNOWN' && token.basic_form !== '*'
   return {
     surface: token.surface_form,
@@ -71,9 +76,10 @@ export async function analyze(text: string): Promise<AnalyzedToken[]> {
   if (cached) return cached
 
   const tokenizer = await getTokenizer()
+  const offsets = codeUnitOffsets(text)
   const tokens = tokenizer
     .tokenizeForSentence(text)
-    .map((token) => normalizeToken(token, text))
+    .map((token) => normalizeToken(token, offsets))
 
   if (text.length <= 20_000) {
     if (cache.size >= CACHE_LIMIT) {

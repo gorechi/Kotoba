@@ -165,9 +165,9 @@
 }
 
 .face-back.answer-wrong {
-  border-color: color-mix(in srgb, #c0473e 55%, var(--line));
+  border-color: color-mix(in srgb, var(--red) 55%, var(--line));
   box-shadow:
-    0 0 0 2px color-mix(in srgb, #c0473e 18%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--red) 18%, transparent),
     var(--shadow-md);
 }
 
@@ -619,9 +619,9 @@
 }
 
 .answer-diff-mismatch {
-  border-bottom: 2px solid #c0473e;
+  border-bottom: 2px solid var(--red);
   border-radius: 2px;
-  background: color-mix(in srgb, #c0473e 10%, transparent);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
   text-decoration: none;
 }
 
@@ -644,23 +644,23 @@
 }
 
 .rate-again.suggested {
-  border-color: color-mix(in srgb, #c0473e 55%, var(--line));
-  background: color-mix(in srgb, #c0473e 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--red) 55%, var(--line));
+  background: color-mix(in srgb, var(--red) 8%, var(--surface));
 }
 
 .rate-hard.suggested {
-  border-color: color-mix(in srgb, #c08a2e 55%, var(--line));
-  background: color-mix(in srgb, #c08a2e 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--line));
+  background: color-mix(in srgb, var(--amber) 9%, var(--surface));
 }
 
 .rate-good.suggested {
-  border-color: color-mix(in srgb, #4a6fc1 55%, var(--line));
-  background: color-mix(in srgb, #4a6fc1 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+  background: color-mix(in srgb, var(--blue) 9%, var(--surface));
 }
 
 .rate-easy.suggested {
-  border-color: color-mix(in srgb, #4e8a62 55%, var(--line));
-  background: color-mix(in srgb, #4e8a62 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--green) 55%, var(--line));
+  background: color-mix(in srgb, var(--green) 9%, var(--surface));
 }
 
 .session-actions {
@@ -755,9 +755,9 @@
 }
 
 .show-answer kbd {
-  background: color-mix(in srgb, #fff 14%, transparent);
-  border-color: color-mix(in srgb, #fff 22%, transparent);
-  color: #fff;
+  background: color-mix(in srgb, var(--on-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--on-accent) 22%, transparent);
+  color: var(--on-accent);
   box-shadow: none;
 }
 
@@ -816,23 +816,23 @@
 }
 
 .rate-again:hover {
-  border-color: color-mix(in srgb, #c0473e 45%, var(--line));
-  background: color-mix(in srgb, #c0473e 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+  background: color-mix(in srgb, var(--red) 7%, var(--surface));
 }
 
 .rate-hard:hover {
-  border-color: color-mix(in srgb, #c08a2e 45%, var(--line));
-  background: color-mix(in srgb, #c08a2e 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: color-mix(in srgb, var(--amber) 8%, var(--surface));
 }
 
 .rate-good:hover {
-  border-color: color-mix(in srgb, #4a6fc1 45%, var(--line));
-  background: color-mix(in srgb, #4a6fc1 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--blue) 45%, var(--line));
+  background: color-mix(in srgb, var(--blue) 8%, var(--surface));
 }
 
 .rate-easy:hover {
-  border-color: color-mix(in srgb, #4e8a62 45%, var(--line));
-  background: color-mix(in srgb, #4e8a62 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
 }
 
 .session-done {

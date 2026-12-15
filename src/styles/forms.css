@@ -1116,7 +1116,7 @@
   right: 41px;
   bottom: 1px;
   z-index: 2;
-  border-left: 2px dashed var(--accent);
+  border-left: 2px dotted var(--accent);
   pointer-events: none;
 }
 

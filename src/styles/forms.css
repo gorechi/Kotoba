@@ -547,7 +547,7 @@
   z-index: 1;
   width: 37px;
   border-radius: 0 9px 9px 0;
-  background: var(--accent);
+  background: var(--accent-soft);
   pointer-events: none;
 }
 
@@ -565,19 +565,18 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--on-accent);
+  color: var(--accent);
   cursor: pointer;
-  opacity: 1;
-  transition: opacity 0.15s;
+  transition: color 0.15s;
 }
 
 .kana-signs-trigger:hover,
 .kana-signs-trigger[aria-expanded='true'] {
-  opacity: 0.82;
+  color: var(--accent-ink);
 }
 
 .kana-signs-trigger:focus-visible {
-  outline-color: var(--on-accent);
+  outline-color: var(--accent);
 }
 
 .kana-popover {

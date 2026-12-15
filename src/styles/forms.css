@@ -1122,7 +1122,7 @@
       var(--accent) 1.35px,
       transparent 1.8px
     )
-    0 0 / 6px 6px;
+    -1px 0 / 6px 6px;
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0%,

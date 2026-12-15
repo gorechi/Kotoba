@@ -1093,7 +1093,7 @@
 }
 
 .reading-input-wrap.has-hints input {
-  padding-right: 48px;
+  padding-right: 58px;
 }
 
 .reading-input-wrap.has-hints::before {
@@ -1103,20 +1103,11 @@
   right: 1px;
   bottom: 1px;
   z-index: 1;
-  width: 39px;
+  width: 50px;
   border-radius: 0 9px 9px 0;
-  background: color-mix(in srgb, var(--bg-deep) 30%, var(--surface-2));
-  pointer-events: none;
-}
-
-.reading-input-wrap.has-hints::after {
-  content: '';
-  position: absolute;
-  top: 9px;
-  bottom: 9px;
-  right: 38px;
-  z-index: 2;
-  border-left: 2px dashed var(--line-strong);
+  background: var(--accent);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px);
+  mask-image: linear-gradient(to right, transparent 0, #000 16px);
   pointer-events: none;
 }
 
@@ -1134,15 +1125,19 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--accent);
+  color: var(--on-accent);
   cursor: pointer;
-  transition: color 0.15s;
+  opacity: 1;
+  transition: opacity 0.15s;
 }
 
 .reading-hint-trigger:hover,
-.reading-hint-trigger:focus-visible,
 .reading-hint-trigger[aria-expanded='true'] {
-  color: var(--accent-ink);
+  opacity: 0.82;
+}
+
+.reading-hint-trigger:focus-visible {
+  outline-color: var(--on-accent);
 }
 
 .reading-hint {

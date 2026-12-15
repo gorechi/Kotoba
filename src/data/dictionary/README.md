@@ -42,5 +42,5 @@ JMdict распространяется по лицензии
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 Производный индекс распространяется по той же лицензии.
 
-Подробный план и зафиксированные решения:
-[`docs/POS-DICTIONARY.md`](../../../docs/POS-DICTIONARY.md).
+Сборка и формат индекса: `scripts/build-pos-dictionary.mjs` и
+[`src/lib/analysis/pos-dictionary-format.ts`](../../lib/analysis/pos-dictionary-format.ts).

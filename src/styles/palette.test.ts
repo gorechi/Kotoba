@@ -1,10 +1,12 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const STYLES_DIR = join(process.cwd(), 'src', 'styles')
 const BASE_CSS = readFileSync(join(STYLES_DIR, 'base.css'), 'utf8')
 const DESIGN = readFileSync(join(process.cwd(), 'docs', 'DESIGN.md'), 'utf8')
+const PALETTE_DIR = join(process.cwd(), 'docs', 'assets', 'palette')
 
 function tokens(block: string): Map<string, string> {
   const map = new Map<string, string>()
@@ -61,6 +63,31 @@ describe('системная палитра', () => {
     for (const token of COLOR_TOKENS) {
       expect(DESIGN).toContain(`\`${token}\``)
     }
+  })
+
+  it('строит обе картинки палитры со всеми токенами', () => {
+    for (const theme of ['light', 'dark']) {
+      const file = join(PALETTE_DIR, `${theme}.svg`)
+      expect(existsSync(file), `${theme}.svg существует`).toBe(true)
+      const svg = readFileSync(file, 'utf8')
+      for (const token of COLOR_TOKENS) {
+        expect(svg, `${theme}.svg содержит ${token}`).toContain(token)
+      }
+    }
+  })
+
+  it('сгенерированные SVG совпадают с base.css', () => {
+    expect(() =>
+      execFileSync(process.execPath, ['scripts/build-palette.mjs', '--check'], {
+        cwd: process.cwd(),
+        stdio: 'pipe',
+      }),
+    ).not.toThrow()
+  })
+
+  it('ссылается на обе картинки в DESIGN.md', () => {
+    expect(DESIGN).toContain('assets/palette/light.svg')
+    expect(DESIGN).toContain('assets/palette/dark.svg')
   })
 
   it('не использует литеральные цвета вне base.css', () => {

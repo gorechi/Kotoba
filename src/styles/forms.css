@@ -1093,7 +1093,7 @@
 }
 
 .reading-input-wrap.has-hints input {
-  padding-right: 58px;
+  padding-right: 72px;
 }
 
 .reading-input-wrap.has-hints::before {
@@ -1103,11 +1103,38 @@
   right: 1px;
   bottom: 1px;
   z-index: 1;
-  width: 50px;
+  width: 37px;
   border-radius: 0 9px 9px 0;
   background: var(--accent);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px);
-  mask-image: linear-gradient(to right, transparent 0, #000 16px);
+  pointer-events: none;
+}
+
+.reading-input-wrap.has-hints::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  right: 38px;
+  bottom: 1px;
+  z-index: 1;
+  width: 28px;
+  background: radial-gradient(
+      circle,
+      var(--accent) 1.35px,
+      transparent 1.8px
+    )
+    0 0 / 6px 6px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 75%,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 75%,
+    #000 100%
+  );
   pointer-events: none;
 }
 

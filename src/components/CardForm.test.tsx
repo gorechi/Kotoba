@@ -1245,6 +1245,19 @@ describe('CardForm', () => {
     expect((rows[1].querySelector('input') as HTMLInputElement).value).toBe('たべる')
   })
 
+  it('держит место под подсказки чтения даже без них', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        onClose={() => {}}
+      />,
+    )
+
+    expect(document.querySelector('.reading-suggestions-slot')).toBeTruthy()
+    expect(document.querySelector('.reading-suggestions')).toBeNull()
+  })
+
   it('показывает чтения по словарю и подставляет выбранное по клику', async () => {
     lookupDictionaryReadings.mockImplementation(async (word: string) =>
       word === '赤'

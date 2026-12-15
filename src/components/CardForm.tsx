@@ -1163,37 +1163,43 @@ export function CardForm({
         maxLength={120}
         spellCheck={false}
       />
-      {readingSuggestions.length > 0 && (
-        <div
-          className="reading-suggestions"
-          role="group"
-          aria-label={t('cardForm.readingSuggestions')}
-        >
-          <span className="reading-suggestions-label">
-            {t('cardForm.readingSuggestions')}
-          </span>
-          <div className="reading-suggestions-list">
-            {readingSuggestions.map((item, index) => (
-              <button
-                key={`${item.kana}-${index}`}
-                type="button"
-                className={`reading-suggestion${item.common ? ' is-common' : ''}`}
-                onClick={() => applyReadingSuggestion(item)}
-                aria-label={t('cardForm.readingSuggestionUse', {
-                  reading: item.kana,
-                })}
-              >
-                <span className="reading-suggestion-kana">{item.kana}</span>
-                <span className="reading-suggestion-transcription">
-                  {transcriptionFor(item.kana)}
+      {!card && isWordLike && (
+        <div className="reading-suggestions-slot">
+          {readingSuggestions.length > 0 && (
+            <div
+              className="reading-suggestions"
+              role="group"
+              aria-label={t('cardForm.readingSuggestions')}
+            >
+              <div className="reading-suggestions-head">
+                <span className="reading-suggestions-label">
+                  {t('cardForm.readingSuggestions')}
                 </span>
-              </button>
-            ))}
-          </div>
-          {readingSuggestions.some((item) => item.usuallyKana) && (
-            <span className="reading-suggestions-note">
-              {t('cardForm.readingUsuallyKana')}
-            </span>
+                {readingSuggestions.some((item) => item.usuallyKana) && (
+                  <span className="reading-suggestions-note">
+                    {t('cardForm.readingUsuallyKana')}
+                  </span>
+                )}
+              </div>
+              <div className="reading-suggestions-list">
+                {readingSuggestions.map((item, index) => (
+                  <button
+                    key={`${item.kana}-${index}`}
+                    type="button"
+                    className={`reading-suggestion${item.common ? ' is-common' : ''}`}
+                    onClick={() => applyReadingSuggestion(item)}
+                    aria-label={t('cardForm.readingSuggestionUse', {
+                      reading: item.kana,
+                    })}
+                  >
+                    <span className="reading-suggestion-kana">{item.kana}</span>
+                    <span className="reading-suggestion-transcription">
+                      {transcriptionFor(item.kana)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       )}

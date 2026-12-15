@@ -158,6 +158,33 @@ function wordInfo(word) {
   return info
 }
 
+/**
+ * Чтения статьи для обратного индекса «статья → чтения».
+ * Частотные формы идут первыми; поисковые пометки `sk` не считаем чтениями.
+ */
+function wordReadings(word) {
+  const byKana = new Map()
+  let index = 0
+  for (const form of word.kana ?? []) {
+    const text = form.text?.trim()
+    if (!text) continue
+    if ((form.tags ?? []).includes('sk')) continue
+    const common = Boolean(form.common)
+    if (!byKana.has(text)) {
+      byKana.set(text, { kana: text, common, index })
+      index += 1
+    } else if (common) {
+      byKana.get(text).common = true
+    }
+  }
+  return [...byKana.values()]
+    .sort(
+      (a, b) =>
+        Number(b.common) - Number(a.common) || a.index - b.index,
+    )
+    .map(({ kana, common }) => [kana, common ? 1 : 0])
+}
+
 function effectiveEntryIds(bucket) {
   return bucket.common.length > 0 ? bucket.common : bucket.all
 }
@@ -271,10 +298,15 @@ async function main() {
 
   const entries = new Map()
   const keys = new Map()
+  const readingsById = new Map()
 
   for (const word of data.words) {
     const info = wordInfo(word)
     entries.set(String(word.id), info)
+    const wordReadingForms = wordReadings(word)
+    if (wordReadingForms.length > 0) {
+      readingsById.set(String(word.id), wordReadingForms)
+    }
 
     const forms = [
       ...(word.kanji ?? []).map((form) => ({
@@ -334,17 +366,32 @@ async function main() {
     }
   }
 
+  const usedIds = new Set()
+  for (const packed of Object.values(core)) {
+    usedIds.add(packed % 2 ** ID_SHIFT)
+  }
+  for (const ids of Object.values(variants)) {
+    for (const id of ids) usedIds.add(id)
+  }
+  const readings = {}
+  for (const [id, forms] of readingsById) {
+    if (usedIds.has(Number(id))) readings[id] = forms
+  }
+
   const coreJson = JSON.stringify(core)
   const variantsJson = JSON.stringify(variants)
+  const readingsJson = JSON.stringify(readings)
   const coreBuffer = Buffer.from(coreJson)
   const variantsBuffer = Buffer.from(variantsJson)
+  const readingsBuffer = Buffer.from(readingsJson)
 
   fs.mkdirSync(outDir, { recursive: true })
   fs.writeFileSync(path.join(outDir, 'core.json'), coreBuffer)
   fs.writeFileSync(path.join(outDir, 'variants.json'), variantsBuffer)
+  fs.writeFileSync(path.join(outDir, 'readings.json'), readingsBuffer)
 
   const manifest = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generator: 'scripts/build-pos-dictionary.mjs',
     generatedAt: new Date().toISOString(),
     source: {
@@ -370,6 +417,7 @@ async function main() {
     counts: {
       keys: Object.keys(core).length,
       variants: Object.keys(variants).length,
+      readings: Object.keys(readings).length,
     },
     files: {
       core: {
@@ -385,6 +433,13 @@ async function main() {
         sha256: sha256(variantsBuffer),
         gzipBytes: gzipSize(variantsBuffer),
         brotliBytes: brotliSize(variantsBuffer),
+      },
+      readings: {
+        file: 'readings.json',
+        bytes: readingsBuffer.length,
+        sha256: sha256(readingsBuffer),
+        gzipBytes: gzipSize(readingsBuffer),
+        brotliBytes: brotliSize(readingsBuffer),
       },
     },
   }
@@ -404,6 +459,8 @@ async function main() {
         coreGzipBytes: manifest.files.core.gzipBytes,
         coreBrotliBytes: manifest.files.core.brotliBytes,
         variantsBytes: variantsBuffer.length,
+        readings: manifest.counts.readings,
+        readingsBytes: readingsBuffer.length,
         outDir,
       },
       null,

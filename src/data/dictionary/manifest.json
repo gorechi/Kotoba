@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generator": "scripts/build-pos-dictionary.mjs",
-  "generatedAt": "2026-12-11T08:55:53.989Z",
+  "generatedAt": "2026-12-15T13:37:27.512Z",
   "source": {
     "repo": "https://github.com/scriptin/jmdict-simplified",
     "release": "3.6.2+20261208010459",
@@ -39,7 +39,8 @@
   },
   "counts": {
     "keys": 467066,
-    "variants": 11910
+    "variants": 11910,
+    "readings": 218630
   },
   "files": {
     "core": {
@@ -55,6 +56,13 @@
       "sha256": "90bcc251deb7d88515774d5ade4a3b16fd175de16af0a9934c0a8b843779843d",
       "gzipBytes": 144398,
       "brotliBytes": 139357
+    },
+    "readings": {
+      "file": "readings.json",
+      "bytes": 9254965,
+      "sha256": "2714fdc6a60fc9a810507fdd2cce9db8aead88d001d5627672d58b4f82384115",
+      "gzipBytes": 2086249,
+      "brotliBytes": 1912427
     }
   }
 }

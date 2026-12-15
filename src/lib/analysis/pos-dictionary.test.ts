@@ -18,13 +18,15 @@ function readJson<T>(name: string): T {
 
 const core = readJson<Record<string, number>>('core.json')
 const variants = readJson<Record<string, number[]>>('variants.json')
+const readings = readJson<Record<string, Array<[string, number]>>>('readings.json')
 const manifest = readJson<{
   schemaVersion: number
   source: { entries: number; sha256: string }
-  counts: { keys: number; variants: number }
+  counts: { keys: number; variants: number; readings: number }
   files: {
     core: { sha256: string }
     variants: { sha256: string }
+    readings: { sha256: string }
   }
 }>('manifest.json')
 
@@ -103,13 +105,14 @@ const EXPECTED: ExpectedEntry[] = [
 
 describe('словарный индекс JMdict', () => {
   it('манифест совпадает с исходником и файлами', () => {
-    expect(manifest.schemaVersion).toBe(1)
+    expect(manifest.schemaVersion).toBe(2)
     expect(manifest.source.entries).toBe(219_426)
     expect(manifest.source.sha256).toBe(
       '7588faf8783b5b99f3b8da6c0e2a6219038e38369081c36a25c81b1a58bbfa32',
     )
     expect(manifest.counts.keys).toBe(Object.keys(core).length)
     expect(manifest.counts.variants).toBe(Object.keys(variants).length)
+    expect(manifest.counts.readings).toBe(Object.keys(readings).length)
 
     const coreHash = crypto
       .createHash('sha256')
@@ -119,9 +122,14 @@ describe('словарный индекс JMdict', () => {
       .createHash('sha256')
       .update(readFileSync(dataUrl('variants.json')))
       .digest('hex')
+    const readingsHash = crypto
+      .createHash('sha256')
+      .update(readFileSync(dataUrl('readings.json')))
+      .digest('hex')
 
     expect(coreHash).toBe(manifest.files.core.sha256)
     expect(variantsHash).toBe(manifest.files.variants.sha256)
+    expect(readingsHash).toBe(manifest.files.readings.sha256)
   })
 
   it('каждая упакованная статья корректна', () => {
@@ -211,5 +219,55 @@ describe('словарный индекс JMdict', () => {
 
   it('не знает слово, которого нет в словаре', () => {
     expect(core['ぱぱます']).toBeUndefined()
+  })
+
+  it('хранит корректный обратный индекс чтений', () => {
+    const invalid: string[] = []
+    for (const [id, forms] of Object.entries(readings)) {
+      if (!/^\d+$/.test(id) || !Array.isArray(forms) || forms.length === 0) {
+        invalid.push(`${id}: bad entry`)
+        continue
+      }
+      let seenNonCommon = false
+      for (const form of forms) {
+        if (
+          !Array.isArray(form) ||
+          form.length !== 2 ||
+          typeof form[0] !== 'string' ||
+          !form[0] ||
+          (form[1] !== 0 && form[1] !== 1)
+        ) {
+          invalid.push(`${id}: bad reading`)
+          continue
+        }
+        if (form[1] === 0) seenNonCommon = true
+        else if (seenNonCommon) invalid.push(`${id}: common after rare`)
+      }
+    }
+    expect(invalid).toEqual([])
+  })
+
+  it('даёт чтения всем статьям core и variants', () => {
+    const missing = new Set<string>()
+    for (const packed of Object.values(core)) {
+      const id = String(packed % 2 ** 24)
+      if (!readings[id]) missing.add(id)
+    }
+    for (const ids of Object.values(variants)) {
+      for (const id of ids) if (!readings[String(id)]) missing.add(String(id))
+    }
+    expect([...missing]).toEqual([])
+  })
+
+  it('хранит частотные чтения первыми и не смешивает редкие формы', () => {
+    expect(readings['2013900']).toEqual([['あか', 1]])
+    expect(readings['1474900']).toEqual([['しろ', 1]])
+    expect(readings['1581610']).toEqual([
+      ['はし', 1],
+      ['はじ', 0],
+      ['はな', 0],
+    ])
+    expect(readings['1584660']?.[0]).toEqual(['あした', 1])
+    expect(readings['2036250']).toEqual([['うららか', 0]])
   })
 })

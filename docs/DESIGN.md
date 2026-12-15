@@ -82,6 +82,13 @@
 | `--shadow-sm` | `0 1px 2px rgba(29, 27, 24, 0.04), 0 6px 18px rgba(29, 27, 24, 0.05)` | `0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25)` | Карточки, поля, небольшие поднятия |
 | `--shadow-md` | `0 18px 40px rgba(29, 27, 24, 0.1), 0 2px 8px rgba(29, 27, 24, 0.05)` | `0 24px 50px rgba(0, 0, 0, 0.45)` | Модалки, поповеры, крупные поднятия |
 
+#### Превью палитры
+
+- [Светлая тема](assets/palette/light.svg)
+- [Тёмная тема](assets/palette/dark.svg)
+
+Картинки генерируются из `src/styles/base.css` командой `npm run palette:build`; вручную их не редактируем. Проверка актуальности — `npm run palette:check`.
+
 #### Состояния и применения
 
 - Основная кнопка `.btn-primary`: фон `--accent`, текст `--on-accent`, hover `color-mix(in srgb, var(--accent) 88%, var(--bg-deep))`, disabled — `opacity: 0.45`.

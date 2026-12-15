@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="2383" viewBox="0 0 1480 2383" role="img" aria-label="Системная палитра Котобы — тёмная тема">
+<defs><filter id="shadow-shadow-sm" x="-80%" y="-80%" width="260%" height="260%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="rgb(0, 0, 0)" flood-opacity="0.3"/></filter><filter id="shadow-shadow-md" x="-80%" y="-80%" width="260%" height="260%"><feDropShadow dx="0" dy="24" stdDeviation="25" flood-color="rgb(0, 0, 0)" flood-opacity="0.45"/></filter></defs>
+<rect width="1480" height="2383" fill="#131211"/>
+<text x="36" y="58" font-family="'Segoe UI', Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#948c7e">КОТОБА</text>
+<text x="36" y="96" font-family="'Segoe UI', Arial, sans-serif" font-size="30" font-weight="700" fill="#f3eee6">Системная палитра — тёмная тема</text>
+<text x="36" y="120" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#948c7e">Сгенерировано из src/styles/base.css · npm run palette:build · вручную не редактировать</text>
+<text x="36" y="166" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#cfc7ba">Фон и поверхности</text>
+<line x1="207" y1="161" x2="1444" y2="161" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="36" y="180" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="191" width="44" height="44" rx="9" fill="rgb(19, 18, 17)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="207" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--bg</text>
+<text x="114" y="227" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Фон окна и экранов</text>
+<text x="700" y="218" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#131211</text>
+<rect x="36" y="253" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="264" width="44" height="44" rx="9" fill="rgb(14, 13, 12)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="280" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--bg-deep</text>
+<text x="114" y="300" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Глубокий фон и затемнение</text>
+<text x="700" y="291" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#0e0d0c</text>
+<rect x="36" y="326" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="337" width="44" height="44" rx="9" fill="rgb(28, 26, 24)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="353" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--surface</text>
+<text x="114" y="373" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Карточки, модалки, панели</text>
+<text x="700" y="364" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#1c1a18</text>
+<rect x="36" y="399" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="410" width="44" height="44" rx="9" fill="rgb(34, 31, 28)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="426" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--surface-2</text>
+<text x="114" y="446" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Поля, вложенные блоки, hover</text>
+<text x="700" y="437" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#221f1c</text>
+<text x="36" y="503" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#cfc7ba">Текст и линии</text>
+<line x1="171" y1="498" x2="1444" y2="498" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="36" y="517" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="528" width="44" height="44" rx="9" fill="rgb(243, 238, 230)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="544" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--text</text>
+<text x="114" y="564" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Основной текст; нечётные подчёркивания</text>
+<text x="700" y="555" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#f3eee6</text>
+<rect x="36" y="590" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="601" width="44" height="44" rx="9" fill="rgb(207, 199, 186)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="617" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--text-soft</text>
+<text x="114" y="637" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Вторичный текст, подписи</text>
+<text x="700" y="628" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#cfc7ba</text>
+<rect x="36" y="663" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="674" width="44" height="44" rx="9" fill="rgb(148, 140, 126)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="690" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--muted</text>
+<text x="114" y="710" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Метаданные и подсказки</text>
+<text x="700" y="701" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#948c7e</text>
+<rect x="36" y="736" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="747" width="44" height="44" rx="9" fill="rgb(255, 255, 255)" fill-opacity="0.08" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="763" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--line</text>
+<text x="114" y="783" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Тонкие границы и разделители</text>
+<text x="700" y="774" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">rgba(255, 255, 255, 0.08)</text>
+<rect x="36" y="809" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="820" width="44" height="44" rx="9" fill="rgb(255, 255, 255)" fill-opacity="0.16" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="836" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--line-strong</text>
+<text x="114" y="856" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Усиленные границы, hover и focus</text>
+<text x="700" y="847" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">rgba(255, 255, 255, 0.16)</text>
+<text x="36" y="913" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#cfc7ba">Акцент</text>
+<line x1="108" y1="908" x2="1444" y2="908" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="36" y="927" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="938" width="44" height="44" rx="9" fill="rgb(240, 99, 76)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="954" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--accent</text>
+<text x="114" y="974" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Системный красный: primary, фокус, активное</text>
+<text x="700" y="965" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#f0634c</text>
+<rect x="36" y="1000" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1011" width="44" height="44" rx="9" fill="rgb(244, 120, 99)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1027" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--accent-ink</text>
+<text x="114" y="1047" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Контрастный акцент: градиенты, логотип</text>
+<text x="700" y="1038" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#f47863</text>
+<rect x="36" y="1073" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1084" width="44" height="44" rx="9" fill="rgb(240, 99, 76)" fill-opacity="0.16" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1100" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--accent-soft</text>
+<text x="114" y="1120" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Мягкая акцентная подложка</text>
+<text x="700" y="1111" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">color-mix(in srgb, var(--accent) 16%, transparent)</text>
+<text x="36" y="1177" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#cfc7ba">Семантические статусы</text>
+<line x1="243" y1="1172" x2="1444" y2="1172" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="36" y="1191" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1202" width="44" height="44" rx="9" fill="rgb(111, 169, 128)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1218" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--green</text>
+<text x="114" y="1238" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Успех, правильный ответ, «Легко»</text>
+<text x="700" y="1229" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#6fa980</text>
+<rect x="36" y="1264" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1275" width="44" height="44" rx="9" fill="rgb(214, 162, 75)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1291" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--amber</text>
+<text x="114" y="1311" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Предупреждение, «Сложно», подсказка</text>
+<text x="700" y="1302" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#d6a24b</text>
+<rect x="36" y="1337" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1348" width="44" height="44" rx="9" fill="rgb(233, 102, 90)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1364" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--red</text>
+<text x="114" y="1384" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Ошибка, опасное действие, «Снова»</text>
+<text x="700" y="1375" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#e9665a</text>
+<rect x="36" y="1410" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1421" width="44" height="44" rx="9" fill="rgb(124, 149, 218)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1437" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--blue</text>
+<text x="114" y="1457" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Информация, «Хорошо», изучаемые элементы</text>
+<text x="700" y="1448" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#7c95da</text>
+<text x="36" y="1514" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#cfc7ba">Служебные цвета и оверлеи</text>
+<line x1="279" y1="1509" x2="1444" y2="1509" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="36" y="1528" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1539" width="44" height="44" rx="9" fill="rgb(255, 255, 255)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1555" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--on-accent</text>
+<text x="114" y="1575" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Текст и иконки на заливке акцента и статусов</text>
+<text x="700" y="1566" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#ffffff</text>
+<rect x="36" y="1601" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1612" width="44" height="44" rx="9" fill="rgb(22, 19, 16)" fill-opacity="0.45" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1628" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--scrim</text>
+<text x="114" y="1648" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Подложка модалок (blur 6px)</text>
+<text x="700" y="1639" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">rgba(22, 19, 16, 0.45)</text>
+<rect x="36" y="1674" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1685" width="44" height="44" rx="9" fill="rgb(8, 10, 14)" fill-opacity="0.62" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1701" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--scrim-strong</text>
+<text x="114" y="1721" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Затемнение тура</text>
+<text x="700" y="1712" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">rgba(8, 10, 14, 0.62)</text>
+<text x="36" y="1778" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#cfc7ba">Шкала активности (heatmap)</text>
+<line x1="288" y1="1773" x2="1444" y2="1773" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="36" y="1792" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1803" width="44" height="44" rx="9" fill="rgb(37, 34, 31)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1819" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--heat-0</text>
+<text x="114" y="1839" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Нет активности</text>
+<text x="700" y="1830" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#25221f</text>
+<rect x="36" y="1865" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1876" width="44" height="44" rx="9" fill="rgb(36, 68, 47)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1892" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--heat-1</text>
+<text x="114" y="1912" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Минимальная активность</text>
+<text x="700" y="1903" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#24442f</text>
+<rect x="36" y="1938" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="1949" width="44" height="44" rx="9" fill="rgb(47, 106, 66)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="1965" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--heat-2</text>
+<text x="114" y="1985" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Низкая активность</text>
+<text x="700" y="1976" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#2f6a42</text>
+<rect x="36" y="2011" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="2022" width="44" height="44" rx="9" fill="rgb(70, 149, 92)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="2038" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--heat-3</text>
+<text x="114" y="2058" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Средняя активность</text>
+<text x="700" y="2049" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#46955c</text>
+<rect x="36" y="2084" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="2095" width="44" height="44" rx="9" fill="rgb(111, 193, 130)" fill-opacity="1" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<text x="114" y="2111" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--heat-4</text>
+<text x="114" y="2131" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Высокая активность</text>
+<text x="700" y="2122" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">#6fc182</text>
+<text x="36" y="2188" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#cfc7ba">Тени</text>
+<line x1="90" y1="2183" x2="1444" y2="2183" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="36" y="2202" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="2213" width="44" height="44" rx="9" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1" filter="url(#shadow-shadow-sm)"/>
+<text x="114" y="2229" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--shadow-sm</text>
+<text x="114" y="2249" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Карточки, поля, небольшие поднятия</text>
+<text x="700" y="2240" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25)</text>
+<rect x="36" y="2275" width="1408" height="66" rx="12" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1"/>
+<rect x="52" y="2286" width="44" height="44" rx="9" fill="#1c1a18" stroke="rgba(255, 255, 255, 0.16)" stroke-width="1" filter="url(#shadow-shadow-md)"/>
+<text x="114" y="2302" font-family="'Cascadia Mono', Consolas, monospace" font-size="15" font-weight="700" fill="#f3eee6">--shadow-md</text>
+<text x="114" y="2322" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#cfc7ba">Модалки, поповеры, крупные поднятия</text>
+<text x="700" y="2313" font-family="'Cascadia Mono', Consolas, monospace" font-size="11.5" fill="#948c7e">0 24px 50px rgba(0, 0, 0, 0.45)</text>
+</svg>

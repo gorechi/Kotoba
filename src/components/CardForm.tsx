@@ -1215,7 +1215,7 @@ export function CardForm({
               }
               onClick={() => setReadingHintsOpen((open) => !open)}
             >
-              <Icon name="bulb" size={15} />
+              <Icon name="bulb" size={20} />
             </button>
             {readingHintsOpen && (
               <div

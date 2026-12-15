@@ -1093,31 +1093,30 @@
 }
 
 .reading-input-wrap.has-hints input {
-  padding-right: 40px;
+  padding-right: 44px;
 }
 
 .reading-hint-trigger {
   position: absolute;
   top: 50%;
-  right: 4px;
+  right: 2px;
   transform: translateY(-50%);
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--accent);
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  transition: color 0.15s;
 }
 
 .reading-hint-trigger:hover,
 .reading-hint-trigger:focus-visible,
 .reading-hint-trigger[aria-expanded='true'] {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   color: var(--accent-ink);
 }
 

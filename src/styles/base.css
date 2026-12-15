@@ -14,6 +14,9 @@
   --accent: #e1523d;
   --accent-ink: #c03e2b;
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --on-accent: #ffffff;
+  --scrim: rgba(22, 19, 16, 0.45);
+  --scrim-strong: rgba(8, 10, 14, 0.62);
   --green: #4e8a62;
   --amber: #c08a2e;
   --red: #d24b3f;
@@ -46,6 +49,9 @@
   --accent: #f0634c;
   --accent-ink: #f47863;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --on-accent: #ffffff;
+  --scrim: rgba(22, 19, 16, 0.45);
+  --scrim-strong: rgba(8, 10, 14, 0.62);
   --green: #6fa980;
   --amber: #d6a24b;
   --red: #e9665a;

@@ -483,7 +483,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-accent);
 }
 
 .radio-option:focus-within {

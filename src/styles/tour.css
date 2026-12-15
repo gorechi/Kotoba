@@ -7,7 +7,7 @@
 .tour-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(8, 10, 14, 0.62);
+  background: var(--scrim-strong);
   animation: tourFadeIn 0.18s ease;
 }
 

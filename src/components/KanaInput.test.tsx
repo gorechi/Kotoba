@@ -120,10 +120,10 @@ describe('KanaInput', () => {
 
     expect(document.querySelector('.kana-signs')).toBeNull()
     expect(document.querySelector('.kana-popover')).toBeNull()
+    const trigger = screen.getByRole('button', { name: 'kanaInput.extraAria' })
+    expect(trigger.querySelector('svg')).toBeTruthy()
 
-    await user.click(
-      screen.getByRole('button', { name: 'kanaInput.extraAria' }),
-    )
+    await user.click(trigger)
 
     expect(document.querySelector('.kana-popover')).toBeTruthy()
     expect(document.querySelector('.kana-signs')).toBeTruthy()

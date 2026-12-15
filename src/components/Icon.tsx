@@ -48,6 +48,7 @@ export type IconName =
   | 'pause'
   | 'query'
   | 'keyboard'
+  | 'more'
 
 const paths: Record<IconName, ReactNode> = {
   book: (
@@ -341,6 +342,13 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M14 13h.01" />
       <path d="M18 13h.01" />
       <path d="M8 16h8" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none" />
     </>
   ),
 }

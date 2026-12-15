@@ -531,33 +531,53 @@
   color: var(--accent-ink);
 }
 
-.kana-input.kana-input--compact .kana-input-shell > input {
-  padding-right: 40px;
+.kana-input.kana-input--compact:not(.kana-input--plain)
+  .kana-input-shell
+  > input {
+  padding-right: 46px;
+}
+
+.kana-input.kana-input--compact:not(.kana-input--plain)
+  .kana-input-shell::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  z-index: 1;
+  width: 37px;
+  border-radius: 0 9px 9px 0;
+  background: var(--accent);
+  pointer-events: none;
 }
 
 .kana-signs-trigger {
   position: absolute;
   top: 50%;
-  right: 4px;
+  right: 2px;
+  z-index: 3;
   transform: translateY(-50%);
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--muted);
-  font: inherit;
-  font-size: 16px;
-  line-height: 1;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--on-accent);
   cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.15s;
 }
 
-.kana-signs-trigger:hover {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+.kana-signs-trigger:hover,
+.kana-signs-trigger[aria-expanded='true'] {
+  opacity: 0.82;
+}
+
+.kana-signs-trigger:focus-visible {
+  outline-color: var(--on-accent);
 }
 
 .kana-popover {

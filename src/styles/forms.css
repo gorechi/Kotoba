@@ -1093,7 +1093,17 @@
 }
 
 .reading-input-wrap.has-hints input {
-  padding-right: 44px;
+  padding-right: 48px;
+}
+
+.reading-input-wrap.has-hints::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  right: 38px;
+  border-left: 1px dashed var(--line-strong);
+  pointer-events: none;
 }
 
 .reading-hint-trigger {

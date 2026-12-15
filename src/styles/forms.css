@@ -1109,17 +1109,6 @@
   pointer-events: none;
 }
 
-.reading-input-wrap.has-hints::after {
-  content: '';
-  position: absolute;
-  top: 1px;
-  right: 41px;
-  bottom: 1px;
-  z-index: 2;
-  border-left: 2px dotted var(--accent);
-  pointer-events: none;
-}
-
 .reading-hint-trigger {
   position: absolute;
   top: 50%;

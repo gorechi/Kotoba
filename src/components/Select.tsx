@@ -322,9 +322,17 @@ export function Select({
               return (
                 <Fragment key={`${option.value}-${index}`}>
                   {showGroup && (
-                    <li className="select-group-label" role="presentation">
-                      {option.group}
-                    </li>
+                    <>
+                      {index > 0 && (
+                        <li
+                          className="select-group-separator"
+                          role="separator"
+                        />
+                      )}
+                      <li className="select-group-label" role="presentation">
+                        {option.group}
+                      </li>
+                    </>
                   )}
                   <li
                     id={optionId(index)}

@@ -425,6 +425,12 @@
   box-shadow: var(--shadow-md);
 }
 
+.select-group-separator {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--line);
+}
+
 .select-group-label {
   padding: 8px 10px 4px;
   color: var(--muted);

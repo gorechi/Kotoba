@@ -147,6 +147,7 @@ describe('Select', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Колода' }))
     expect(screen.getByText('Глаголы')).toBeTruthy()
     expect(screen.getByText('Другие колоды')).toBeTruthy()
+    expect(screen.getAllByRole('separator')).toHaveLength(1)
     expect(screen.queryByRole('option', { name: 'Глаголы' })).toBeNull()
 
     fireEvent.click(screen.getByRole('option', { name: 'Слова' }))

@@ -383,7 +383,7 @@ describe('TranslationWorkspace', () => {
     const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
     const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
     expect(front.value).toBe('はい')
-    expect(note.value).toBe('はい。')
+    expect(note.value).toBe('')
   })
 
   it('не предлагает создать карточку, если она уже есть', async () => {
@@ -467,10 +467,7 @@ describe('TranslationWorkspace', () => {
     expect(screen.getByLabelText('cardForm.front')).toHaveProperty('value', 'いく')
     expect(screen.getByLabelText('cardForm.kanjiForm')).toHaveProperty('value', '行く')
     expect(screen.getByLabelText('cardForm.reading')).toHaveProperty('value', 'iku')
-    expect(screen.getByLabelText('cardForm.note')).toHaveProperty(
-      'value',
-      '行きました。\n\ntexts.cardNoteForm: 行きました',
-    )
+    expect(screen.getByLabelText('cardForm.note')).toHaveProperty('value', '')
   })
 
   it('для одного кандзи выбирает шаблон кандзи и колоду кандзи по умолчанию', async () => {

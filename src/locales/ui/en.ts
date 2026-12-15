@@ -1422,7 +1422,6 @@ export const messages: Record<string, string> = {
   "texts.deckGroupWord": "Word decks",
   "texts.deckGroupOther": "Other decks",
   "texts.deckGroupVerbAdjective": "Verb and adjective decks",
-  "texts.cardNoteForm": "Form in text",
   "texts.cardPopoverAria": "Cards for this word",
   "texts.showCard": "Show card",
   "texts.underlines": "Underlines",

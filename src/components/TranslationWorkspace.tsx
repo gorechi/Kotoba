@@ -120,13 +120,11 @@ function TranslationRow({
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
-    note: string
   } | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
   const [cardForm, setCardForm] = useState<{
     deckId: string
     front: string
-    note: string
     template: CardTemplate
     kanaForm?: string
     reading?: string
@@ -364,10 +362,7 @@ function TranslationRow({
     } catch {
       hint = { status: 'unknown' as const, surface: selectedText }
     }
-    const proposal = proposalFromHint(hint, {
-      context: sentence.text,
-      formLabel: t('texts.cardNoteForm'),
-    })
+    const proposal = proposalFromHint(hint)
     const duplicates = findTextCardDuplicates(searchCards, proposal)
     if (duplicates.length > 0) {
       setLookup({ query: proposal.front, cards: duplicates })
@@ -386,7 +381,6 @@ function TranslationRow({
       kanaForm: proposal.kanaForm,
       reading: proposal.reading,
       readings: proposal.readings,
-      note: proposal.note,
     })
   }
 
@@ -395,7 +389,6 @@ function TranslationRow({
     setCardForm({
       deckId: targetDeckId,
       front: cardTarget.front,
-      note: cardTarget.note,
       template: cardTarget.template,
       kanaForm: cardTarget.kanaForm,
       reading: cardTarget.reading,
@@ -715,7 +708,6 @@ function TranslationRow({
         <CardForm
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
-          initialNote={cardForm.note}
           initialKanaForm={cardForm.kanaForm}
           initialReading={cardForm.reading}
           initialReadings={cardForm.readings}

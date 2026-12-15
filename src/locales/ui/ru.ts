@@ -1430,7 +1430,6 @@ export const messages: Record<string, string> = {
   "texts.deckGroupWord": "Колоды слов",
   "texts.deckGroupOther": "Остальные колоды",
   "texts.deckGroupVerbAdjective": "Колоды глаголов и прилагательных",
-  "texts.cardNoteForm": "Форма в тексте",
   "texts.cardPopoverAria": "Карточки для слова",
   "texts.showCard": "Показать карточку",
   "texts.underlines": "Подчёркивания",

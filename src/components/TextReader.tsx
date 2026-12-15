@@ -84,7 +84,6 @@ interface CardTarget {
   kanaForm?: string
   reading?: string
   readings?: CardReading[]
-  note: string
 }
 
 interface PopoverState {
@@ -123,7 +122,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [cardForm, setCardForm] = useState<{
     deckId: string
     front: string
-    note?: string
     template: CardTemplate
     kanaForm?: string
     reading?: string
@@ -401,13 +399,9 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       surface: selectionMenu.text,
       front: suggested ?? selectionMenu.text,
       template,
-      note: sentenceAt(selectionMenu.start)?.text ?? '',
     })
     setSelectionMenu(null)
   }
-
-  const sentenceAt = (position: number) =>
-    sentences.find((sentence) => sentence.start <= position && position < sentence.end)
 
   const startCard = () => {
     if (!cardTarget || !targetDeckId) return
@@ -415,7 +409,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     setCardForm({
       deckId: targetDeckId,
       front: cardTarget.front,
-      note: cardTarget.note,
       template: cardTarget.template,
       kanaForm: cardTarget.kanaForm,
       reading: cardTarget.reading,
@@ -446,7 +439,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       kanaForm: proposal.kanaForm,
       reading: proposal.reading,
       readings: proposal.readings,
-      note: proposal.note,
     })
     return true
   }
@@ -475,10 +467,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         hint = { status: 'unknown', surface: popover.text }
       }
     }
-    const proposal = proposalFromHint(hint, {
-      context: sentenceText,
-      formLabel: t('texts.cardNoteForm'),
-    })
+    const proposal = proposalFromHint(hint)
     const duplicates = findTextCardDuplicates(searchCards, proposal)
     if (duplicates.length > 0) {
       setError(null)
@@ -1157,7 +1146,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         <CardForm
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
-          initialNote={cardForm.note}
           initialKanaForm={cardForm.kanaForm}
           initialReading={cardForm.reading}
           initialReadings={cardForm.readings}

@@ -1418,7 +1418,6 @@ export const messages: Record<string, string> = {
   "texts.deckGroupWord": "Mazos de palabras",
   "texts.deckGroupOther": "Otros mazos",
   "texts.deckGroupVerbAdjective": "Mazos de verbos y adjetivos",
-  "texts.cardNoteForm": "Forma en el texto",
   "texts.cardPopoverAria": "Tarjetas para esta palabra",
   "texts.showCard": "Mostrar tarjeta",
   "texts.underlines": "Subrayado",

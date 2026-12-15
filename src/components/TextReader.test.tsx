@@ -527,7 +527,7 @@ describe('TextReader', () => {
     const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
     const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
     expect(front.value).toBe('いいえ')
-    expect(note.value).toBe('いいえ。')
+    expect(note.value).toBe('')
   })
 
   it('предлагает карточку глагола от базовой формы при смешанном написании', async () => {
@@ -602,10 +602,7 @@ describe('TextReader', () => {
     expect(screen.getByLabelText('cardForm.front')).toHaveProperty('value', 'たべる')
     expect(screen.getByLabelText('cardForm.kanjiForm')).toHaveProperty('value', '食べる')
     expect(screen.getByLabelText('cardForm.reading')).toHaveProperty('value', 'taberu')
-    expect(screen.getByLabelText('cardForm.note')).toHaveProperty(
-      'value',
-      '今日は食べた。\n\ntexts.cardNoteForm: 食べた',
-    )
+    expect(screen.getByLabelText('cardForm.note')).toHaveProperty('value', '')
   })
 
   it('не предлагает создать вторую карточку, если карточки уже есть', () => {

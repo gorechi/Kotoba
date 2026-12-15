@@ -16,13 +16,6 @@ export interface TextCardProposal {
   reading: string
   /** Чтения кандзи для шаблона «Кандзи». */
   readings?: CardReading[]
-  /** Контекст и встреченная форма. */
-  note: string
-}
-
-export interface TextCardProposalOptions {
-  context?: string
-  formLabel?: string
 }
 
 export interface DeckGroup {
@@ -33,18 +26,6 @@ export interface DeckGroup {
 
 function normalizeValue(value: string): string {
   return value.trim().normalize('NFC')
-}
-
-function cardNote(
-  context: string | undefined,
-  surface: string,
-  front: string,
-  formLabel: string | undefined,
-): string {
-  const base = (context ?? '').trim()
-  if (!formLabel || !surface || !front || surface === front) return base
-  const form = `${formLabel}: ${surface}`
-  return base ? `${base}\n\n${form}` : form
 }
 
 function templateFromKinds(hint: Extract<WordHint, { status: 'found' }>): CardTemplate {
@@ -84,10 +65,7 @@ function kanjiReadings(
 }
 
 /** Строит предложение карточки из разбора слова в тексте. */
-export function proposalFromHint(
-  hint: WordHint,
-  options: TextCardProposalOptions = {},
-): TextCardProposal {
+export function proposalFromHint(hint: WordHint): TextCardProposal {
   const surface = hint.surface.trim()
 
   if (isSingleKanji(surface)) {
@@ -97,7 +75,6 @@ export function proposalFromHint(
       template: 'kanji',
       reading: '',
       readings: hint.status === 'kanji' ? kanjiReadings(hint) : undefined,
-      note: cardNote(options.context, surface, surface, options.formLabel),
     }
   }
 
@@ -108,7 +85,6 @@ export function proposalFromHint(
       template: 'kanji',
       reading: '',
       readings: kanjiReadings(hint),
-      note: cardNote(options.context, surface, surface, options.formLabel),
     }
   }
 
@@ -122,7 +98,6 @@ export function proposalFromHint(
       template,
       ...(reading?.kana ? { kanaForm: reading.kana } : {}),
       reading: reading?.transcription ?? '',
-      note: cardNote(options.context, surface, front, options.formLabel),
     }
   }
 
@@ -131,7 +106,6 @@ export function proposalFromHint(
     front: surface,
     template: 'word',
     reading: '',
-    note: cardNote(options.context, surface, surface, options.formLabel),
   }
 }
 

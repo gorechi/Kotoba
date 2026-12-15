@@ -27,18 +27,12 @@ describe('proposalFromHint', () => {
       formLabelKey: 'verbForm.ta',
     }
 
-    expect(
-      proposalFromHint(hint, {
-        context: '今日は食べた。',
-        formLabel: 'Форма в тексте',
-      }),
-    ).toEqual({
+    expect(proposalFromHint(hint)).toEqual({
       surface: '食べた',
       front: '食べる',
       template: 'verb',
       kanaForm: 'たべる',
       reading: 'taberu',
-      note: '今日は食べた。\n\nФорма в тексте: 食べた',
     })
   })
 
@@ -53,12 +47,11 @@ describe('proposalFromHint', () => {
       adjectiveClass: 'na',
     }
 
-    expect(proposalFromHint(adjective, { context: '静かだ。' })).toMatchObject({
+    expect(proposalFromHint(adjective)).toMatchObject({
       front: '静か',
       template: 'adjective',
       kanaForm: 'しずか',
       reading: 'shizuka',
-      note: '静かだ。',
     })
   })
 
@@ -88,13 +81,12 @@ describe('proposalFromHint', () => {
       kun: [reading('たべる', 'taberu')],
     }
 
-    const proposal = proposalFromHint(hint, { context: '食べた。' })
+    const proposal = proposalFromHint(hint)
     expect(proposal).toMatchObject({
       surface: '食',
       front: '食',
       template: 'kanji',
       reading: '',
-      note: '食べた。',
     })
     expect(proposal.readings?.map((item) => [item.kana, item.type])).toEqual([
       ['しょく', 'on'],
@@ -103,17 +95,13 @@ describe('proposalFromHint', () => {
   })
 
   it('оставляет неизвестное слово ручным словом без чтения', () => {
-    const proposal = proposalFromHint(
-      { status: 'unknown', surface: 'ぬへへふ' },
-      { context: 'ぬへへふ。' },
-    )
+    const proposal = proposalFromHint({ status: 'unknown', surface: 'ぬへへふ' })
 
     expect(proposal).toEqual({
       surface: 'ぬへへふ',
       front: 'ぬへへふ',
       template: 'word',
       reading: '',
-      note: 'ぬへへふ。',
     })
   })
 })
@@ -125,7 +113,6 @@ describe('findTextCardDuplicates', () => {
     template: 'word' as const,
     kanaForm: 'たべる',
     reading: 'taberu',
-    note: '',
   }
 
   it('находит карточку по лемме, кане или точному написанию', () => {

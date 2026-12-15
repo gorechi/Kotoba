@@ -1112,9 +1112,9 @@
 .reading-input-wrap.has-hints::after {
   content: '';
   position: absolute;
-  top: 8px;
+  top: 1px;
   right: 41px;
-  bottom: 8px;
+  bottom: 1px;
   z-index: 2;
   border-left: 2px dashed var(--accent);
   pointer-events: none;

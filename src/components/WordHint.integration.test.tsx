@@ -6,7 +6,6 @@ import { makeData, makeDeck, makeSettings } from '../test/factories'
 import { createTextDocument } from '../lib/texts'
 import { TextReader } from './TextReader'
 import { TranslationWorkspace } from './TranslationWorkspace'
-import { CardForm } from './CardForm'
 
 const { store, analyzeWordHint } = vi.hoisted(() => ({
   store: {
@@ -194,24 +193,4 @@ describe('word-pos-lemma: режим перевода', () => {
   })
 })
 
-describe('word-pos-lemma: редактор карточки', () => {
-  it('показывает справочную подсказку для введённого слова', async () => {
-    render(
-      <CardForm
-        deckId="deck-1"
-        initialFront="食べた"
-        initialTemplate="word"
-        onClose={() => {}}
-      />,
-    )
 
-    await waitFor(
-      () => {
-        expect(analyzeWordHint).toHaveBeenCalledWith('食べた', 0, 3, {
-          transcription: 'romaji',
-        })
-      },
-      { timeout: 2500 },
-    )
-  })
-})

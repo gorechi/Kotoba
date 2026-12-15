@@ -174,6 +174,71 @@ describe('TextReader', () => {
     expect(updated).toBeTruthy()
   })
 
+  it('не показывает глаз в режиме текста, если пометок нет', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    expect(screen.queryByLabelText('texts.glossMarks')).toBeNull()
+  })
+
+  it('не предлагает создать пометку при выключенном глазе', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({
+      texts: [text],
+      settings: makeSettings({ textGlossMarks: false }),
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const node = article.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+
+    expect(screen.queryByText('texts.glossAction')).toBeNull()
+    expect(screen.getByText('texts.createCard')).toBeTruthy()
+  })
+
+  it('создаёт пометку из выделения в режиме текста', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({ texts: [text] })
+    store.update.mockClear()
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const node = article.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.glossAction'))
+
+    const input = screen.getByLabelText('texts.glossLabel') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'да' } })
+    fireEvent.click(screen.getByText('common.save'))
+
+    const updated = store.update.mock.calls
+      .map(([fn]) => fn(store.data))
+      .find(
+        (data: ReturnType<typeof makeData>) =>
+          data.settings.textGlossMarks && data.texts[0].glosses.length > 0,
+      )
+
+    expect(updated).toBeTruthy()
+    expect(updated.texts[0].glosses).toEqual([{ term: 'はい', gloss: 'да' }])
+  })
+
   it('скрывает пометки по настройке и переключает её', () => {
     const base = createTextDocument('Текст', 'リョウとリョ。', 1)
     const text = {
@@ -202,12 +267,32 @@ describe('TextReader', () => {
     expect(screen.getByLabelText('texts.glossMarks')).toBeTruthy()
   })
 
-  it('включает пометки при сохранении новой пометки', () => {
+  it('не предлагает создать пометку в переводе при выключенном глазе', () => {
     const text = createTextDocument('Текст', 'はい。', 1)
     store.data = makeData({
       texts: [text],
       settings: makeSettings({ textGlossMarks: false }),
     })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.translationMode'))
+
+    const row = document.querySelector('.translation-workspace-text') as HTMLElement
+    const node = row.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(row, { clientX: 20, clientY: 20 })
+
+    expect(screen.queryByText('texts.glossAction')).toBeNull()
+  })
+
+  it('создаёт пометку в переводе при включённых пометках', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({ texts: [text] })
     store.update.mockClear()
 
     render(<TextReader text={text} onBack={() => {}} />)
@@ -230,10 +315,7 @@ describe('TextReader', () => {
 
     const updated = store.update.mock.calls
       .map(([fn]) => fn(store.data))
-      .find(
-        (data: ReturnType<typeof makeData>) =>
-          data.settings.textGlossMarks && data.texts[0].glosses.length > 0,
-      )
+      .find((data: ReturnType<typeof makeData>) => data.texts[0].glosses.length > 0)
 
     expect(updated).toBeTruthy()
     expect(updated.texts[0].glosses).toEqual([{ term: 'はい', gloss: 'да' }])
@@ -352,13 +434,18 @@ describe('TextReader', () => {
     fireEvent.click(screen.getByText('texts.createCard'))
 
     const deckTrigger = screen.getByLabelText('texts.createCardDeck')
-    expect(deckTrigger.textContent).toContain('Иероглифы')
+    expect(deckTrigger.textContent).toContain('cardForm.deckPlaceholder')
+    expect(
+      (screen.getByText('texts.createCardContinue') as HTMLButtonElement).disabled,
+    ).toBe(true)
     fireEvent.click(deckTrigger)
 
+    expect(screen.getByText('texts.deckGroupKanji')).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'Кана' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
 
-    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByRole('option', { name: 'Иероглифы' }))
+    expect(deckTrigger.textContent).toContain('Иероглифы')
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     expect(
@@ -491,7 +578,7 @@ describe('TextReader', () => {
     )
   })
 
-  it('открывает панель любого слова и создаёт из неё карточку', () => {
+  it('открывает панель любого слова и создаёт из неё карточку', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'card-1',
@@ -514,16 +601,18 @@ describe('TextReader', () => {
     expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
 
     fireEvent.click(screen.getByText('texts.createCard'))
-    expect(screen.getByText('texts.createCardTitle')).toBeTruthy()
+    expect(await screen.findByText('texts.createCardTitle')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    fireEvent.click(screen.getByRole('option', { name: 'Тест' }))
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
     const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
     expect(front.value).toBe('いいえ')
-    expect(note.value).toBe('いいえ。')
+    expect(note.value).toBe('')
   })
 
-  it('предлагает создать карточку для слова без карточек даже при смешанном написании', () => {
+  it('предлагает карточку глагола от базовой формы при смешанном написании', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const text = createTextDocument('Текст', '食べる。', 1)
     store.data = makeData({ decks: [deck], texts: [text] })
@@ -539,9 +628,63 @@ describe('TextReader', () => {
     fireEvent.click(word, { clientX: 100, clientY: 100 })
     expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
     fireEvent.click(screen.getByText('texts.createCard'))
+    expect(await screen.findByText('texts.createCardTitle')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    fireEvent.click(screen.getByRole('option', { name: 'Тест' }))
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
-    expect(screen.getByLabelText('cardForm.template').textContent).toContain('word')
+    expect(screen.getByLabelText('cardForm.template').textContent).toContain('verb')
+  })
+
+  it('создаёт карточку глагола из слова в читалке от базовой формы', async () => {
+    const verbDeck = makeDeck({ id: 'verbs', name: 'Глаголы', defaultTemplate: 'verb' })
+    const wordDeck = makeDeck({ id: 'words', name: 'Слова', defaultTemplate: 'word' })
+    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Кандзи', defaultTemplate: 'kanji' })
+    const text = createTextDocument('Текст', '今日は食べた。', 1)
+    store.data = makeData({
+      texts: [text],
+      decks: [verbDeck, wordDeck, kanjiDeck],
+      cards: [],
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    await waitFor(() => {
+      expect(
+        [...document.querySelectorAll('.text-word')].some(
+          (element) => element.textContent === '食べた',
+        ),
+      ).toBe(true)
+    })
+    const word = [...document.querySelectorAll('.text-word')].find(
+      (element) => element.textContent === '食べた',
+    ) as HTMLElement
+    fireEvent.click(word, { clientX: 100, clientY: 100 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+
+    const deckTrigger = (await screen.findByLabelText(
+      'texts.createCardDeck',
+    )) as HTMLElement
+    expect(deckTrigger.textContent).toContain('cardForm.deckPlaceholder')
+    expect(
+      (screen.getByText('texts.createCardContinue') as HTMLButtonElement).disabled,
+    ).toBe(true)
+    fireEvent.click(deckTrigger)
+    expect(screen.getByText('texts.deckGroupVerb')).toBeTruthy()
+    expect(screen.getByText('texts.deckGroupOther')).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Глаголы' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Слова' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Кандзи' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('option', { name: 'Глаголы' }))
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    expect(screen.getByLabelText('cardForm.template').textContent).toContain('verb')
+    expect(screen.getByLabelText('cardForm.front')).toHaveProperty('value', 'たべる')
+    expect(screen.getByLabelText('cardForm.kanjiForm')).toHaveProperty('value', '食べる')
+    expect(screen.getByLabelText('cardForm.reading')).toHaveProperty('value', 'taberu')
+    expect(screen.getByLabelText('cardForm.note')).toHaveProperty('value', '')
   })
 
   it('не предлагает создать вторую карточку, если карточки уже есть', () => {

@@ -36,6 +36,7 @@ import {
   formValuesForCard,
   formValuesFromFront,
   formsForSave,
+  isKanaOnly,
   primaryWord,
 } from '../lib/card-forms'
 import {
@@ -83,13 +84,18 @@ import { CardFormSidePanel } from './card-form/CardFormSidePanel'
 import { KanjiCardSections } from './card-form/KanjiCardSections'
 import { TemplateCheckNotice } from './card-form/TemplateCheckNotice'
 import { Modal } from './Modal'
-import { WordHint } from './WordHint'
 
 interface CardFormProps {
   deckId: string
   card?: Card | null
   initialFront?: string
   initialNote?: string
+  /** Написание каной для слово-подобного шаблона. */
+  initialKanaForm?: string
+  /** Чтение (транскрипция) новой карточки. */
+  initialReading?: string
+  /** Чтения кандзи для новой карточки-иероглифа. */
+  initialReadings?: CardReading[]
   /** Шаблон новой карточки. Для существующей берётся из card. */
   initialTemplate?: CardTemplate
   /** Разрешить выбрать колоду для новой карточки. */
@@ -116,6 +122,9 @@ export function CardForm({
   card,
   initialFront,
   initialNote,
+  initialKanaForm,
+  initialReading,
+  initialReadings,
   initialTemplate,
   allowDeckChange = false,
   initialDeckId,
@@ -141,7 +150,14 @@ export function CardForm({
   }, [data.cards, selectedDeckId])
 
   const startFront = card?.front ?? initialFront ?? ''
-  const startValues = card ? formValuesForCard(card) : formValuesFromFront(startFront)
+  const startValues = card
+    ? formValuesForCard(card)
+    : initialKanaForm !== undefined
+      ? {
+          main: initialKanaForm,
+          kanji: isKanaOnly(startFront) ? '' : startFront.trim(),
+        }
+      : formValuesFromFront(startFront)
   const rawStartTemplate =
     card?.template ?? initialTemplate ?? deck?.defaultTemplate ?? 'word'
   const [template, setTemplate] = useState<CardTemplate>(
@@ -155,7 +171,9 @@ export function CardForm({
   const [kanjiForm, setKanjiForm] = useState(
     isWordLike ? startValues.kanji : '',
   )
-  const [reading, setReading] = useState(card?.reading ?? '')
+  const [reading, setReading] = useState(
+    card?.reading ?? initialReading ?? '',
+  )
   const [meaning, setMeaning] = useState(() => (card ? cardMeaning(card, t) : ''))
   const [note, setNote] = useState(card?.note ?? initialNote ?? '')
   const [tags, setTags] = useState<string[]>(card?.tags ?? [])
@@ -172,10 +190,10 @@ export function CardForm({
   const [keptBase, setKeptBase] = useState<BaseFormCandidate | null>(null)
   const dismissedBaseRef = useRef('')
   const suggestionRequestRef = useRef(0)
-  const skipAutoReadingRef = useRef(false)
+  const skipAutoReadingRef = useRef(Boolean(initialReading && !card))
   const meaningRef = useRef<HTMLInputElement>(null)
   const [frontMode, setFrontMode] = useState<KanaMode>(() =>
-    guessKanaMode(startFront, 'hiragana'),
+    guessKanaMode(initialKanaForm ?? startFront, 'hiragana'),
   )
   const dictionaryEntry =
     templateCheck?.status === 'ok' && templateCheck.exact
@@ -236,7 +254,11 @@ export function CardForm({
     generate: generateAdjectiveForms,
   })
   const [readings, setReadings] = useState<CardReading[]>(() =>
-    card?.readings.length ? card.readings : [emptyReading()],
+    card?.readings.length
+      ? card.readings
+      : initialReadings?.length
+        ? initialReadings
+        : [emptyReading()],
   )
   const [readingModes, setReadingModes] = useState<Record<string, KanaMode>>({})
   const [linkedPreview, setLinkedPreview] = useState<Card | null>(null)
@@ -1284,18 +1306,6 @@ export function CardForm({
               {readingField}
               {meaningField}
             </>
-          )}
-
-          {isWordLike && wordFront.trim() && (
-            <div className="card-form-hint">
-              <WordHint
-                sentence={wordFront.trim()}
-                start={0}
-                end={wordFront.trim().length}
-                transcription={defaultTranscription}
-                delayMs={300}
-              />
-            </div>
           )}
 
           <div className="field">

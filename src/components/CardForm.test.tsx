@@ -1197,4 +1197,41 @@ describe('CardForm', () => {
 
     expect(document.querySelector('.modal-side')).toBeNull()
   })
+
+  it('предзаполняет кану, кандзи и чтение из текста', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="verb"
+        initialFront="食べる"
+        initialKanaForm="たべる"
+        initialReading="taberu"
+        onClose={() => {}}
+      />,
+    )
+
+    expect(screen.getByLabelText('cardForm.front')).toHaveProperty('value', 'たべる')
+    expect(screen.getByLabelText('cardForm.kanjiForm')).toHaveProperty('value', '食べる')
+    expect(screen.getByLabelText('cardForm.reading')).toHaveProperty('value', 'taberu')
+  })
+
+  it('предзаполняет чтения кандзи из текста', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="食"
+        initialReadings={[
+          { id: 'r1', kana: 'しょく', transcription: 'shoku', type: 'on' },
+          { id: 'r2', kana: 'たべる', transcription: 'taberu', type: 'kun' },
+        ]}
+        onClose={() => {}}
+      />,
+    )
+
+    const rows = document.querySelectorAll('.kanji-row')
+    expect(rows).toHaveLength(2)
+    expect((rows[0].querySelector('input') as HTMLInputElement).value).toBe('しょく')
+    expect((rows[1].querySelector('input') as HTMLInputElement).value).toBe('たべる')
+  })
 })

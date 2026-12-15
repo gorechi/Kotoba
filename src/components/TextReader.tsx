@@ -10,7 +10,13 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import type { Card, CardTemplate, TextDocument, TextMark } from '../types'
+import type {
+  Card,
+  CardReading,
+  CardTemplate,
+  TextDocument,
+  TextMark,
+} from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
@@ -21,7 +27,14 @@ import { setSentenceTranslation } from '../lib/texts'
 import { setTextGloss } from '../lib/glosses'
 import { classifyCardText } from '../lib/card-text'
 import { speakJa } from '../lib/tts'
+import { analyzeWordHint, type WordHint as WordHintData } from '../lib/analysis'
 import type { TextToken } from '../lib/analysis/text-tokens'
+import {
+  deckGroupsForCard,
+  findTextCardDuplicates,
+  proposalFromHint,
+  type TextCardProposal,
+} from '../lib/text-card'
 import {
   buildTextMarks,
   cardsForTextSearch,
@@ -62,8 +75,15 @@ interface GlossMenuState {
   y: number
 }
 
-interface CardTarget extends TextSelection {
+interface CardTarget {
+  start: number
+  end: number
+  surface: string
+  front: string
   template: CardTemplate
+  kanaForm?: string
+  reading?: string
+  readings?: CardReading[]
 }
 
 interface PopoverState {
@@ -74,6 +94,7 @@ interface PopoverState {
   x: number
   y: number
   fromMark?: boolean
+  hint?: WordHintData
 }
 
 function selectionOffsets(container: HTMLElement, range: Range) {
@@ -101,8 +122,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [cardForm, setCardForm] = useState<{
     deckId: string
     front: string
-    note?: string
     template: CardTemplate
+    kanaForm?: string
+    reading?: string
+    readings?: CardReading[]
   } | null>(null)
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
@@ -140,18 +163,13 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     () => data.decks.filter((deck) => !isProtectedDeck(deck)),
     [data.decks],
   )
-  const cardDecks = useMemo(() => {
-    if (!cardTarget) return []
-    return [...availableDecks].sort(
-      (a, b) =>
-        Number(b.defaultTemplate === cardTarget.template) -
-        Number(a.defaultTemplate === cardTarget.template),
-    )
-  }, [availableDecks, cardTarget])
-
-  const deckForTemplate = (template: CardTemplate) =>
-    availableDecks.find((deck) => deck.defaultTemplate === template) ??
-    availableDecks[0]
+  const cardDeckGroups = useMemo(
+    () =>
+      cardTarget
+        ? deckGroupsForCard(cardTarget.template, availableDecks)
+        : [],
+    [availableDecks, cardTarget],
+  )
 
   const tokens = useTextTokens(text.body)
   const automaticMarks = useMemo(
@@ -350,6 +368,14 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     setGlossMenu(null)
   }
 
+  const openGlossFromSelection = () => {
+    if (!selectionMenu || !showGlosses) return
+    const existing =
+      (text.glosses ?? []).find((entry) => entry.term === selectionMenu.text)?.gloss ?? ''
+    setGlossEditor({ term: selectionMenu.text, value: existing })
+    setSelectionMenu(null)
+  }
+
   const removeGloss = () => {
     if (!glossMenu) return
     setGloss(glossMenu.term, null)
@@ -366,56 +392,104 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     if (!selectionMenu) return
     const template = classifyCardText(selectionMenu.text)
     if (!template) return
-    if (availableDecks.length === 0) {
-      setError(t('texts.noCardDecks'))
+    const groups = deckGroupsForCard(template, availableDecks)
+    if (groups.length === 0) {
+      setError(t('texts.noSuitableDecks'))
       setSelectionMenu(null)
       return
     }
     const suggested = cardsMatchingText(selectionMenu.text, searchCards)[0]?.front
     setError(null)
-    setTargetDeckId(deckForTemplate(template).id)
+    setTargetDeckId('')
     setCardTarget({
-      ...selectionMenu,
-      text: suggested ?? selectionMenu.text,
+      start: selectionMenu.start,
+      end: selectionMenu.end,
+      surface: selectionMenu.text,
+      front: suggested ?? selectionMenu.text,
       template,
     })
     setSelectionMenu(null)
   }
-
-  const sentenceAt = (position: number) =>
-    sentences.find((sentence) => sentence.start <= position && position < sentence.end)
 
   const startCard = () => {
     if (!cardTarget || !targetDeckId) return
     setManualRange({ start: cardTarget.start, end: cardTarget.end })
     setCardForm({
       deckId: targetDeckId,
-      front: cardTarget.text,
-      note: sentenceAt(cardTarget.start)?.text,
+      front: cardTarget.front,
       template: cardTarget.template,
+      kanaForm: cardTarget.kanaForm,
+      reading: cardTarget.reading,
+      readings: cardTarget.readings,
     })
     setCardTarget(null)
     window.getSelection()?.removeAllRanges()
   }
 
-  const startCardFromPopover = () => {
+  const openProposalTarget = (
+    proposal: TextCardProposal,
+    start: number,
+    end: number,
+  ) => {
+    const groups = deckGroupsForCard(proposal.template, availableDecks)
+    if (groups.length === 0) {
+      setError(t('texts.noSuitableDecks'))
+      return false
+    }
+    setError(null)
+    setTargetDeckId('')
+    setCardTarget({
+      start,
+      end,
+      surface: proposal.surface,
+      front: proposal.front,
+      template: proposal.template,
+      kanaForm: proposal.kanaForm,
+      reading: proposal.reading,
+      readings: proposal.readings,
+    })
+    return true
+  }
+
+  const startCardFromPopover = async () => {
     if (!popover) return
-    const template = classifyCardText(popover.text) ?? 'word'
-    if (availableDecks.length === 0) {
-      setError(t('texts.noCardDecks'))
+    const source =
+      sentences.find(
+        (sentence) => sentence.start <= popover.start && popover.start < sentence.end,
+      ) ?? { start: 0, end: text.body.length, text: text.body }
+    const sentenceText = source.text
+    const sentenceStart = source.start
+    let hint = popover.hint
+    if (!hint) {
+      try {
+        hint = await analyzeWordHint(
+          sentenceText,
+          popover.start - sentenceStart,
+          popover.end - sentenceStart,
+          {
+            transcription: data.settings.defaultTranscription,
+            ...(popover.fromMark ? { expandFragment: false } : {}),
+          },
+        )
+      } catch {
+        hint = { status: 'unknown', surface: popover.text }
+      }
+    }
+    const proposal = proposalFromHint(hint)
+    const duplicates = findTextCardDuplicates(searchCards, proposal)
+    if (duplicates.length > 0) {
+      setError(null)
+      setPopover((current) =>
+        current
+          ? { ...current, text: proposal.surface, cardIds: duplicates.map((card) => card.id) }
+          : current,
+      )
+      return
+    }
+    if (!openProposalTarget(proposal, popover.start, popover.end)) {
       setPopover(null)
       return
     }
-    const known = popover.cardIds
-      .map((id) => cardsById.get(id)?.front)
-      .find((front): front is string => Boolean(front))
-    setError(null)
-    setTargetDeckId(deckForTemplate(template).id)
-    setCardTarget({
-      ...popover,
-      text: known ?? popover.text,
-      template,
-    })
     setPopover(null)
   }
 
@@ -790,7 +864,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         renderTranslations()
       ) : (
         <div className="text-reader-shell">
-          {mode === 'text' && (
+          {mode === 'text' && (text.glosses?.length ?? 0) > 0 && (
             <button
               type="button"
               className={`text-marks-icon${showGlosses ? ' is-on' : ''}`}
@@ -856,19 +930,30 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 <span>{t('contextMenu.copy')}</span>
                 <kbd>Ctrl+C</kbd>
               </button>
+              {(showGlosses || selectionKind) && (
+                <div className="context-menu-separator" role="separator" />
+              )}
+              {showGlosses && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="context-menu-item"
+                  onClick={openGlossFromSelection}
+                >
+                  <span>{t('texts.glossAction')}</span>
+                  <Icon name="bookmark" size={14} />
+                </button>
+              )}
               {selectionKind && (
-                <>
-                  <div className="context-menu-separator" role="separator" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="context-menu-item"
-                    onClick={openDeckPicker}
-                  >
-                    <span>{t('texts.createCard')}</span>
-                    <Icon name="plus" size={14} />
-                  </button>
-                </>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="context-menu-item"
+                  onClick={openDeckPicker}
+                >
+                  <span>{t('texts.createCard')}</span>
+                  <Icon name="plus" size={14} />
+                </button>
               )}
             </div>
           )}
@@ -937,36 +1022,39 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                   end={popover.end - popoverSentence.start}
                   transcription={data.settings.defaultTranscription}
                   expandFragment={!popover.fromMark}
-                  onResolve={
-                    popover.fromMark
-                      ? undefined
-                      : (hint) => {
-                          if (!hint.surface || hint.surface === popover.text) {
-                            return
-                          }
-                          const cards = isAuxiliaryFragment(
-                            text.body,
-                            popover.start,
-                            hint.surface,
+                  onResolve={(hint) => {
+                    const expanded =
+                      !popover.fromMark &&
+                      Boolean(hint.surface) &&
+                      hint.surface !== popover.text
+                    const cards = expanded
+                      ? isAuxiliaryFragment(
+                          text.body,
+                          popover.start,
+                          hint.surface,
+                        )
+                        ? searchCards.filter(
+                            (card) => card.front.trim() === hint.surface,
                           )
-                            ? searchCards.filter(
-                                (card) => card.front.trim() === hint.surface,
-                              )
-                            : cardsMatchingText(hint.surface, searchCards)
-                          setPopover((current) =>
-                            current &&
-                            current.start === popover.start &&
-                            current.end === popover.end &&
-                            current.text !== hint.surface
+                        : cardsMatchingText(hint.surface, searchCards)
+                      : null
+                    setPopover((current) =>
+                      current &&
+                      current.start === popover.start &&
+                      current.end === popover.end
+                        ? {
+                            ...current,
+                            hint,
+                            ...(expanded && cards
                               ? {
-                                  ...current,
                                   text: hint.surface,
                                   cardIds: cards.map((card) => card.id),
                                 }
-                              : current,
-                          )
-                        }
-                  }
+                              : {}),
+                          }
+                        : current,
+                    )
+                  }}
                 />
               )}
 
@@ -997,7 +1085,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                   <button
                     type="button"
                     className="btn btn-primary btn-small"
-                    onClick={startCardFromPopover}
+                    onClick={() => void startCardFromPopover()}
                   >
                     <Icon name="plus" size={14} />
                     {t('texts.createCard')}
@@ -1032,7 +1120,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       {cardTarget && (
         <Modal
           title={t('texts.createCardTitle')}
-          subtitle={t('texts.createCardText', { word: cardTarget.text })}
+          subtitle={t('texts.createCardText', { word: cardTarget.front })}
           onClose={() => setCardTarget(null)}
           footer={
             <>
@@ -1056,10 +1144,17 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               value={targetDeckId}
               onChange={(event) => setTargetDeckId(event.target.value)}
             >
-              {cardDecks.map((deck) => (
-                <option key={deck.id} value={deck.id}>
-                  {deckTitle(deck, t)}
-                </option>
+              <option value="" disabled>
+                {t('cardForm.deckPlaceholder')}
+              </option>
+              {cardDeckGroups.map((group) => (
+                <optgroup key={group.id} label={t(group.labelKey)}>
+                  {group.decks.map((deck) => (
+                    <option key={deck.id} value={deck.id}>
+                      {deckTitle(deck, t)}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </Select>
           </div>
@@ -1070,7 +1165,9 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         <CardForm
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
-          initialNote={cardForm.note}
+          initialKanaForm={cardForm.kanaForm}
+          initialReading={cardForm.reading}
+          initialReadings={cardForm.readings}
           initialTemplate={cardForm.template}
           onSaved={handleCardSaved}
           onClose={closeCardForm}

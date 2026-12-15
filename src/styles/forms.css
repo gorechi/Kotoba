@@ -1109,7 +1109,7 @@
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface);
-  color: var(--muted);
+  color: var(--accent);
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }

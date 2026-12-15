@@ -174,6 +174,51 @@ describe('TextReader', () => {
     expect(updated).toBeTruthy()
   })
 
+  it('не показывает глаз в режиме текста, если пометок нет', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({ texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    expect(screen.queryByLabelText('texts.glossMarks')).toBeNull()
+  })
+
+  it('создаёт пометку из выделения в режиме текста', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({
+      texts: [text],
+      settings: makeSettings({ textGlossMarks: false }),
+    })
+    store.update.mockClear()
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const node = article.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.glossAction'))
+
+    const input = screen.getByLabelText('texts.glossLabel') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'да' } })
+    fireEvent.click(screen.getByText('common.save'))
+
+    const updated = store.update.mock.calls
+      .map(([fn]) => fn(store.data))
+      .find(
+        (data: ReturnType<typeof makeData>) =>
+          data.settings.textGlossMarks && data.texts[0].glosses.length > 0,
+      )
+
+    expect(updated).toBeTruthy()
+    expect(updated.texts[0].glosses).toEqual([{ term: 'はい', gloss: 'да' }])
+  })
+
   it('скрывает пометки по настройке и переключает её', () => {
     const base = createTextDocument('Текст', 'リョウとリョ。', 1)
     const text = {

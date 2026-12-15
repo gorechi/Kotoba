@@ -368,6 +368,14 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     setGlossMenu(null)
   }
 
+  const openGlossFromSelection = () => {
+    if (!selectionMenu) return
+    const existing =
+      (text.glosses ?? []).find((entry) => entry.term === selectionMenu.text)?.gloss ?? ''
+    setGlossEditor({ term: selectionMenu.text, value: existing })
+    setSelectionMenu(null)
+  }
+
   const removeGloss = () => {
     if (!glossMenu) return
     setGloss(glossMenu.term, null)
@@ -856,7 +864,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         renderTranslations()
       ) : (
         <div className="text-reader-shell">
-          {mode === 'text' && (
+          {mode === 'text' && (text.glosses?.length ?? 0) > 0 && (
             <button
               type="button"
               className={`text-marks-icon${showGlosses ? ' is-on' : ''}`}
@@ -922,19 +930,26 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 <span>{t('contextMenu.copy')}</span>
                 <kbd>Ctrl+C</kbd>
               </button>
+              <div className="context-menu-separator" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="context-menu-item"
+                onClick={openGlossFromSelection}
+              >
+                <span>{t('texts.glossAction')}</span>
+                <Icon name="bookmark" size={14} />
+              </button>
               {selectionKind && (
-                <>
-                  <div className="context-menu-separator" role="separator" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="context-menu-item"
-                    onClick={openDeckPicker}
-                  >
-                    <span>{t('texts.createCard')}</span>
-                    <Icon name="plus" size={14} />
-                  </button>
-                </>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="context-menu-item"
+                  onClick={openDeckPicker}
+                >
+                  <span>{t('texts.createCard')}</span>
+                  <Icon name="plus" size={14} />
+                </button>
               )}
             </div>
           )}

@@ -1093,7 +1093,7 @@
 }
 
 .reading-input-wrap.has-hints input {
-  padding-right: 56px;
+  padding-right: 46px;
 }
 
 .reading-input-wrap.has-hints::before {
@@ -1103,11 +1103,9 @@
   right: 1px;
   bottom: 1px;
   z-index: 1;
-  width: 47px;
+  width: 37px;
   border-radius: 0 9px 9px 0;
   background: var(--accent);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px);
-  mask-image: linear-gradient(to right, transparent 0, #000 10px);
   pointer-events: none;
 }
 

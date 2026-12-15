@@ -69,10 +69,39 @@ describe('TextReader', () => {
 
     const marks = document.querySelectorAll('.text-mark')
     expect(marks).toHaveLength(2)
+    expect(marks[0].classList.contains('is-alt')).toBe(false)
+    expect(marks[1].classList.contains('is-alt')).toBe(true)
     fireEvent.click(marks[0])
 
     expect(screen.getByText('да')).toBeTruthy()
     expect(screen.getByText('Тест')).toBeTruthy()
+  })
+
+  it('чередует насыщенность подчёркиваний соседних карточек', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест' })
+    const card = makeCard({
+      id: 'card-1',
+      deckId: 'deck-1',
+      front: 'はい',
+      meaning: 'да',
+    })
+    const text = createTextDocument('Текст', 'はい、はい、はい', 1)
+    store.data = makeData({
+      decks: [deck],
+      cards: [card],
+      texts: [text],
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    const marks = [...document.querySelectorAll('.text-mark')]
+    expect(marks).toHaveLength(3)
+    expect(marks.map((mark) => mark.classList.contains('is-alt'))).toEqual([
+      false,
+      true,
+      false,
+    ])
   })
 
   it('показывает переводы предложений и сохраняет изменение', () => {

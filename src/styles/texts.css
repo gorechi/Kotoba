@@ -674,10 +674,14 @@
   text-decoration-line: underline;
   text-decoration-style: dotted;
   text-decoration-thickness: 2.5px;
-  text-decoration-color: color-mix(in srgb, var(--text-soft) 78%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--text-soft) 62%, transparent);
   text-underline-offset: 0.24em;
   text-decoration-skip-ink: none;
   cursor: pointer;
+}
+
+.text-mark.is-alt {
+  text-decoration-color: color-mix(in srgb, var(--text-soft) 92%, transparent);
 }
 
 .text-mark:hover,

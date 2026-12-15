@@ -634,6 +634,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const renderMarked = (): ReactNode => {
     const parts: ReactNode[] = []
     let cursor = 0
+    let markCount = 0
     for (const mark of marks) {
       if (mark.start > cursor) {
         parts.push(...renderWords(cursor, mark.start))
@@ -641,11 +642,13 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       const fragment = text.body.slice(mark.start, mark.end)
       const hasCards = mark.cardIds.some((id) => cardsById.has(id))
       if (hasCards) {
+        const alternate = markCount % 2 === 1
+        markCount += 1
         parts.push(
           <button
             key={`mark-${mark.start}`}
             type="button"
-            className="text-mark"
+            className={`text-mark${alternate ? ' is-alt' : ''}`}
             title={t('texts.showCard')}
             onClick={(event) => openPopover(event, mark)}
           >

@@ -18,10 +18,13 @@ export {
   dictionaryAdjectiveClass,
   dictionaryVerbClass,
   isPosDictionaryLoaded,
+  lookupDictionaryReadings,
+  lookupDictionaryReadingsSync,
   lookupDictionaryWord,
   lookupDictionaryWordSync,
   preloadPosDictionary,
   type DictionaryLookup,
+  type DictionaryReading,
 } from './pos-dictionary'
 export {
   analyzeWordHint,

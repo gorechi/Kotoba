@@ -17,6 +17,7 @@ import {
 } from '../lib/romaji'
 import { convertKanaInput, finalizeKanaInput } from '../lib/cyrillic-input'
 import { useI18n } from '../lib/i18n-react'
+import { Icon } from './Icon'
 
 interface KanaInputProps {
   id: string
@@ -237,7 +238,7 @@ export function KanaInput({
               aria-expanded={signsOpen}
               onClick={() => setSignsOpen((open) => !open)}
             >
-              ⋯
+              <Icon name="more" size={20} />
             </button>
           ) : (
             <div

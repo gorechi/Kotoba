@@ -531,33 +531,52 @@
   color: var(--accent-ink);
 }
 
-.kana-input.kana-input--compact .kana-input-shell > input {
-  padding-right: 40px;
+.kana-input.kana-input--compact:not(.kana-input--plain)
+  .kana-input-shell
+  > input {
+  padding-right: 46px;
+}
+
+.kana-input.kana-input--compact:not(.kana-input--plain)
+  .kana-input-shell::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  z-index: 1;
+  width: 37px;
+  border-radius: 0 9px 9px 0;
+  background: var(--accent-soft);
+  pointer-events: none;
 }
 
 .kana-signs-trigger {
   position: absolute;
   top: 50%;
-  right: 4px;
+  right: 2px;
+  z-index: 3;
   transform: translateY(-50%);
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--muted);
-  font: inherit;
-  font-size: 16px;
-  line-height: 1;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
   cursor: pointer;
+  transition: color 0.15s;
 }
 
-.kana-signs-trigger:hover {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+.kana-signs-trigger:hover,
+.kana-signs-trigger[aria-expanded='true'] {
+  color: var(--accent-ink);
+}
+
+.kana-signs-trigger:focus-visible {
+  outline-color: var(--accent);
 }
 
 .kana-popover {
@@ -1086,6 +1105,141 @@
   border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 6%, var(--surface-2));
+}
+
+.reading-input-wrap {
+  position: relative;
+}
+
+.reading-input-wrap.has-hints input {
+  padding-right: 46px;
+}
+
+.reading-input-wrap.has-hints::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  z-index: 1;
+  width: 37px;
+  border-radius: 0 9px 9px 0;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.reading-hint-trigger {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  z-index: 3;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--on-accent);
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.15s;
+}
+
+.reading-hint-trigger:hover,
+.reading-hint-trigger[aria-expanded='true'] {
+  opacity: 0.82;
+}
+
+.reading-hint-trigger:focus-visible {
+  outline-color: var(--on-accent);
+}
+
+.reading-hint {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(240px, 100%);
+  min-width: 190px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--bg-deep) 18%, transparent);
+}
+
+.reading-hint-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reading-hint-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.reading-hint-note {
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.reading-hint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.reading-hint-option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.reading-hint-option:hover,
+.reading-hint-option:focus-visible {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.reading-hint-option.is-common {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.reading-hint-option.is-common:hover,
+.reading-hint-option.is-common:focus-visible {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+}
+
+.reading-hint-kana {
+  font-family: var(--font-jp);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.reading-hint-transcription {
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .base-suggestion--warning {

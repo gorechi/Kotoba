@@ -2,24 +2,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { CardForm } from './CardForm'
+import { toCyrillic } from '../lib/cyrillic'
 import { makeCard, makeDeck } from '../test/factories'
 import type { Card, Deck } from '../types'
 
-const { store, findBaseFormCandidates, detectTemplateCheck } = vi.hoisted(
-  () => ({
-    store: {
-      data: {
-        decks: [] as Deck[],
-        cards: [] as Card[],
-        settings: { defaultTranscription: 'romaji', duplicateAction: 'ask' },
-      },
-      update: vi.fn(),
-      trackWork: vi.fn(),
+const {
+  store,
+  findBaseFormCandidates,
+  detectTemplateCheck,
+  lookupDictionaryReadings,
+} = vi.hoisted(() => ({
+  store: {
+    data: {
+      decks: [] as Deck[],
+      cards: [] as Card[],
+      settings: { defaultTranscription: 'romaji', duplicateAction: 'ask' },
     },
-    findBaseFormCandidates: vi.fn(),
-    detectTemplateCheck: vi.fn(),
-  }),
-)
+    update: vi.fn(),
+    trackWork: vi.fn(),
+  },
+  findBaseFormCandidates: vi.fn(),
+  detectTemplateCheck: vi.fn(),
+  lookupDictionaryReadings: vi.fn(),
+}))
 
 vi.mock('../lib/analysis', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/analysis')>()
@@ -27,6 +32,7 @@ vi.mock('../lib/analysis', async (importOriginal) => {
     ...actual,
     findBaseFormCandidates,
     detectTemplateCheck,
+    lookupDictionaryReadings,
   }
 })
 
@@ -47,8 +53,12 @@ beforeEach(() => {
   findBaseFormCandidates.mockResolvedValue([])
   detectTemplateCheck.mockReset()
   detectTemplateCheck.mockResolvedValue({ status: 'ok', exact: false })
+  lookupDictionaryReadings.mockReset()
+  lookupDictionaryReadings.mockResolvedValue([])
   store.data.cards = []
   store.data.decks = []
+  store.data.settings.defaultTranscription = 'romaji'
+  store.data.settings.duplicateAction = 'ask'
 })
 
 afterEach(() => {
@@ -1233,5 +1243,211 @@ describe('CardForm', () => {
     expect(rows).toHaveLength(2)
     expect((rows[0].querySelector('input') as HTMLInputElement).value).toBe('しょく')
     expect((rows[1].querySelector('input') as HTMLInputElement).value).toBe('たべる')
+  })
+
+  it('не показывает иконку подсказок без чтений', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        onClose={() => {}}
+      />,
+    )
+
+    expect(document.querySelector('.reading-hint-trigger')).toBeNull()
+    expect(document.querySelector('.reading-hint')).toBeNull()
+  })
+
+  it('показывает иконку чтений и открывает хинт по клику', async () => {
+    lookupDictionaryReadings.mockImplementation(async (word: string) =>
+      word === '赤'
+        ? [
+            { kana: 'あか', common: true, usuallyKana: false },
+            { kana: 'せき', common: false, usuallyKana: false },
+          ]
+        : [],
+    )
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.kanjiForm'), {
+      target: { value: '赤' },
+    })
+
+    await waitFor(() => {
+      expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
+    })
+    expect(document.querySelector('.reading-hint')).toBeNull()
+    expect(
+      (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+    ).toBe('')
+    expect(
+      (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
+    ).toBe('')
+
+    const trigger = document.querySelector(
+      '.reading-hint-trigger',
+    ) as HTMLButtonElement
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('.reading-hint')?.textContent).toContain(
+      'cardForm.readingSuggestions',
+    )
+    const buttons = [
+      ...document.querySelectorAll<HTMLButtonElement>('.reading-hint-option'),
+    ]
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0].textContent).toContain('あか')
+    expect(buttons[0].textContent).toContain('aka')
+    expect(buttons[0].classList.contains('is-common')).toBe(true)
+    expect(buttons[1].textContent).toContain('せき')
+    expect(buttons[1].classList.contains('is-common')).toBe(false)
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.querySelector('.reading-hint')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+
+    fireEvent.click(trigger)
+    fireEvent.click(
+      document.querySelectorAll<HTMLButtonElement>('.reading-hint-option')[1],
+    )
+    expect(document.querySelector('.reading-hint')).toBeNull()
+    expect(
+      (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
+    ).toBe('せき')
+    expect(
+      (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+    ).toBe('seki')
+    expect(
+      (screen.getByLabelText('cardForm.kanjiForm') as HTMLInputElement).value,
+    ).toBe('赤')
+  })
+
+  it('переносит кандзи из поля каны в поле кандзи при выборе чтения', async () => {
+    lookupDictionaryReadings.mockResolvedValue([
+      { kana: 'あか', common: true, usuallyKana: false },
+    ])
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '赤' },
+    })
+    await waitFor(() => {
+      expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
+    })
+    fireEvent.click(document.querySelector('.reading-hint-trigger') as HTMLElement)
+    fireEvent.click(document.querySelector('.reading-hint-option') as HTMLElement)
+
+    expect(
+      (screen.getByLabelText('cardForm.kanjiForm') as HTMLInputElement).value,
+    ).toBe('赤')
+    expect(
+      (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
+    ).toBe('あか')
+    expect(
+      (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+    ).toBe('aka')
+  })
+
+  it('показывает пометку «обычно каной» и не меняет написание молча', async () => {
+    lookupDictionaryReadings.mockResolvedValue([
+      { kana: 'うららか', common: false, usuallyKana: true },
+    ])
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.kanjiForm'), {
+      target: { value: '麗らか' },
+    })
+
+    await waitFor(() => {
+      expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
+    })
+    fireEvent.click(document.querySelector('.reading-hint-trigger') as HTMLElement)
+    expect(screen.getByText('cardForm.readingUsuallyKana')).toBeTruthy()
+    expect(
+      (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+    ).toBe('')
+    expect(
+      (screen.getByLabelText('cardForm.kanjiForm') as HTMLInputElement).value,
+    ).toBe('麗らか')
+    expect(
+      (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
+    ).toBe('')
+  })
+
+  it('подставляет чтение из словаря в кириллице по настройке', async () => {
+    store.data.settings.defaultTranscription = 'cyrillic'
+    lookupDictionaryReadings.mockResolvedValue([
+      { kana: 'あか', common: true, usuallyKana: false },
+    ])
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.kanjiForm'), {
+      target: { value: '赤' },
+    })
+    await waitFor(() => {
+      expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
+    })
+    fireEvent.click(document.querySelector('.reading-hint-trigger') as HTMLElement)
+    fireEvent.click(document.querySelector('.reading-hint-option') as HTMLElement)
+    expect(
+      (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+    ).toBe(toCyrillic('あか'))
+  })
+
+  it('не показывает иконку чтений для неизвестного слова и чистого кана-ввода', async () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="word"
+        onClose={() => {}}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: 'あか' },
+    })
+    await waitFor(() => {
+      expect(lookupDictionaryReadings).not.toHaveBeenCalled()
+    })
+    expect(document.querySelector('.reading-hint-trigger')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.kanjiForm'), {
+      target: { value: '未知語' },
+    })
+    await waitFor(() => {
+      expect(lookupDictionaryReadings).toHaveBeenCalledWith('未知語')
+    })
+    expect(document.querySelector('.reading-hint-trigger')).toBeNull()
+    expect(
+      (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+    ).toBe('')
   })
 })

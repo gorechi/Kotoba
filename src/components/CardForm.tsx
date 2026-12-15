@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import type {
   AdjectiveClass,
@@ -67,11 +67,13 @@ import {
   matchingAdjectiveForm,
   matchingVerbForm,
   type BaseFormCandidate,
+  type DictionaryReading,
   type TemplateCheck,
 } from '../lib/analysis'
 import { uid } from '../lib/utils'
 import { toRomaji } from 'wanakana'
 import { FitText } from './FitText'
+import { Icon } from './Icon'
 import { KanaInput } from './KanaInput'
 import { Select } from './Select'
 import { TagInput } from './TagInput'
@@ -83,6 +85,7 @@ import { BaseFormSuggestion } from './card-form/BaseFormSuggestion'
 import { CardFormSidePanel } from './card-form/CardFormSidePanel'
 import { KanjiCardSections } from './card-form/KanjiCardSections'
 import { TemplateCheckNotice } from './card-form/TemplateCheckNotice'
+import { useReadingSuggestions } from './useReadingSuggestions'
 import { Modal } from './Modal'
 
 interface CardFormProps {
@@ -192,6 +195,10 @@ export function CardForm({
   const suggestionRequestRef = useRef(0)
   const skipAutoReadingRef = useRef(Boolean(initialReading && !card))
   const meaningRef = useRef<HTMLInputElement>(null)
+  const readingInputRef = useRef<HTMLInputElement>(null)
+  const readingHintTriggerRef = useRef<HTMLButtonElement>(null)
+  const readingHintsRef = useRef<HTMLDivElement>(null)
+  const [readingHintsOpen, setReadingHintsOpen] = useState(false)
   const [frontMode, setFrontMode] = useState<KanaMode>(() =>
     guessKanaMode(initialKanaForm ?? startFront, 'hiragana'),
   )
@@ -215,6 +222,32 @@ export function CardForm({
     [dictionaryAdjective],
   )
   const wordFront = isWordLike ? primaryWord(front, kanjiForm) : front
+  const readingSuggestionWord = !card && isWordLike ? wordFront : ''
+  const readingSuggestions = useReadingSuggestions(readingSuggestionWord)
+  useEffect(() => {
+    setReadingHintsOpen(false)
+  }, [readingSuggestionWord])
+  useEffect(() => {
+    if (readingSuggestions.length === 0) setReadingHintsOpen(false)
+  }, [readingSuggestions.length])
+  useEffect(() => {
+    if (!readingHintsOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (readingHintsRef.current?.contains(event.target as Node)) return
+      setReadingHintsOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setReadingHintsOpen(false)
+      readingHintTriggerRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [readingHintsOpen])
   const formsFront = keptBase ? keptBase.base : wordFront
   const formsReading = keptBase?.reading
     ? toRomaji(keptBase.reading).toLowerCase()
@@ -620,6 +653,18 @@ export function CardForm({
       ? toCyrillic(kana)
       : toRomaji(kana).toLowerCase()
 
+  const applyReadingSuggestion = (suggestion: DictionaryReading) => {
+    const currentKanji =
+      kanjiForm.trim() || (!isKanaOnly(front) ? front.trim() : '')
+    if (currentKanji) setKanjiForm(currentKanji)
+    setFront(suggestion.kana)
+    setFrontMode(guessKanaMode(suggestion.kana, frontMode))
+    setReading(transcriptionFor(suggestion.kana))
+    setError('')
+    setReadingHintsOpen(false)
+    readingInputRef.current?.focus()
+  }
+
   const updateReading = (id: string, patch: Partial<CardReading>) => {
     setReadings((prev) =>
       prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
@@ -964,7 +1009,7 @@ export function CardForm({
     void save(false)
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault()
       void save(!card)
@@ -1136,18 +1181,84 @@ export function CardForm({
   const readingField = (
     <div className="field">
       <label htmlFor={`${idPrefix}-reading`}>{t('cardForm.reading')}</label>
-      <input
-        id={`${idPrefix}-reading`}
-        value={reading}
-        onChange={(event) => changeReading(event.target.value)}
-        placeholder={
-          defaultTranscription === 'cyrillic'
-            ? t('cardForm.readingPlaceholderCyrillic')
-            : t('cardForm.readingPlaceholderRomaji')
-        }
-        maxLength={120}
-        spellCheck={false}
-      />
+      <div
+        ref={readingHintsRef}
+        className={`reading-input-wrap${
+          readingSuggestions.length > 0 ? ' has-hints' : ''
+        }`}
+      >
+        <input
+          ref={readingInputRef}
+          id={`${idPrefix}-reading`}
+          value={reading}
+          onChange={(event) => changeReading(event.target.value)}
+          placeholder={
+            defaultTranscription === 'cyrillic'
+              ? t('cardForm.readingPlaceholderCyrillic')
+              : t('cardForm.readingPlaceholderRomaji')
+          }
+          maxLength={120}
+          spellCheck={false}
+        />
+        {readingSuggestions.length > 0 && (
+          <>
+            <button
+              ref={readingHintTriggerRef}
+              type="button"
+              className="reading-hint-trigger"
+              aria-label={t('cardForm.readingHints')}
+              title={t('cardForm.readingHints')}
+              aria-haspopup="dialog"
+              aria-expanded={readingHintsOpen}
+              aria-controls={
+                readingHintsOpen ? `${idPrefix}-reading-hint` : undefined
+              }
+              onClick={() => setReadingHintsOpen((open) => !open)}
+            >
+              <Icon name="sparkles" size={20} />
+            </button>
+            {readingHintsOpen && (
+              <div
+                id={`${idPrefix}-reading-hint`}
+                className="reading-hint"
+                role="dialog"
+                aria-label={t('cardForm.readingSuggestions')}
+              >
+                <div className="reading-hint-head">
+                  <span className="reading-hint-label">
+                    {t('cardForm.readingSuggestions')}
+                  </span>
+                  {readingSuggestions.some((item) => item.usuallyKana) && (
+                    <span className="reading-hint-note">
+                      {t('cardForm.readingUsuallyKana')}
+                    </span>
+                  )}
+                </div>
+                <div className="reading-hint-list">
+                  {readingSuggestions.map((item, index) => (
+                    <button
+                      key={`${item.kana}-${index}`}
+                      type="button"
+                      className={`reading-hint-option${
+                        item.common ? ' is-common' : ''
+                      }`}
+                      onClick={() => applyReadingSuggestion(item)}
+                      aria-label={t('cardForm.readingSuggestionUse', {
+                        reading: item.kana,
+                      })}
+                    >
+                      <span className="reading-hint-kana">{item.kana}</span>
+                      <span className="reading-hint-transcription">
+                        {transcriptionFor(item.kana)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   )
 

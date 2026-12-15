@@ -315,7 +315,7 @@ function TranslationRow({
   }
 
   const openGlossEditor = () => {
-    if (!menu) return
+    if (!menu || !showGlosses) return
     const existing = glosses.find((entry) => entry.term === menu.text)?.gloss ?? ''
     setGlossEditor({ term: menu.text, value: existing })
     setMenu(null)
@@ -648,14 +648,16 @@ function TranslationRow({
                   <kbd>Ctrl+C</kbd>
                 </button>
                 <div className="context-menu-separator" role="separator" />
-                <button
-                  type="button"
-                  className="context-menu-item"
-                  onClick={openGlossEditor}
-                >
-                  <span>{t('texts.glossAction')}</span>
-                  <Icon name="bookmark" size={14} />
-                </button>
+                {showGlosses && (
+                  <button
+                    type="button"
+                    className="context-menu-item"
+                    onClick={openGlossEditor}
+                  >
+                    <span>{t('texts.glossAction')}</span>
+                    <Icon name="bookmark" size={14} />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="context-menu-item"

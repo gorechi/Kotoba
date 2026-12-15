@@ -369,7 +369,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   }
 
   const openGlossFromSelection = () => {
-    if (!selectionMenu) return
+    if (!selectionMenu || !showGlosses) return
     const existing =
       (text.glosses ?? []).find((entry) => entry.term === selectionMenu.text)?.gloss ?? ''
     setGlossEditor({ term: selectionMenu.text, value: existing })
@@ -930,16 +930,20 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 <span>{t('contextMenu.copy')}</span>
                 <kbd>Ctrl+C</kbd>
               </button>
-              <div className="context-menu-separator" role="separator" />
-              <button
-                type="button"
-                role="menuitem"
-                className="context-menu-item"
-                onClick={openGlossFromSelection}
-              >
-                <span>{t('texts.glossAction')}</span>
-                <Icon name="bookmark" size={14} />
-              </button>
+              {(showGlosses || selectionKind) && (
+                <div className="context-menu-separator" role="separator" />
+              )}
+              {showGlosses && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="context-menu-item"
+                  onClick={openGlossFromSelection}
+                >
+                  <span>{t('texts.glossAction')}</span>
+                  <Icon name="bookmark" size={14} />
+                </button>
+              )}
               {selectionKind && (
                 <button
                   type="button"

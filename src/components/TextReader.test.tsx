@@ -183,12 +183,32 @@ describe('TextReader', () => {
     expect(screen.queryByLabelText('texts.glossMarks')).toBeNull()
   })
 
-  it('создаёт пометку из выделения в режиме текста', () => {
+  it('не предлагает создать пометку при выключенном глазе', () => {
     const text = createTextDocument('Текст', 'はい。', 1)
     store.data = makeData({
       texts: [text],
       settings: makeSettings({ textGlossMarks: false }),
     })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const node = article.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+
+    expect(screen.queryByText('texts.glossAction')).toBeNull()
+    expect(screen.getByText('texts.createCard')).toBeTruthy()
+  })
+
+  it('создаёт пометку из выделения в режиме текста', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({ texts: [text] })
     store.update.mockClear()
 
     render(<TextReader text={text} onBack={() => {}} />)
@@ -247,12 +267,32 @@ describe('TextReader', () => {
     expect(screen.getByLabelText('texts.glossMarks')).toBeTruthy()
   })
 
-  it('включает пометки при сохранении новой пометки', () => {
+  it('не предлагает создать пометку в переводе при выключенном глазе', () => {
     const text = createTextDocument('Текст', 'はい。', 1)
     store.data = makeData({
       texts: [text],
       settings: makeSettings({ textGlossMarks: false }),
     })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.translationMode'))
+
+    const row = document.querySelector('.translation-workspace-text') as HTMLElement
+    const node = row.firstChild as Text
+    const range = document.createRange()
+    range.setStart(node, 0)
+    range.setEnd(node, 2)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(row, { clientX: 20, clientY: 20 })
+
+    expect(screen.queryByText('texts.glossAction')).toBeNull()
+  })
+
+  it('создаёт пометку в переводе при включённых пометках', () => {
+    const text = createTextDocument('Текст', 'はい。', 1)
+    store.data = makeData({ texts: [text] })
     store.update.mockClear()
 
     render(<TextReader text={text} onBack={() => {}} />)
@@ -275,10 +315,7 @@ describe('TextReader', () => {
 
     const updated = store.update.mock.calls
       .map(([fn]) => fn(store.data))
-      .find(
-        (data: ReturnType<typeof makeData>) =>
-          data.settings.textGlossMarks && data.texts[0].glosses.length > 0,
-      )
+      .find((data: ReturnType<typeof makeData>) => data.texts[0].glosses.length > 0)
 
     expect(updated).toBeTruthy()
     expect(updated.texts[0].glosses).toEqual([{ term: 'はい', gloss: 'да' }])

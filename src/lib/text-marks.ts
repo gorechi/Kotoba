@@ -1,4 +1,9 @@
 import type { Card, Deck, TextMark } from '../types'
+import {
+  isPosDictionaryLoaded,
+  lookupDictionaryWordSync,
+  type DictionaryLookup,
+} from './analysis/pos-dictionary'
 import type { TextToken } from './analysis/text-tokens'
 import { isProtectedDeck } from './content'
 import { deinflect, isInflectable } from './deinflect'
@@ -11,6 +16,42 @@ interface Candidate {
 
 /** Максимальная длина формы, которую пробуем деинфлектировать. */
 const MAX_SPAN = 16
+
+/** Части речи, которые не связываем с карточками через словарь. */
+const FUNCTION_POS = new Set([
+  '助詞',
+  '助動詞',
+  '接頭詞',
+  '記号',
+  'フィラー',
+])
+
+/** Словарные значения, которые считаем самостоятельными словами. */
+const CONTENT_KINDS = new Set([
+  'noun',
+  'verb',
+  'adjective',
+  'naAdjective',
+  'adverb',
+])
+
+/** Кэш словарных лемм для уже разобранного токенами текста. */
+const dictionaryCacheByTokens = new WeakMap<
+  TextToken[],
+  Map<string, DictionaryLookup | null>
+>()
+
+function dictionaryCacheFor(
+  tokens?: TextToken[],
+): Map<string, DictionaryLookup | null> {
+  if (!tokens) return new Map()
+  let cache = dictionaryCacheByTokens.get(tokens)
+  if (!cache) {
+    cache = new Map()
+    dictionaryCacheByTokens.set(tokens, cache)
+  }
+  return cache
+}
 
 /** Символы, через которые форма точно не продолжается. */
 const STOP_CHARS = new Set([
@@ -163,11 +204,16 @@ export function buildTextMarks(
         )
         .map((token) => token.start)
     : words.map((word) => word.start)
-  const tokenEnds = tokens
+  const tokenByStart = tokens
     ? new Map(
         tokens
           .filter((token) => token.kind === 'word')
-          .map((token) => [token.start, token.end]),
+          .map((token) => [token.start, token]),
+      )
+    : null
+  const tokenEnds = tokenByStart
+    ? new Map(
+        [...tokenByStart.values()].map((token) => [token.start, token.end]),
       )
     : null
   const wordAt = new Map(words.map((word) => [word.start, word.text]))
@@ -181,6 +227,26 @@ export function buildTextMarks(
         words.filter((word) => word.wordLike).map((word) => word.start),
       )
   const deinflectCache = new Map<string, string[]>()
+  const dictionaryCache = dictionaryCacheFor(tokens)
+
+  const dictionaryCardIds = (token: TextToken): string[] => {
+    if (!token.known || token.kind !== 'word') return []
+    if (token.pos && FUNCTION_POS.has(token.pos)) return []
+    const base = token.base?.trim()
+    if (!base) return []
+    const ids = grouped.get(base)
+    if (!ids) return []
+
+    let entry = dictionaryCache.get(base)
+    if (entry === undefined) {
+      if (!isPosDictionaryLoaded()) return []
+      entry = lookupDictionaryWordSync(base)
+      dictionaryCache.set(base, entry)
+    }
+    if (!entry) return []
+    if (!entry.kinds.some((kind) => CONTENT_KINDS.has(kind))) return []
+    return ids
+  }
 
   const canStartDeinflection = (start: number): boolean => {
     if (!wordStarts.has(start)) return false
@@ -207,6 +273,8 @@ export function buildTextMarks(
     if (tokenEnds) {
       const tokenEnd = tokenEnds.get(start)
       if (!tokenEnd) return null
+      const token = tokenByStart?.get(start)
+      const dictionaryIds = token ? dictionaryCardIds(token) : []
       for (let end = tokenEnd; end > start + 1; end -= 1) {
         const surface = body.slice(start, end)
         if (!isInflectable(surface)) continue
@@ -225,7 +293,15 @@ export function buildTextMarks(
             if (!cardIds.includes(id)) cardIds.push(id)
           }
         }
-        if (cardIds.length > 0) return { end: tokenEnd, cardIds }
+        if (cardIds.length > 0) {
+          for (const id of dictionaryIds) {
+            if (!cardIds.includes(id)) cardIds.push(id)
+          }
+          return { end: tokenEnd, cardIds }
+        }
+      }
+      if (dictionaryIds.length > 0) {
+        return { end: tokenEnd, cardIds: [...dictionaryIds] }
       }
       return null
     }

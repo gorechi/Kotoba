@@ -495,6 +495,32 @@ describe('TextReader', () => {
     expect(screen.queryByText('texts.createCard')).toBeNull()
   })
 
+  it('находит словоформу по словарной лемме', async () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
+    const card = makeCard({
+      id: 'eat',
+      deckId: 'deck-1',
+      front: '食べる',
+      meaning: 'есть',
+    })
+    const text = createTextDocument('Текст', '食べちゃった。', 1)
+    store.data = makeData({ decks: [deck], cards: [card], texts: [text] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    await waitFor(
+      () => {
+        expect(document.querySelector('.text-mark')?.textContent).toBe(
+          '食べちゃった',
+        )
+      },
+      { timeout: 5000 },
+    )
+    fireEvent.click(document.querySelector('.text-mark') as HTMLElement)
+    expect(screen.getByText('есть')).toBeTruthy()
+  })
+
   it('склеивает 行きました в одну словоформу и не находит в ней する', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const suru = makeCard({

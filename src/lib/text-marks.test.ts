@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import {
   buildTextMarks,
   cardsForTextSearch,
@@ -8,7 +8,12 @@ import {
 } from './text-marks'
 import { makeCard, makeDeck } from '../test/factories'
 import { analyze } from './analysis/analyzer'
-import { buildTextTokens } from './analysis/text-tokens'
+import { preloadPosDictionary } from './analysis/pos-dictionary'
+import { buildTextTokens, type TextToken } from './analysis/text-tokens'
+
+async function tokensOf(text: string): Promise<TextToken[]> {
+  return buildTextTokens(await analyze(text), text)
+}
 
 describe('cardsForTextSearch', () => {
   it('исключает стандартные хирагану и катакану, но оставляет кандзи и свои колоды', () => {
@@ -215,6 +220,72 @@ describe('buildTextMarks', () => {
     expect(cardsMatchingText('食べ物', [makeCard({ front: '食べる' })])).toEqual(
       [],
     )
+  })
+})
+
+describe('buildTextMarks: словарь', () => {
+  beforeAll(async () => {
+    await preloadPosDictionary()
+  })
+
+  it('находит карточки по словарной лемме токена', async () => {
+    const eat = makeCard({ id: 'eat', front: '食べる' })
+    const go = makeCard({ id: 'go', front: '行く' })
+
+    for (const [text, card] of [
+      ['食べた。', eat],
+      ['行きました。', go],
+    ] as const) {
+      const tokens = await tokensOf(text)
+      expect(buildTextMarks(text, [card], tokens)).toEqual([
+        { start: 0, end: text.length - 1, cardIds: [card.id] },
+      ])
+    }
+  })
+
+  it('находит словоформу, которую не разбирает деинфлектор', async () => {
+    const text = '食べちゃった。'
+    const tokens = await tokensOf(text)
+    const eat = makeCard({ id: 'eat', front: '食べる' })
+
+    expect(buildTextMarks(text, [eat], tokens)).toEqual([
+      { start: 0, end: 6, cardIds: ['eat'] },
+    ])
+  })
+
+  it('не связывает частицы и служебные слова с карточками через словарь', async () => {
+    const text = '学生でした。'
+    const tokens = await tokensOf(text)
+    const cards = [
+      makeCard({ id: 'desu', front: 'です' }),
+      makeCard({ id: 'ta', front: 'た' }),
+    ]
+
+    expect(buildTextMarks(text, cards, tokens)).toEqual([])
+  })
+
+  it('оставляет все подходящие карточки при нескольких леммах', async () => {
+    const text = 'よかった。'
+    const tokens = await tokensOf(text)
+    const cards = [
+      makeCard({ id: 'ii', front: 'いい' }),
+      makeCard({ id: 'yoi', front: 'よい' }),
+    ]
+    const marks = buildTextMarks(text, cards, tokens)
+
+    expect(marks).toHaveLength(1)
+    expect(marks[0]).toMatchObject({ start: 0, end: 4 })
+    expect(marks[0].cardIds).toEqual(expect.arrayContaining(['ii', 'yoi']))
+  })
+
+  it('сохраняет смещения токенов в исходном тексте', async () => {
+    const text = '  食べた！'
+    const tokens = await tokensOf(text)
+    const eat = makeCard({ id: 'eat', front: '食べる' })
+
+    const marks = buildTextMarks(text, [eat], tokens)
+    expect(marks).toEqual([{ start: 2, end: 5, cardIds: ['eat'] }])
+    expect(text.slice(marks[0].start, marks[0].end)).toBe('食べた')
   })
 })
 

@@ -17,7 +17,9 @@ export {
 export {
   dictionaryAdjectiveClass,
   dictionaryVerbClass,
+  isPosDictionaryLoaded,
   lookupDictionaryWord,
+  lookupDictionaryWordSync,
   preloadPosDictionary,
   type DictionaryLookup,
 } from './pos-dictionary'

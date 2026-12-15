@@ -18,16 +18,35 @@ export interface DictionaryLookup extends DictionaryEntry {
 }
 
 let dictionaryPromise: Promise<DictionaryData> | null = null
+let loadedDictionary: DictionaryData | null = null
+
+function lookupIn(data: DictionaryData, word: string): DictionaryLookup | null {
+  const value = word.trim()
+  if (!value) return null
+
+  const { core, variants } = data
+  if (!Object.hasOwn(core, value)) return null
+
+  const entry = unpackDictionaryEntry(core[value])
+  return {
+    ...entry,
+    variantIds: variants[value] ?? [entry.id],
+  }
+}
 
 function loadDictionary(): Promise<DictionaryData> {
   if (!dictionaryPromise) {
     dictionaryPromise = Promise.all([
       import('../../data/dictionary/core.json?raw'),
       import('../../data/dictionary/variants.json?raw'),
-    ]).then(([coreModule, variantsModule]) => ({
-      core: JSON.parse(coreModule.default) as CoreMap,
-      variants: JSON.parse(variantsModule.default) as VariantsMap,
-    }))
+    ]).then(([coreModule, variantsModule]) => {
+      const data = {
+        core: JSON.parse(coreModule.default) as CoreMap,
+        variants: JSON.parse(variantsModule.default) as VariantsMap,
+      }
+      loadedDictionary = data
+      return data
+    })
   }
   return dictionaryPromise
 }
@@ -37,21 +56,21 @@ export async function preloadPosDictionary(): Promise<void> {
   await loadDictionary()
 }
 
+/** Загружен ли индекс: синхронный путь доступен только после загрузки. */
+export function isPosDictionaryLoaded(): boolean {
+  return loadedDictionary !== null
+}
+
+/** Синхронный поиск для уже загруженного индекса. */
+export function lookupDictionaryWordSync(word: string): DictionaryLookup | null {
+  return loadedDictionary ? lookupIn(loadedDictionary, word) : null
+}
+
 /** Ищет слово по написанию или чтению. */
 export async function lookupDictionaryWord(
   word: string,
 ): Promise<DictionaryLookup | null> {
-  const value = word.trim()
-  if (!value) return null
-
-  const { core, variants } = await loadDictionary()
-  if (!Object.hasOwn(core, value)) return null
-
-  const entry = unpackDictionaryEntry(core[value])
-  return {
-    ...entry,
-    variantIds: variants[value] ?? [entry.id],
-  }
+  return lookupIn(await loadDictionary(), word)
 }
 
 /** Класс глагола из словаря, если он однозначен. */

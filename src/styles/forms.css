@@ -1102,7 +1102,7 @@
   top: 9px;
   bottom: 9px;
   right: 38px;
-  border-left: 1px dashed var(--line-strong);
+  border-left: 2px dashed var(--line-strong);
   pointer-events: none;
 }
 

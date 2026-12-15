@@ -673,8 +673,8 @@
   line-height: inherit;
   text-decoration-line: underline;
   text-decoration-style: dotted;
-  text-decoration-thickness: 2.5px;
-  text-decoration-color: var(--amber);
+  text-decoration-thickness: 4px;
+  text-decoration-color: var(--text);
   text-underline-offset: 0.24em;
   text-decoration-skip-ink: none;
   cursor: pointer;

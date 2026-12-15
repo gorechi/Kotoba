@@ -1008,6 +1008,7 @@ export const messages: Record<string, string> = {
   "cardForm.readingPlaceholderCyrillic": "transcripción",
   "cardForm.readingPlaceholderRomaji": "mizu",
   "cardForm.readingSuggestions": "Lecturas del diccionario",
+  "cardForm.readingHints": "Sugerir lecturas",
   "cardForm.readingSuggestionUse": "Usar la lectura «{reading}»",
   "cardForm.readingUsuallyKana": "Normalmente se escribe en kana",
   "cardForm.meaning": "Significado",

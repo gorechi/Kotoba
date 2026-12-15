@@ -1016,6 +1016,7 @@ export const messages: Record<string, string> = {
   "cardForm.readingPlaceholderCyrillic": "транскрипция",
   "cardForm.readingPlaceholderRomaji": "mizu",
   "cardForm.readingSuggestions": "Чтения по словарю",
+  "cardForm.readingHints": "Подсказать чтения",
   "cardForm.readingSuggestionUse": "Подставить чтение «{reading}»",
   "cardForm.readingUsuallyKana": "Обычно пишется каной",
   "cardForm.meaning": "Перевод",

@@ -1245,7 +1245,7 @@ describe('CardForm', () => {
     expect((rows[1].querySelector('input') as HTMLInputElement).value).toBe('たべる')
   })
 
-  it('держит место под подсказки чтения даже без них', () => {
+  it('не показывает иконку подсказок без чтений', () => {
     render(
       <CardForm
         deckId="deck-1"
@@ -1254,11 +1254,11 @@ describe('CardForm', () => {
       />,
     )
 
-    expect(document.querySelector('.reading-suggestions-slot')).toBeTruthy()
-    expect(document.querySelector('.reading-suggestions')).toBeNull()
+    expect(document.querySelector('.reading-hint-trigger')).toBeNull()
+    expect(document.querySelector('.reading-hint')).toBeNull()
   })
 
-  it('показывает чтения по словарю и подставляет выбранное по клику', async () => {
+  it('показывает иконку чтений и открывает хинт по клику', async () => {
     lookupDictionaryReadings.mockImplementation(async (word: string) =>
       word === '赤'
         ? [
@@ -1280,19 +1280,9 @@ describe('CardForm', () => {
     })
 
     await waitFor(() => {
-      expect(document.querySelectorAll('.reading-suggestion')).toHaveLength(2)
+      expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
     })
-    expect(document.querySelector('.reading-suggestions')?.textContent).toContain(
-      'cardForm.readingSuggestions',
-    )
-    const buttons = [
-      ...document.querySelectorAll<HTMLButtonElement>('.reading-suggestion'),
-    ]
-    expect(buttons[0].textContent).toContain('あか')
-    expect(buttons[0].textContent).toContain('aka')
-    expect(buttons[0].classList.contains('is-common')).toBe(true)
-    expect(buttons[1].textContent).toContain('せき')
-    expect(buttons[1].classList.contains('is-common')).toBe(false)
+    expect(document.querySelector('.reading-hint')).toBeNull()
     expect(
       (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
     ).toBe('')
@@ -1300,7 +1290,34 @@ describe('CardForm', () => {
       (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
     ).toBe('')
 
-    fireEvent.click(buttons[1])
+    const trigger = document.querySelector(
+      '.reading-hint-trigger',
+    ) as HTMLButtonElement
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('.reading-hint')?.textContent).toContain(
+      'cardForm.readingSuggestions',
+    )
+    const buttons = [
+      ...document.querySelectorAll<HTMLButtonElement>('.reading-hint-option'),
+    ]
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0].textContent).toContain('あか')
+    expect(buttons[0].textContent).toContain('aka')
+    expect(buttons[0].classList.contains('is-common')).toBe(true)
+    expect(buttons[1].textContent).toContain('せき')
+    expect(buttons[1].classList.contains('is-common')).toBe(false)
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.querySelector('.reading-hint')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+
+    fireEvent.click(trigger)
+    fireEvent.click(
+      document.querySelectorAll<HTMLButtonElement>('.reading-hint-option')[1],
+    )
+    expect(document.querySelector('.reading-hint')).toBeNull()
     expect(
       (screen.getByLabelText('cardForm.front') as HTMLInputElement).value,
     ).toBe('せき')
@@ -1328,9 +1345,10 @@ describe('CardForm', () => {
       target: { value: '赤' },
     })
     await waitFor(() => {
-      expect(document.querySelector('.reading-suggestion')).toBeTruthy()
+      expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
     })
-    fireEvent.click(document.querySelector('.reading-suggestion') as HTMLElement)
+    fireEvent.click(document.querySelector('.reading-hint-trigger') as HTMLElement)
+    fireEvent.click(document.querySelector('.reading-hint-option') as HTMLElement)
 
     expect(
       (screen.getByLabelText('cardForm.kanjiForm') as HTMLInputElement).value,
@@ -1360,8 +1378,10 @@ describe('CardForm', () => {
     })
 
     await waitFor(() => {
-      expect(screen.getByText('cardForm.readingUsuallyKana')).toBeTruthy()
+      expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
     })
+    fireEvent.click(document.querySelector('.reading-hint-trigger') as HTMLElement)
+    expect(screen.getByText('cardForm.readingUsuallyKana')).toBeTruthy()
     expect(
       (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
     ).toBe('')
@@ -1390,15 +1410,16 @@ describe('CardForm', () => {
       target: { value: '赤' },
     })
     await waitFor(() => {
-      expect(document.querySelector('.reading-suggestion')).toBeTruthy()
+      expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
     })
-    fireEvent.click(document.querySelector('.reading-suggestion') as HTMLElement)
+    fireEvent.click(document.querySelector('.reading-hint-trigger') as HTMLElement)
+    fireEvent.click(document.querySelector('.reading-hint-option') as HTMLElement)
     expect(
       (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
     ).toBe(toCyrillic('あか'))
   })
 
-  it('не показывает чтения для неизвестного слова и чистого кана-ввода', async () => {
+  it('не показывает иконку чтений для неизвестного слова и чистого кана-ввода', async () => {
     render(
       <CardForm
         deckId="deck-1"
@@ -1413,7 +1434,7 @@ describe('CardForm', () => {
     await waitFor(() => {
       expect(lookupDictionaryReadings).not.toHaveBeenCalled()
     })
-    expect(document.querySelector('.reading-suggestions')).toBeNull()
+    expect(document.querySelector('.reading-hint-trigger')).toBeNull()
 
     fireEvent.change(screen.getByLabelText('cardForm.front'), {
       target: { value: '' },
@@ -1424,7 +1445,7 @@ describe('CardForm', () => {
     await waitFor(() => {
       expect(lookupDictionaryReadings).toHaveBeenCalledWith('未知語')
     })
-    expect(document.querySelector('.reading-suggestions')).toBeNull()
+    expect(document.querySelector('.reading-hint-trigger')).toBeNull()
     expect(
       (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
     ).toBe('')

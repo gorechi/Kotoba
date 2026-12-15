@@ -355,8 +355,9 @@ describe('TextReader', () => {
     expect(deckTrigger.textContent).toContain('Иероглифы')
     fireEvent.click(deckTrigger)
 
+    expect(screen.getByText('texts.deckGroupKanji')).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'Кана' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
 
     fireEvent.click(deckTrigger)
     fireEvent.click(screen.getByText('texts.createCardContinue'))
@@ -491,7 +492,7 @@ describe('TextReader', () => {
     )
   })
 
-  it('открывает панель любого слова и создаёт из неё карточку', () => {
+  it('открывает панель любого слова и создаёт из неё карточку', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'card-1',
@@ -514,7 +515,7 @@ describe('TextReader', () => {
     expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
 
     fireEvent.click(screen.getByText('texts.createCard'))
-    expect(screen.getByText('texts.createCardTitle')).toBeTruthy()
+    expect(await screen.findByText('texts.createCardTitle')).toBeTruthy()
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
@@ -523,7 +524,7 @@ describe('TextReader', () => {
     expect(note.value).toBe('いいえ。')
   })
 
-  it('предлагает создать карточку для слова без карточек даже при смешанном написании', () => {
+  it('предлагает карточку глагола от базовой формы при смешанном написании', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const text = createTextDocument('Текст', '食べる。', 1)
     store.data = makeData({ decks: [deck], texts: [text] })
@@ -539,9 +540,61 @@ describe('TextReader', () => {
     fireEvent.click(word, { clientX: 100, clientY: 100 })
     expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
     fireEvent.click(screen.getByText('texts.createCard'))
+    expect(await screen.findByText('texts.createCardTitle')).toBeTruthy()
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
-    expect(screen.getByLabelText('cardForm.template').textContent).toContain('word')
+    expect(screen.getByLabelText('cardForm.template').textContent).toContain('verb')
+  })
+
+  it('создаёт карточку глагола из слова в читалке от базовой формы', async () => {
+    const verbDeck = makeDeck({ id: 'verbs', name: 'Глаголы', defaultTemplate: 'verb' })
+    const wordDeck = makeDeck({ id: 'words', name: 'Слова', defaultTemplate: 'word' })
+    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Кандзи', defaultTemplate: 'kanji' })
+    const text = createTextDocument('Текст', '今日は食べた。', 1)
+    store.data = makeData({
+      texts: [text],
+      decks: [verbDeck, wordDeck, kanjiDeck],
+      cards: [],
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+
+    await waitFor(() => {
+      expect(
+        [...document.querySelectorAll('.text-word')].some(
+          (element) => element.textContent === '食べた',
+        ),
+      ).toBe(true)
+    })
+    const word = [...document.querySelectorAll('.text-word')].find(
+      (element) => element.textContent === '食べた',
+    ) as HTMLElement
+    fireEvent.click(word, { clientX: 100, clientY: 100 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+
+    const deckTrigger = (await screen.findByLabelText(
+      'texts.createCardDeck',
+    )) as HTMLElement
+    expect(deckTrigger.textContent).toContain('Глаголы')
+    fireEvent.click(deckTrigger)
+    expect(screen.getByText('texts.deckGroupVerb')).toBeTruthy()
+    expect(screen.getByText('texts.deckGroupOther')).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Глаголы' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Слова' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Кандзи' })).toBeNull()
+
+    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    expect(screen.getByLabelText('cardForm.template').textContent).toContain('verb')
+    expect(screen.getByLabelText('cardForm.front')).toHaveProperty('value', 'たべる')
+    expect(screen.getByLabelText('cardForm.kanjiForm')).toHaveProperty('value', '食べる')
+    expect(screen.getByLabelText('cardForm.reading')).toHaveProperty('value', 'taberu')
+    expect(screen.getByLabelText('cardForm.note')).toHaveProperty(
+      'value',
+      '今日は食べた。\n\ntexts.cardNoteForm: 食べた',
+    )
   })
 
   it('не предлагает создать вторую карточку, если карточки уже есть', () => {

@@ -5,13 +5,25 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import type { Card, CardTemplate, Deck, TextGloss } from '../types'
+import type {
+  Card,
+  CardReading,
+  CardTemplate,
+  Deck,
+  TextGloss,
+} from '../types'
 import type { TextSentence } from '../lib/sentences'
 import { useI18n } from '../lib/i18n-react'
 import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle } from '../lib/content'
-import { classifyCardText } from '../lib/card-text'
+import { analyzeWordHint } from '../lib/analysis'
 import { cardsMatchingText } from '../lib/text-marks'
+import {
+  deckGroupsForCard,
+  findTextCardDuplicates,
+  firstDeckId,
+  proposalFromHint,
+} from '../lib/text-card'
 import { CardForm } from './CardForm'
 import { GlossEditor } from './GlossEditor'
 import { GlossText } from './GlossText'
@@ -103,15 +115,23 @@ function TranslationRow({
   const [lookup, setLookup] = useState<LookupState | null>(null)
   const [wordHint, setWordHint] = useState<WordHintState | null>(null)
   const [cardTarget, setCardTarget] = useState<{
-    word: string
+    surface: string
     front: string
     template: CardTemplate
+    kanaForm?: string
+    reading?: string
+    readings?: CardReading[]
+    note: string
   } | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
   const [cardForm, setCardForm] = useState<{
     deckId: string
     front: string
+    note: string
     template: CardTemplate
+    kanaForm?: string
+    reading?: string
+    readings?: CardReading[]
   } | null>(null)
   const [cardError, setCardError] = useState<string | null>(null)
   const [createdCard, setCreatedCard] = useState<string | null>(null)
@@ -330,25 +350,45 @@ function TranslationRow({
     setMenu(null)
   }
 
-  const openCardPicker = () => {
-    if (!menu) return
-    const template = classifyCardText(menu.text)
-    if (!template) return
-    if (availableDecks.length === 0) {
-      setCardError(t('texts.noCardDecks'))
-      setMenu(null)
-      return
-    }
-    const known = cardsMatchingText(menu.text, searchCards)[0]?.front
+  const openCardPicker = async () => {
+    if (!menu || menu.start === undefined || menu.end === undefined) return
+    const start = menu.start
+    const end = menu.end
+    const selectedText = menu.text
+    setMenu(null)
     setCardError(null)
     setCreatedCard(null)
     setWordHint(null)
-    setTargetDeckId(
-      (availableDecks.find((deck) => deck.defaultTemplate === template) ??
-        availableDecks[0]).id,
-    )
-    setCardTarget({ word: menu.text, front: known ?? menu.text, template })
-    setMenu(null)
+    let hint
+    try {
+      hint = await analyzeWordHint(sentence.text, start, end, { transcription })
+    } catch {
+      hint = { status: 'unknown' as const, surface: selectedText }
+    }
+    const proposal = proposalFromHint(hint, {
+      context: sentence.text,
+      formLabel: t('texts.cardNoteForm'),
+    })
+    const duplicates = findTextCardDuplicates(searchCards, proposal)
+    if (duplicates.length > 0) {
+      setLookup({ query: proposal.front, cards: duplicates })
+      return
+    }
+    const groups = deckGroupsForCard(proposal.template, availableDecks)
+    if (groups.length === 0) {
+      setCardError(t('texts.noSuitableDecks'))
+      return
+    }
+    setTargetDeckId(firstDeckId(groups))
+    setCardTarget({
+      surface: proposal.surface,
+      front: proposal.front,
+      template: proposal.template,
+      kanaForm: proposal.kanaForm,
+      reading: proposal.reading,
+      readings: proposal.readings,
+      note: proposal.note,
+    })
   }
 
   const startCard = () => {
@@ -356,7 +396,11 @@ function TranslationRow({
     setCardForm({
       deckId: targetDeckId,
       front: cardTarget.front,
+      note: cardTarget.note,
       template: cardTarget.template,
+      kanaForm: cardTarget.kanaForm,
+      reading: cardTarget.reading,
+      readings: cardTarget.readings,
     })
     setCardTarget(null)
   }
@@ -374,14 +418,9 @@ function TranslationRow({
   }
 
   const hasTools = Boolean(lookup || wordHint || createdCard || cardTarget || cardError)
-  const cardDecks = cardTarget
-    ? [...availableDecks].sort(
-        (a, b) =>
-          Number(b.defaultTemplate === cardTarget.template) -
-          Number(a.defaultTemplate === cardTarget.template),
-      )
+  const cardDeckGroups = cardTarget
+    ? deckGroupsForCard(cardTarget.template, availableDecks)
     : []
-  const menuCardKind = menu && !menu.gloss ? classifyCardText(menu.text) : null
 
   return (
     <>
@@ -539,10 +578,14 @@ function TranslationRow({
                       value={targetDeckId}
                       onChange={(event) => setTargetDeckId(event.target.value)}
                     >
-                      {cardDecks.map((deck) => (
-                        <option key={deck.id} value={deck.id}>
-                          {deckTitle(deck, t)}
-                        </option>
+                      {cardDeckGroups.map((group) => (
+                        <optgroup key={group.id} label={t(group.labelKey)}>
+                          {group.decks.map((deck) => (
+                            <option key={deck.id} value={deck.id}>
+                              {deckTitle(deck, t)}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </Select>
                   </div>
@@ -634,16 +677,14 @@ function TranslationRow({
                   <span>{t('texts.lookupCards')}</span>
                   <Icon name="search" size={14} />
                 </button>
-                {menuCardKind && (
-                  <button
-                    type="button"
-                    className="context-menu-item"
-                    onClick={openCardPicker}
-                  >
-                    <span>{t('texts.createCard')}</span>
-                    <Icon name="plus" size={14} />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="context-menu-item"
+                  onClick={() => void openCardPicker()}
+                >
+                  <span>{t('texts.createCard')}</span>
+                  <Icon name="plus" size={14} />
+                </button>
               </>
             )}
           </div>
@@ -672,7 +713,10 @@ function TranslationRow({
         <CardForm
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
-          initialNote={sentence.text}
+          initialNote={cardForm.note}
+          initialKanaForm={cardForm.kanaForm}
+          initialReading={cardForm.reading}
+          initialReadings={cardForm.readings}
           initialTemplate={cardForm.template}
           onSaved={handleCardSaved}
           onClose={closeCardForm}

@@ -130,4 +130,26 @@ describe('Select', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Письменность' }))
     expect(screen.queryByRole('listbox')).toBeNull()
   })
+
+  it('показывает заголовки групп опций и выбирает пункт из группы', () => {
+    const onChange = vi.fn()
+    render(
+      <Select value="a" aria-label="Колода" onChange={(event) => onChange(event.target.value)}>
+        <optgroup label="Глаголы">
+          <option value="a">Глагол 1</option>
+        </optgroup>
+        <optgroup label="Другие колоды">
+          <option value="b">Слова</option>
+        </optgroup>
+      </Select>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Колода' }))
+    expect(screen.getByText('Глаголы')).toBeTruthy()
+    expect(screen.getByText('Другие колоды')).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Глаголы' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('option', { name: 'Слова' }))
+    expect(onChange).toHaveBeenCalledWith('b')
+  })
 })

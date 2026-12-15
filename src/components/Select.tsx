@@ -1,5 +1,6 @@
 import {
   Children,
+  Fragment,
   isValidElement,
   useEffect,
   useId,
@@ -24,6 +25,7 @@ interface SelectOption {
   value: string
   label: ReactNode
   disabled: boolean
+  group?: string
 }
 
 interface MenuPosition {
@@ -36,19 +38,49 @@ interface MenuPosition {
 
 function readOptions(children: ReactNode): SelectOption[] {
   const options: SelectOption[] = []
-  Children.forEach(children, (child) => {
-    if (!isValidElement(child) || child.type !== 'option') return
-    const element = child as ReactElement<{
-      value?: string | number
-      disabled?: boolean
-      children?: ReactNode
-    }>
+  const pushOption = (element: ReactElement<{
+    value?: string | number
+    disabled?: boolean
+    children?: ReactNode
+  }>, group?: string) => {
     const { value, disabled, children: label } = element.props
     options.push({
       value: value === undefined ? String(label ?? '') : String(value),
       label,
       disabled: Boolean(disabled),
+      ...(group ? { group } : {}),
     })
+  }
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return
+    if (child.type === 'optgroup') {
+      const element = child as ReactElement<{
+        label?: ReactNode
+        children?: ReactNode
+      }>
+      const group =
+        element.props.label === undefined ? undefined : String(element.props.label)
+      Children.forEach(element.props.children, (nested) => {
+        if (!isValidElement(nested) || nested.type !== 'option') return
+        pushOption(
+          nested as ReactElement<{
+            value?: string | number
+            disabled?: boolean
+            children?: ReactNode
+          }>,
+          group,
+        )
+      })
+      return
+    }
+    if (child.type !== 'option') return
+    pushOption(
+      child as ReactElement<{
+        value?: string | number
+        disabled?: boolean
+        children?: ReactNode
+      }>,
+    )
   })
   return options
 }
@@ -283,21 +315,32 @@ export function Select({
             style={menuStyle}
             aria-label={ariaLabel}
           >
-            {menuOptions.map((option, index) => (
-              <li
-                key={`${option.value}-${index}`}
-                id={optionId(index)}
-                role="option"
-                aria-selected={option.value === valueString}
-                aria-disabled={option.disabled || undefined}
-                className={`select-option${index === activeIndex ? ' is-active' : ''}`}
-                onMouseEnter={() => setActiveIndex(index)}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(index)}
-              >
-                {option.label}
-              </li>
-            ))}
+            {menuOptions.map((option, index) => {
+              const showGroup =
+                option.group !== undefined &&
+                option.group !== menuOptions[index - 1]?.group
+              return (
+                <Fragment key={`${option.value}-${index}`}>
+                  {showGroup && (
+                    <li className="select-group-label" role="presentation">
+                      {option.group}
+                    </li>
+                  )}
+                  <li
+                    id={optionId(index)}
+                    role="option"
+                    aria-selected={option.value === valueString}
+                    aria-disabled={option.disabled || undefined}
+                    className={`select-option${index === activeIndex ? ' is-active' : ''}`}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => choose(index)}
+                  >
+                    {option.label}
+                  </li>
+                </Fragment>
+              )
+            })}
           </ul>,
           document.body,
         )}

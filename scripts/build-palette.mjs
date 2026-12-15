@@ -268,9 +268,10 @@ if (check) {
   const stale = []
   for (const [theme, svg] of Object.entries(generated)) {
     const file = path.join(OUT_DIR, `${theme}.svg`)
-    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== svg) {
-      stale.push(path.relative(ROOT, file))
-    }
+    const current = fs.existsSync(file)
+      ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+      : null
+    if (current !== svg) stale.push(path.relative(ROOT, file))
   }
   if (stale.length) {
     console.error(`Палитра устарела: ${stale.join(', ')}. Запустите npm run palette:build.`)

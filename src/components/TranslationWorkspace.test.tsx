@@ -349,14 +349,42 @@ describe('TranslationWorkspace', () => {
     const text = document.querySelector('.translation-workspace-text') as HTMLElement
     selectText(text, '行きました')
     fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
-    expect(screen.queryByText('texts.createCard')).toBeNull()
     fireEvent.click(screen.getByText('texts.lookupCards'))
 
     expect(screen.getByText('行く')).toBeTruthy()
     expect(screen.getByText('идти')).toBeTruthy()
   })
 
-  it('создаёт карточку из выделенного слова', () => {
+  it('создаёт карточку из выделенного слова', async () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
+    store.data = makeData({ decks: [deck], cards: [] })
+
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 3, text: 'はい。', paragraphStart: true }]}
+        translationFor={() => ''}
+        searchCards={[]}
+        availableDecks={[deck]}
+        decksById={new Map([[deck.id, deck]])}
+      />,
+    )
+
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, 'はい')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+    expect(await screen.findByText('texts.createCardDeck')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
+    const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
+    expect(front.value).toBe('はい')
+    expect(note.value).toBe('はい。')
+  })
+
+  it('не предлагает создать карточку, если она уже есть', async () => {
     const deck = makeDeck({ id: 'deck-1', name: 'Тест', defaultTemplate: 'word' })
     const card = makeCard({
       id: 'hai',
@@ -381,17 +409,66 @@ describe('TranslationWorkspace', () => {
     selectText(text, 'はい')
     fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
     fireEvent.click(screen.getByText('texts.createCard'))
-    expect(screen.getByText('texts.createCardDeck')).toBeTruthy()
 
-    fireEvent.click(screen.getByText('texts.createCardContinue'))
-
-    const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
-    const note = screen.getByLabelText('cardForm.note') as HTMLTextAreaElement
-    expect(front.value).toBe('はい')
-    expect(note.value).toBe('はい。')
+    expect(await screen.findByText('texts.lookupResults')).toBeTruthy()
+    expect(screen.queryByText('texts.createCardDeck')).toBeNull()
   })
 
-  it('для одного кандзи выбирает шаблон кандзи и колоду кандзи по умолчанию', () => {
+  it('создаёт карточку глагола от базовой формы из перевода', async () => {
+    const verbDeck = makeDeck({ id: 'verbs', name: 'Глаголы', defaultTemplate: 'verb' })
+    const wordDeck = makeDeck({ id: 'words', name: 'Слова', defaultTemplate: 'word' })
+    const kanjiDeck = makeDeck({ id: 'kanji', name: 'Кандзи', defaultTemplate: 'kanji' })
+    const card = makeCard({ id: 'other', deckId: 'words', front: '別', meaning: 'другое' })
+    store.data = makeData({ decks: [verbDeck, wordDeck, kanjiDeck], cards: [card] })
+
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 6, text: '行きました。', paragraphStart: true }]}
+        translationFor={() => ''}
+        searchCards={[card]}
+        availableDecks={[verbDeck, wordDeck, kanjiDeck]}
+        decksById={
+          new Map([
+            [verbDeck.id, verbDeck],
+            [wordDeck.id, wordDeck],
+            [kanjiDeck.id, kanjiDeck],
+          ])
+        }
+      />,
+    )
+
+    const text = document.querySelector('.translation-workspace-text') as HTMLElement
+    selectText(text, '行きました')
+    fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createCard'))
+
+    const deckTrigger = (await screen.findByLabelText(
+      'texts.createCardDeck',
+    )) as HTMLElement
+    expect(deckTrigger.textContent).toContain('Глаголы')
+
+    fireEvent.click(deckTrigger)
+    expect(screen.getByText('texts.deckGroupVerb')).toBeTruthy()
+    expect(screen.getByText('texts.deckGroupOther')).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Глаголы' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Слова' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Кандзи' })).toBeNull()
+
+    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    expect(screen.getByLabelText('cardForm.template').textContent).toContain('verb')
+    expect(screen.getByLabelText('cardForm.front')).toHaveProperty('value', 'いく')
+    expect(screen.getByLabelText('cardForm.kanjiForm')).toHaveProperty('value', '行く')
+    expect(screen.getByLabelText('cardForm.reading')).toHaveProperty('value', 'iku')
+    expect(screen.getByLabelText('cardForm.note')).toHaveProperty(
+      'value',
+      '行きました。\n\ntexts.cardNoteForm: 行きました',
+    )
+  })
+
+  it('для одного кандзи выбирает шаблон кандзи и колоду кандзи по умолчанию', async () => {
     const kanaDeck = makeDeck({ id: 'kana', name: 'Кана', defaultTemplate: 'kana' })
     const kanjiDeck = makeDeck({ id: 'kanji', name: 'Иероглифы', defaultTemplate: 'kanji' })
 
@@ -415,12 +492,15 @@ describe('TranslationWorkspace', () => {
     fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
     fireEvent.click(screen.getByText('texts.createCard'))
 
-    const deckTrigger = screen.getByLabelText('texts.createCardDeck')
+    const deckTrigger = (await screen.findByLabelText(
+      'texts.createCardDeck',
+    )) as HTMLElement
     expect(deckTrigger.textContent).toContain('Иероглифы')
     fireEvent.click(deckTrigger)
 
+    expect(screen.getByText('texts.deckGroupKanji')).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'Кана' })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
 
     fireEvent.click(deckTrigger)
     fireEvent.click(screen.getByText('texts.createCardContinue'))

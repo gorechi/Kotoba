@@ -1105,12 +1105,8 @@
   z-index: 1;
   width: 39px;
   border-radius: 0 9px 9px 0;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--bg-deep) 30%, var(--surface-2));
   pointer-events: none;
-}
-
-[data-theme='dark'] .reading-input-wrap.has-hints::before {
-  background: color-mix(in srgb, var(--on-accent) 5%, var(--surface-2));
 }
 
 .reading-input-wrap.has-hints::after {

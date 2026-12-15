@@ -21,7 +21,6 @@ import { cardsMatchingText } from '../lib/text-marks'
 import {
   deckGroupsForCard,
   findTextCardDuplicates,
-  firstDeckId,
   proposalFromHint,
 } from '../lib/text-card'
 import { CardForm } from './CardForm'
@@ -379,7 +378,7 @@ function TranslationRow({
       setCardError(t('texts.noSuitableDecks'))
       return
     }
-    setTargetDeckId(firstDeckId(groups))
+    setTargetDeckId('')
     setCardTarget({
       surface: proposal.surface,
       front: proposal.front,
@@ -578,6 +577,9 @@ function TranslationRow({
                       value={targetDeckId}
                       onChange={(event) => setTargetDeckId(event.target.value)}
                     >
+                      <option value="" disabled>
+                        {t('cardForm.deckPlaceholder')}
+                      </option>
                       {cardDeckGroups.map((group) => (
                         <optgroup key={group.id} label={t(group.labelKey)}>
                           {group.decks.map((deck) => (

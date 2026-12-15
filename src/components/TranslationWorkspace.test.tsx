@@ -375,6 +375,8 @@ describe('TranslationWorkspace', () => {
     fireEvent.contextMenu(text, { clientX: 20, clientY: 20 })
     fireEvent.click(screen.getByText('texts.createCard'))
     expect(await screen.findByText('texts.createCardDeck')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    fireEvent.click(screen.getByRole('option', { name: 'Тест' }))
 
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
@@ -446,7 +448,10 @@ describe('TranslationWorkspace', () => {
     const deckTrigger = (await screen.findByLabelText(
       'texts.createCardDeck',
     )) as HTMLElement
-    expect(deckTrigger.textContent).toContain('Глаголы')
+    expect(deckTrigger.textContent).toContain('cardForm.deckPlaceholder')
+    expect(
+      (screen.getByText('texts.createCardContinue') as HTMLButtonElement).disabled,
+    ).toBe(true)
 
     fireEvent.click(deckTrigger)
     expect(screen.getByText('texts.deckGroupVerb')).toBeTruthy()
@@ -455,7 +460,7 @@ describe('TranslationWorkspace', () => {
     expect(screen.getByRole('option', { name: 'Слова' })).toBeTruthy()
     expect(screen.queryByRole('option', { name: 'Кандзи' })).toBeNull()
 
-    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByRole('option', { name: 'Глаголы' }))
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     expect(screen.getByLabelText('cardForm.template').textContent).toContain('verb')
@@ -495,14 +500,14 @@ describe('TranslationWorkspace', () => {
     const deckTrigger = (await screen.findByLabelText(
       'texts.createCardDeck',
     )) as HTMLElement
-    expect(deckTrigger.textContent).toContain('Иероглифы')
+    expect(deckTrigger.textContent).toContain('cardForm.deckPlaceholder')
     fireEvent.click(deckTrigger)
 
     expect(screen.getByText('texts.deckGroupKanji')).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
     expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
 
-    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByRole('option', { name: 'Иероглифы' }))
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     expect(

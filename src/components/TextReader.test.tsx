@@ -352,14 +352,18 @@ describe('TextReader', () => {
     fireEvent.click(screen.getByText('texts.createCard'))
 
     const deckTrigger = screen.getByLabelText('texts.createCardDeck')
-    expect(deckTrigger.textContent).toContain('Иероглифы')
+    expect(deckTrigger.textContent).toContain('cardForm.deckPlaceholder')
+    expect(
+      (screen.getByText('texts.createCardContinue') as HTMLButtonElement).disabled,
+    ).toBe(true)
     fireEvent.click(deckTrigger)
 
     expect(screen.getByText('texts.deckGroupKanji')).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Иероглифы' })).toBeTruthy()
     expect(screen.queryByRole('option', { name: 'Кана' })).toBeNull()
 
-    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByRole('option', { name: 'Иероглифы' }))
+    expect(deckTrigger.textContent).toContain('Иероглифы')
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     expect(
@@ -516,6 +520,8 @@ describe('TextReader', () => {
 
     fireEvent.click(screen.getByText('texts.createCard'))
     expect(await screen.findByText('texts.createCardTitle')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    fireEvent.click(screen.getByRole('option', { name: 'Тест' }))
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     const front = screen.getByLabelText('cardForm.front') as HTMLInputElement
@@ -541,6 +547,8 @@ describe('TextReader', () => {
     expect(screen.getByText('texts.noCardForWord')).toBeTruthy()
     fireEvent.click(screen.getByText('texts.createCard'))
     expect(await screen.findByText('texts.createCardTitle')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    fireEvent.click(screen.getByRole('option', { name: 'Тест' }))
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     expect(screen.getByLabelText('cardForm.template').textContent).toContain('verb')
@@ -576,7 +584,10 @@ describe('TextReader', () => {
     const deckTrigger = (await screen.findByLabelText(
       'texts.createCardDeck',
     )) as HTMLElement
-    expect(deckTrigger.textContent).toContain('Глаголы')
+    expect(deckTrigger.textContent).toContain('cardForm.deckPlaceholder')
+    expect(
+      (screen.getByText('texts.createCardContinue') as HTMLButtonElement).disabled,
+    ).toBe(true)
     fireEvent.click(deckTrigger)
     expect(screen.getByText('texts.deckGroupVerb')).toBeTruthy()
     expect(screen.getByText('texts.deckGroupOther')).toBeTruthy()
@@ -584,7 +595,7 @@ describe('TextReader', () => {
     expect(screen.getByRole('option', { name: 'Слова' })).toBeTruthy()
     expect(screen.queryByRole('option', { name: 'Кандзи' })).toBeNull()
 
-    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByRole('option', { name: 'Глаголы' }))
     fireEvent.click(screen.getByText('texts.createCardContinue'))
 
     expect(screen.getByLabelText('cardForm.template').textContent).toContain('verb')

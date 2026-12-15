@@ -32,7 +32,6 @@ import type { TextToken } from '../lib/analysis/text-tokens'
 import {
   deckGroupsForCard,
   findTextCardDuplicates,
-  firstDeckId,
   proposalFromHint,
   type TextCardProposal,
 } from '../lib/text-card'
@@ -395,7 +394,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     }
     const suggested = cardsMatchingText(selectionMenu.text, searchCards)[0]?.front
     setError(null)
-    setTargetDeckId(firstDeckId(groups))
+    setTargetDeckId('')
     setCardTarget({
       start: selectionMenu.start,
       end: selectionMenu.end,
@@ -437,7 +436,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       return false
     }
     setError(null)
-    setTargetDeckId(firstDeckId(groups))
+    setTargetDeckId('')
     setCardTarget({
       start,
       end,
@@ -1137,6 +1136,9 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               value={targetDeckId}
               onChange={(event) => setTargetDeckId(event.target.value)}
             >
+              <option value="" disabled>
+                {t('cardForm.deckPlaceholder')}
+              </option>
               {cardDeckGroups.map((group) => (
                 <optgroup key={group.id} label={t(group.labelKey)}>
                   {group.decks.map((deck) => (

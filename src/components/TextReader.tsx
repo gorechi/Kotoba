@@ -50,6 +50,7 @@ import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { Select } from './Select'
 import { TranslationWorkspace } from './TranslationWorkspace'
+import { usePosDictionaryReady } from './usePosDictionaryReady'
 import { useTextTokens } from './useTextTokens'
 import { WordHint } from './WordHint'
 
@@ -172,9 +173,10 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   )
 
   const tokens = useTextTokens(text.body)
+  const dictionaryReady = usePosDictionaryReady()
   const automaticMarks = useMemo(
     () => buildTextMarks(text.body, searchCards, tokens),
-    [searchCards, text.body, tokens],
+    [dictionaryReady, searchCards, text.body, tokens],
   )
   const manualMarks = useMemo(
     () =>

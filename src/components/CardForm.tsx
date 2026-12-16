@@ -350,12 +350,8 @@ export function CardForm({
   const frontRef = useRef<HTMLInputElement>(null)
   const savePendingRef = useRef(false)
 
-  const phraseReadingKana = isPhrase
-    ? phraseReadingSuggestions[0]?.kana ?? ''
-    : ''
-
   useEffect(() => {
-    if (isKanji) return
+    if (isKanji || isPhrase) return
     if (skipAutoReadingRef.current) {
       skipAutoReadingRef.current = false
       return
@@ -366,28 +362,12 @@ export function CardForm({
       setReading('')
       return
     }
-    if (isPhrase) {
-      if (!phraseReadingKana) return
-      setReading(
-        defaultTranscription === 'cyrillic'
-          ? toCyrillic(phraseReadingKana)
-          : toRomaji(phraseReadingKana).toLowerCase(),
-      )
-      return
-    }
     if (defaultTranscription === 'cyrillic') {
       setReading(toCyrillic(cleanFront))
     } else {
       setReading(suggestReading(cleanFront))
     }
-  }, [
-    front,
-    defaultTranscription,
-    isKanji,
-    isPhrase,
-    card,
-    phraseReadingKana,
-  ])
+  }, [front, defaultTranscription, isKanji, isPhrase, card])
 
   useEffect(() => {
     return () => {

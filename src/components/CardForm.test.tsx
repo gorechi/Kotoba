@@ -742,7 +742,7 @@ describe('CardForm', () => {
   })
 
   it(
-    'подставляет чтение фразы из токенов и показывает подсказку',
+    'не подставляет чтение фразы само и применяет его только по выбору',
     async () => {
       render(
         <CardForm deckId="deck-1" initialTemplate="phrase" onClose={() => {}} />,
@@ -754,21 +754,18 @@ describe('CardForm', () => {
 
       await waitFor(
         () => {
-          expect(
-            (screen.getByLabelText('cardForm.reading') as HTMLInputElement)
-              .value,
-          ).toBe('otsukaresamadesu')
+          expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
         },
         { timeout: 10000 },
       )
+      expect(
+        (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+      ).toBe('')
 
-      const trigger = document.querySelector(
-        '.reading-hint-trigger',
-      ) as HTMLElement | null
-      expect(trigger).toBeTruthy()
-      fireEvent.click(trigger as HTMLElement)
+      fireEvent.click(
+        document.querySelector('.reading-hint-trigger') as HTMLElement,
+      )
       expect(screen.getByText('おつかれさまです')).toBeTruthy()
-
       fireEvent.click(
         document.querySelector('.reading-hint-option') as HTMLElement,
       )

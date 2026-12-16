@@ -765,7 +765,7 @@ describe('CardForm', () => {
       fireEvent.click(
         document.querySelector('.reading-hint-trigger') as HTMLElement,
       )
-      expect(screen.getByText('おつかれさまです')).toBeTruthy()
+      expect(screen.getByText('おつかれさま です')).toBeTruthy()
       fireEvent.click(
         document.querySelector('.reading-hint-option') as HTMLElement,
       )
@@ -774,7 +774,7 @@ describe('CardForm', () => {
       ).toBe('お疲れ様です')
       expect(
         (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
-      ).toBe('otsukaresamadesu')
+      ).toBe('otsukaresama desu')
     },
     15000,
   )

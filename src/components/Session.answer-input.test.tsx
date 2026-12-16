@@ -49,6 +49,7 @@ const wordCard = (id: string, overrides: Partial<Card> = {}): Card =>
 function setup(options: {
   cards?: Card[]
   items?: QueueItem[]
+  mode?: 'reading' | 'writing'
   readingInput?: boolean
   furigana?: 'off' | 'button' | 'always'
   onClose?: () => void
@@ -67,7 +68,7 @@ function setup(options: {
     <Session
       deckId="deck-1"
       items={items}
-      mode="reading"
+      mode={options.mode ?? 'reading'}
       onClose={options.onClose ?? (() => {})}
     />,
   )
@@ -332,5 +333,19 @@ describe('Session: фуригана', () => {
     expect(document.querySelector('.flashcard')?.className).not.toContain('flipped')
     fireEvent.click(toggle)
     expect(strip?.textContent).toBe('')
+  })
+
+  it('в режиме письма переносит кнопку и чтение на оборот карточки', () => {
+    setup({ mode: 'writing', furigana: 'button' })
+
+    expect(document.querySelector('.face-front .furigana-toggle')).toBeNull()
+    expect(document.querySelector('.face-back .furigana-toggle')).toBeTruthy()
+    expect(document.querySelector('.face-back .face-furigana')?.textContent).toBe('')
+
+    fireEvent.click(document.querySelector('.face-back .furigana-toggle') as Element)
+    expect(
+      document.querySelector('.face-back .face-furigana')?.textContent,
+    ).toBe('たべる')
+    expect(document.querySelector('.flashcard')?.className).not.toContain('flipped')
   })
 })

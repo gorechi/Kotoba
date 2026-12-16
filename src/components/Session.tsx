@@ -600,7 +600,7 @@ export function Session({
     if (isKanji) {
       return (
         <div className={`answer kanji-answer${writing ? ' answer-writing' : ''}`}>
-          {writing && frontFuriganaReading && (
+          {writing && (
             <div className="face-furigana answer-furigana">
               {frontFuriganaReading}
             </div>
@@ -637,7 +637,7 @@ export function Session({
     }
     return (
       <div className={`answer${writing ? ' answer-writing' : ''}`}>
-        {writing && frontFuriganaReading && (
+        {writing && (
           <div className="face-furigana answer-furigana">
             {frontFuriganaReading}
           </div>
@@ -866,7 +866,7 @@ export function Session({
                   <span className="face-deck">{deckName}</span>
                   <div className="face-top-right">
                     {current?.isNew && <span className="badge badge-soft">{t('session.newBadge')}</span>}
-                    {furiganaMode === 'button' && (
+                    {!isWriting && furiganaMode === 'button' && (
                       <button
                         type="button"
                         className={`furigana-toggle${furiganaOpen ? ' is-on' : ''}`}
@@ -1071,6 +1071,24 @@ export function Session({
               >
                 <div className="face-top">
                   <span className="face-deck">{t('session.answer')}</span>
+                  {isWriting && furiganaMode === 'button' && (
+                    <div className="face-top-right">
+                      <button
+                        type="button"
+                        className={`furigana-toggle${furiganaOpen ? ' is-on' : ''}`}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setFuriganaOpen((open) => !open)
+                        }}
+                        title={t('furigana.toggle')}
+                        aria-label={t('furigana.toggle')}
+                        aria-pressed={furiganaOpen}
+                      >
+                        <Icon name="kana" size={13} />
+                        {t('furigana.toggle')}
+                      </button>
+                    </div>
+                  )}
                   {!isWriting && <span className="face-jp-small">{frontPrimary}</span>}
                 </div>
                 {renderAnswerBody(isWriting)}

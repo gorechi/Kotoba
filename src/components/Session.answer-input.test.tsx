@@ -336,6 +336,13 @@ describe('Session: фразы', () => {
     expect(screen.getByText('Спасибо за работу')).toBeTruthy()
     expect(screen.getByText('Когда коллега уходит')).toBeTruthy()
     expect(screen.getByText('phraseForm.politenessPolite')).toBeTruthy()
+    expect(screen.queryByText('phraseForm.literal')).toBeNull()
+    expect(screen.queryByText('phraseForm.expectedResponse')).toBeNull()
+    expect(screen.queryByText('Вы, должно быть, устали')).toBeNull()
+    expect(screen.queryByText('こちらこそ')).toBeNull()
+    const meta = document.querySelector('.phrase-answer-meta')
+    expect(meta?.textContent).toContain('phraseForm.politenessPolite')
+    expect(meta?.textContent).toContain('Когда коллега уходит')
   })
 })
 

@@ -385,9 +385,20 @@
   overflow-wrap: anywhere;
 }
 
+.phrase-answer-meta {
+  margin: 12px auto 0;
+  max-width: 560px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px 32px;
+}
+
 .phrase-answer-detail {
-  margin: 10px auto 0;
-  max-width: 500px;
+  margin: 0;
+  min-width: 0;
+  max-width: 240px;
   display: flex;
   flex-direction: column;
   gap: 2px;

@@ -609,30 +609,20 @@ export function Session({
           {meaningText && (
             <div className="answer-meaning">{meaningText}</div>
           )}
-          {card.literal && (
+          <div className="phrase-answer-meta">
             <div className="phrase-answer-detail">
-              <span>{t('phraseForm.literal')}</span>
-              <strong>{card.literal}</strong>
+              <span>{t('phraseForm.politeness')}</span>
+              <strong>
+                {t(phrasePolitenessLabelKey(card.politeness ?? 'neutral'))}
+              </strong>
             </div>
-          )}
-          <div className="phrase-answer-detail">
-            <span>{t('phraseForm.politeness')}</span>
-            <strong>
-              {t(phrasePolitenessLabelKey(card.politeness ?? 'neutral'))}
-            </strong>
+            {card.situation && (
+              <div className="phrase-answer-detail">
+                <span>{t('phraseForm.situation')}</span>
+                <strong>{card.situation}</strong>
+              </div>
+            )}
           </div>
-          {card.situation && (
-            <div className="phrase-answer-detail">
-              <span>{t('phraseForm.situation')}</span>
-              <strong>{card.situation}</strong>
-            </div>
-          )}
-          {card.expectedResponse && (
-            <div className="phrase-answer-detail">
-              <span>{t('phraseForm.expectedResponse')}</span>
-              <strong>{card.expectedResponse}</strong>
-            </div>
-          )}
           {card.note && <p className="answer-note">{card.note}</p>}
         </div>
       )

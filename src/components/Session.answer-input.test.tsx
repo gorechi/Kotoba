@@ -330,6 +330,7 @@ describe('Session: фуригана', () => {
     expect(document.querySelector('.furigana')?.getAttribute('data-furigana')).toBe(
       'た',
     )
+    expect(document.querySelector('.flashcard')?.className).not.toContain('flipped')
     fireEvent.click(toggle)
     expect(document.querySelector('.furigana')).toBeNull()
   })

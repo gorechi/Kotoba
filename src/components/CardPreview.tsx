@@ -109,13 +109,14 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
           {furiganaMode === 'button' && (
             <button
               type="button"
-              className={`icon-btn${furiganaOpen ? ' is-on' : ''}`}
+              className={`furigana-toggle${furiganaOpen ? ' is-on' : ''}`}
               onClick={() => setFuriganaOpen((open) => !open)}
               aria-label={t('furigana.toggle')}
               title={t('furigana.toggle')}
               aria-pressed={furiganaOpen}
             >
-              <Icon name="kana" size={17} />
+              <Icon name="kana" size={13} />
+              {t('furigana.toggle')}
             </button>
           )}
           <button

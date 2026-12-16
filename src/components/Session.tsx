@@ -712,18 +712,6 @@ export function Session({
         )}
         {!finished && card && (
           <div className="session-tools">
-            {furiganaMode === 'button' && (
-              <button
-                type="button"
-                className={`icon-btn${furiganaOpen ? ' is-on' : ''}`}
-                onClick={() => setFuriganaOpen((open) => !open)}
-                title={t('furigana.toggle')}
-                aria-label={t('furigana.toggle')}
-                aria-pressed={furiganaOpen}
-              >
-                <Icon name="kana" size={17} />
-              </button>
-            )}
             <button
               type="button"
               className="icon-btn"
@@ -878,6 +866,22 @@ export function Session({
                   <span className="face-deck">{deckName}</span>
                   <div className="face-top-right">
                     {current?.isNew && <span className="badge badge-soft">{t('session.newBadge')}</span>}
+                    {furiganaMode === 'button' && (
+                      <button
+                        type="button"
+                        className={`furigana-toggle${furiganaOpen ? ' is-on' : ''}`}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setFuriganaOpen((open) => !open)
+                        }}
+                        title={t('furigana.toggle')}
+                        aria-label={t('furigana.toggle')}
+                        aria-pressed={furiganaOpen}
+                      >
+                        <Icon name="kana" size={13} />
+                        {t('furigana.toggle')}
+                      </button>
+                    )}
                     {canUseMnemonic && !isWriting && (
                       <button
                         type="button"

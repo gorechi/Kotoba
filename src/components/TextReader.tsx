@@ -845,15 +845,14 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           {furiganaMode === 'button' && (
             <button
               type="button"
-              className={`text-marks-icon is-inline${
-                furiganaOpen ? ' is-on' : ''
-              }`}
+              className={`furigana-toggle${furiganaOpen ? ' is-on' : ''}`}
               aria-pressed={furiganaOpen}
               aria-label={t('furigana.toggle')}
               title={t('furigana.toggle')}
               onClick={() => setFuriganaOpen((open) => !open)}
             >
-              <Icon name="kana" size={16} />
+              <Icon name="kana" size={13} />
+              {t('furigana.toggle')}
             </button>
           )}
           <div className="segmented text-reader-modes">

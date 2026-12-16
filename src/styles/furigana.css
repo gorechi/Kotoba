@@ -5,17 +5,23 @@
   display: inline-block;
   position: relative;
   vertical-align: baseline;
-  line-height: 1.05;
+  line-height: inherit;
   text-align: center;
 }
 
+/* Чтение позиционируется абсолютно: появление фуриганы не сдвигает
+   и не масштабирует основной текст. */
 .furigana::before {
   content: attr(data-furigana);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
   display: block;
-  margin-bottom: 0.06em;
+  margin-bottom: 0.08em;
   font-family: var(--font-jp);
   font-size: clamp(10px, 0.38em, 48px);
-  line-height: 1.05;
+  line-height: 1;
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--muted);

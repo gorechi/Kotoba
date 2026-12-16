@@ -611,14 +611,14 @@ export function Session({
           )}
           <div className="phrase-answer-meta">
             <div className="phrase-answer-detail">
-              <span>{t('phraseForm.politeness')}</span>
+              <span>{t('phraseForm.politeness')}:{' '}</span>
               <strong>
                 {t(phrasePolitenessLabelKey(card.politeness ?? 'neutral'))}
               </strong>
             </div>
             {card.situation && (
               <div className="phrase-answer-detail">
-                <span>{t('phraseForm.situation')}</span>
+                <span>{t('phraseForm.situation')}:{' '}</span>
                 <strong>{card.situation}</strong>
               </div>
             )}

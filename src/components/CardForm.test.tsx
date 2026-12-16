@@ -11,6 +11,9 @@ const {
   findBaseFormCandidates,
   detectTemplateCheck,
   lookupDictionaryReadings,
+  lookupWordIdentity,
+  lookupWordBase,
+  readingForWordBase,
 } = vi.hoisted(() => ({
   store: {
     data: {
@@ -24,6 +27,9 @@ const {
   findBaseFormCandidates: vi.fn(),
   detectTemplateCheck: vi.fn(),
   lookupDictionaryReadings: vi.fn(),
+  lookupWordIdentity: vi.fn(),
+  lookupWordBase: vi.fn(),
+  readingForWordBase: vi.fn(),
 }))
 
 vi.mock('../lib/analysis', async (importOriginal) => {
@@ -33,6 +39,9 @@ vi.mock('../lib/analysis', async (importOriginal) => {
     findBaseFormCandidates,
     detectTemplateCheck,
     lookupDictionaryReadings,
+    lookupWordIdentity,
+    lookupWordBase,
+    readingForWordBase,
   }
 })
 
@@ -55,6 +64,12 @@ beforeEach(() => {
   detectTemplateCheck.mockResolvedValue({ status: 'ok', exact: false })
   lookupDictionaryReadings.mockReset()
   lookupDictionaryReadings.mockResolvedValue([])
+  lookupWordIdentity.mockReset()
+  lookupWordIdentity.mockResolvedValue(null)
+  lookupWordBase.mockReset()
+  lookupWordBase.mockResolvedValue(null)
+  readingForWordBase.mockReset()
+  readingForWordBase.mockResolvedValue('')
   store.data.cards = []
   store.data.decks = []
   store.data.settings.defaultTranscription = 'romaji'
@@ -586,6 +601,96 @@ describe('CardForm', () => {
     }
     const next = update(store.data)
     expect(next.cards[0].template).toBe('kanji')
+  })
+
+  it('показывает окно дубликата для формы существующего слова', async () => {
+    store.data.decks = [makeDeck({ id: 'deck-1' })]
+    store.data.cards = [
+      makeCard({
+        id: 'food',
+        deckId: 'deck-1',
+        front: '食べる',
+        template: 'verb',
+        meaning: 'есть',
+      }),
+    ]
+    lookupWordBase.mockResolvedValue({
+      lemma: '食べる',
+      entryId: 1,
+      variantIds: [1],
+      kinds: ['verb'],
+      exact: true,
+    })
+    lookupWordIdentity.mockResolvedValue({
+      lemma: '食べる',
+      entryId: 1,
+      variantIds: [1],
+      kinds: ['verb'],
+      exact: false,
+      reading: 'たべる',
+    })
+    readingForWordBase.mockResolvedValue('たべる')
+
+    render(
+      <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '食べた' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'съел' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    await waitFor(() => {
+      expect(screen.getByText('duplicates.title')).toBeTruthy()
+    })
+    expect(store.update).not.toHaveBeenCalled()
+  })
+
+  it('учитывает запрет дубликатов при создании формы слова', async () => {
+    store.data.decks = [makeDeck({ id: 'deck-1' })]
+    store.data.cards = [
+      makeCard({
+        id: 'food',
+        deckId: 'deck-1',
+        front: '食べる',
+        template: 'verb',
+        meaning: 'есть',
+      }),
+    ]
+    store.data.settings.duplicateAction = 'deny'
+    lookupWordBase.mockResolvedValue({
+      lemma: '食べる',
+      entryId: 1,
+      variantIds: [1],
+      kinds: ['verb'],
+      exact: true,
+    })
+    lookupWordIdentity.mockResolvedValue({
+      lemma: '食べる',
+      entryId: 1,
+      variantIds: [1],
+      kinds: ['verb'],
+      exact: false,
+      reading: 'たべる',
+    })
+    readingForWordBase.mockResolvedValue('たべる')
+
+    render(
+      <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '食べた' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    await waitFor(() => {
+      expect(screen.getByText('duplicates.denyTitle')).toBeTruthy()
+    })
+    expect(store.update).not.toHaveBeenCalled()
   })
 
   it('сохраняет кану и написание кандзи в одной карточке', async () => {

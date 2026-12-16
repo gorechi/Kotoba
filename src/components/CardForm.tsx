@@ -977,9 +977,11 @@ export function CardForm({
       return
     }
 
-    const duplicates = findDuplicateCards(data.cards, cleanFront, {
+    const duplicates = await findDuplicateCards(data.cards, cleanFront, {
       kanaForm: isWordLike ? savedForms.kanaForm : undefined,
       kanjiForm: isWordLike ? savedForms.kanjiForm : undefined,
+      meaning: meaning.trim(),
+      template,
     })
     const outcome = duplicateOutcome(duplicates, data.settings.duplicateAction)
     if (outcome === 'create') {

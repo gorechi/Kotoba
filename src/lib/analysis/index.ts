@@ -21,4 +21,12 @@ export {
   type WordHint,
   type WordHintReading,
 } from './word-hint'
+export {
+  lookupWordBase,
+  lookupWordIdentity,
+  normalizeWordReading,
+  readingForWordBase,
+  type WordBaseIdentity,
+  type WordIdentity,
+} from './word-identity'
 export { type TextToken } from './text-tokens'

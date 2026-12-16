@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toCyrillic } from '../cyrillic'
 import { analyzeWordHint } from './word-hint'
+import { lookupWordIdentity } from './word-identity'
 
 describe('analyzeWordHint', () => {
   it('разбирает спрягаемую форму в контексте предложения', async () => {
@@ -175,5 +176,51 @@ describe('analyzeWordHint', () => {
   it('не показывает разбор kuromoji, если слова нет в словаре', async () => {
     const hint = await analyzeWordHint('XYZ', 0, 3)
     expect(hint).toEqual({ status: 'unknown', surface: 'XYZ' })
+  })
+})
+
+describe('lookupWordIdentity', () => {
+  it('сводит спрягаемую форму к словарной статье', async () => {
+    const base = await lookupWordIdentity('食べる')
+    const form = await lookupWordIdentity('食べた')
+
+    expect(base).not.toBeNull()
+    expect(form).toMatchObject({
+      lemma: '食べる',
+      entryId: base?.entryId,
+      kinds: ['verb'],
+      reading: 'たべる',
+      exact: false,
+    })
+  })
+
+  it('сводит вежливую форму к тому же глаголу', async () => {
+    const base = await lookupWordIdentity('行く')
+    const form = await lookupWordIdentity('行きます')
+
+    expect(form).toMatchObject({
+      lemma: '行く',
+      entryId: base?.entryId,
+      kinds: ['verb'],
+      reading: 'いく',
+      exact: false,
+    })
+  })
+
+  it('различает омонимы はし по статье', async () => {
+    const kana = await lookupWordIdentity('はし')
+    const bridge = await lookupWordIdentity('橋')
+    const chopsticks = await lookupWordIdentity('箸')
+
+    expect(kana?.variantIds.length).toBeGreaterThan(1)
+    expect(bridge?.entryId).toBe(kana?.entryId)
+    expect(kana?.variantIds).toContain(chopsticks?.entryId)
+    expect(chopsticks?.entryId).not.toBe(bridge?.entryId)
+    expect(bridge?.kinds).toEqual(['noun'])
+    expect(bridge?.reading).toBe('はし')
+  })
+
+  it('возвращает null для неизвестного слова', async () => {
+    expect(await lookupWordIdentity('ぱぱます')).toBeNull()
   })
 })

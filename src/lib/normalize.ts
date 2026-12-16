@@ -16,6 +16,7 @@ import type {
   DeckOrder,
   DeckStudyMode,
   DeckStudySettings,
+  FuriganaMode,
   KanaScriptFilter,
   KanjiReadingType,
   Rating,
@@ -61,6 +62,7 @@ import {
 const THEMES: Theme[] = ['light', 'dark', 'system']
 const STUDY_MODES: StudyMode[] = ['reading', 'writing']
 const STUDY_SCRIPTS: StudyScript[] = ['kana', 'kanji', 'both']
+const FURIGANA_MODES: FuriganaMode[] = ['off', 'button', 'always']
 const TTS_AUTOPLAY: TtsAutoplay[] = ['off', 'reading', 'always']
 const WRITING_DIFFICULTIES: WritingDifficulty[] = ['normal', 'hard']
 const DAILY_GOAL_TYPES: DailyGoalType[] = ['reviews', 'minutes']
@@ -642,6 +644,7 @@ function normalizeSettings(raw: unknown): Settings {
     studyMode: 'reading',
     readingInput: false,
     studyScript: 'kanji',
+    furigana: 'off',
     writingDifficulty: 'normal',
     dailyGoalType: 'reviews',
     dailyReviewGoal: 20,
@@ -685,6 +688,9 @@ function normalizeSettings(raw: unknown): Settings {
     studyScript: STUDY_SCRIPTS.includes(raw.studyScript as StudyScript)
       ? (raw.studyScript as StudyScript)
       : base.studyScript,
+    furigana: FURIGANA_MODES.includes(raw.furigana as FuriganaMode)
+      ? (raw.furigana as FuriganaMode)
+      : base.furigana,
     writingDifficulty: WRITING_DIFFICULTIES.includes(raw.writingDifficulty as WritingDifficulty)
       ? (raw.writingDifficulty as WritingDifficulty)
       : base.writingDifficulty,

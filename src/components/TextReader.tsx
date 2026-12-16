@@ -26,6 +26,10 @@ import { splitSentences } from '../lib/sentences'
 import { setSentenceTranslation } from '../lib/texts'
 import { setTextGloss } from '../lib/glosses'
 import { classifyCardText } from '../lib/card-text'
+import {
+  furiganaReadingForToken,
+  furiganaVisible,
+} from '../lib/furigana'
 import { speakJa } from '../lib/tts'
 import { analyzeWordHint, type WordHint as WordHintData } from '../lib/analysis'
 import type { TextToken } from '../lib/analysis/text-tokens'
@@ -44,6 +48,7 @@ import {
   sameMarks,
 } from '../lib/text-marks'
 import { CardForm } from './CardForm'
+import { FuriganaText, renderTokenizedText } from './FuriganaText'
 import { GlossEditor } from './GlossEditor'
 import { GlossText } from './GlossText'
 import { Icon } from './Icon'
@@ -111,6 +116,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const { data, update } = useStore()
   const { t, locale } = useI18n()
   const [mode, setMode] = useState<'text' | 'cards' | 'translation'>('text')
+  const [furiganaOpen, setFuriganaOpen] = useState(false)
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const [selectionMenu, setSelectionMenu] = useState<SelectionMenuState | null>(null)
   const [glossMenu, setGlossMenu] = useState<GlossMenuState | null>(null)
@@ -205,6 +211,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     : firstWordStart
   const showMarks = data.settings?.textUnderlines !== false
   const showGlosses = data.settings?.textGlossMarks !== false
+  const furiganaMode = data.settings.furigana ?? 'off'
+  const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
   const translationsByKey = useMemo(
     () =>
       new Map(
@@ -611,12 +619,15 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     })
   }
 
-  const renderPlain = (): ReactNode =>
-    showGlosses ? (
-      <GlossText text={text.body} glosses={text.glosses ?? []} />
-    ) : (
-      text.body
-    )
+  const renderPlain = (): ReactNode => (
+    <GlossText
+      text={text.body}
+      glosses={showGlosses ? (text.glosses ?? []) : []}
+      tokens={tokens}
+      offset={0}
+      furigana={furiganaActive}
+    />
+  )
 
   const handleReaderKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     const container = readerRef.current
@@ -687,6 +698,9 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       const surface = text.body.slice(clipStart, clipEnd)
       const whole = clipStart === token.start && clipEnd === token.end
       if (whole && token.kind === 'word') {
+        const reading = furiganaActive
+          ? furiganaReadingForToken(token)
+          : ''
         parts.push(
           <span
             key={`word-${token.start}`}
@@ -697,7 +711,11 @@ export function TextReader({ text, onBack }: TextReaderProps) {
             tabIndex={token.start === currentWordStart ? 0 : -1}
             onFocus={() => setActiveWordStart(token.start)}
           >
-            {surface}
+            {reading ? (
+              <FuriganaText text={surface} reading={reading} />
+            ) : (
+              surface
+            )}
           </span>,
         )
       } else {
@@ -728,7 +746,13 @@ export function TextReader({ text, onBack }: TextReaderProps) {
             title={t('texts.showCard')}
             onClick={(event) => openPopover(event, mark)}
           >
-            {fragment}
+            {renderTokenizedText(
+              fragment,
+              tokens,
+              mark.start,
+              furiganaActive,
+              `mark-${mark.start}`,
+            )}
           </button>,
         )
       } else {
@@ -762,6 +786,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       decksById={decksById}
       glosses={text.glosses ?? []}
       showGlosses={showGlosses}
+      tokens={tokens}
+      furigana={furiganaActive}
       transcription={data.settings.defaultTranscription}
       onToggleGlosses={toggleGlosses}
       onSetGloss={setGloss}
@@ -816,6 +842,20 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           </p>
         </div>
         <div className="page-head-actions">
+          {furiganaMode === 'button' && (
+            <button
+              type="button"
+              className={`text-marks-icon is-inline${
+                furiganaOpen ? ' is-on' : ''
+              }`}
+              aria-pressed={furiganaOpen}
+              aria-label={t('furigana.toggle')}
+              title={t('furigana.toggle')}
+              onClick={() => setFuriganaOpen((open) => !open)}
+            >
+              <Icon name="kana" size={16} />
+            </button>
+          )}
           <div className="segmented text-reader-modes">
             <button
               type="button"

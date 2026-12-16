@@ -521,6 +521,11 @@
   box-shadow: var(--shadow-sm);
 }
 
+.icon-btn.is-on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .icon-btn.danger:hover {
   background: color-mix(in srgb, var(--red) 12%, transparent);
   color: var(--red);

@@ -5,6 +5,10 @@ import { useStore } from '../state/store'
 import { cardMeaning, cardSpeakText, deckTitle } from '../lib/content'
 import { cardSurfaces } from '../lib/card-display'
 import {
+  furiganaReadingForCard,
+  furiganaVisible,
+} from '../lib/furigana'
+import {
   cardTemplateName,
   isKanjiTemplate,
   isWordLikeTemplate,
@@ -14,6 +18,7 @@ import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
 import { STATUS_LABEL_KEY, cardStatus } from '../lib/card-browser'
 import { dueLabel, formatDate } from '../lib/utils'
 import { speakJa } from '../lib/tts'
+import { FuriganaText } from './FuriganaText'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
 import { ReadingTypeBadge } from './ReadingTypeBadge'
@@ -33,11 +38,17 @@ interface CardPreviewProps {
 export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
   const { t } = useI18n()
   const { data } = useStore()
+  const [furiganaOpen, setFuriganaOpen] = useState(false)
   const [kanjiPreview, setKanjiPreview] = useState<Card | null>(null)
   const [createKanji, setCreateKanji] = useState<string | null>(null)
   const now = Date.now()
   const script = data.settings.studyScript
+  const furiganaMode = data.settings.furigana ?? 'off'
+  const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
   const surfaces = cardSurfaces(card, script)
+  const frontReading = furiganaActive
+    ? furiganaReadingForCard(card, surfaces.primary)
+    : ''
   const hasForms = templateUsesGeneratedForms(card.template)
   const isKanji = isKanjiTemplate(card.template)
   const linkedWords = isKanji
@@ -85,9 +96,27 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
     >
       <div className="browser-preview">
         <div className="browser-preview-front">
-          <span className="kana-char">{surfaces.primary}</span>
+          <span className="kana-char">
+            {frontReading ? (
+              <FuriganaText text={surfaces.primary} reading={frontReading} />
+            ) : (
+              surfaces.primary
+            )}
+          </span>
           {surfaces.secondary && (
             <span className="preview-secondary">{surfaces.secondary}</span>
+          )}
+          {furiganaMode === 'button' && (
+            <button
+              type="button"
+              className={`icon-btn${furiganaOpen ? ' is-on' : ''}`}
+              onClick={() => setFuriganaOpen((open) => !open)}
+              aria-label={t('furigana.toggle')}
+              title={t('furigana.toggle')}
+              aria-pressed={furiganaOpen}
+            >
+              <Icon name="kana" size={17} />
+            </button>
           )}
           <button
             type="button"

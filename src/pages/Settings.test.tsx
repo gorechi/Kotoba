@@ -94,4 +94,12 @@ describe('Settings tabs', () => {
       'learning',
     )
   })
+
+  it('переключает режим фуриганы', () => {
+    renderSettings()
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.tabLearning' }))
+    fireEvent.click(screen.getByRole('button', { name: 'settings.furiganaButton' }))
+
+    expect(store.setSettings).toHaveBeenCalledWith({ furigana: 'button' })
+  })
 })

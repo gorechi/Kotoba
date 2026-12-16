@@ -5,6 +5,10 @@ import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { cardSurfaces } from '../lib/card-display'
+import {
+  furiganaReadingForCard,
+  furiganaVisible,
+} from '../lib/furigana'
 import { isKanjiTemplate } from '../lib/card-templates'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
@@ -21,6 +25,7 @@ import {
   type AnswerCheckResult,
 } from '../lib/answer-check'
 import { FitText } from './FitText'
+import { FuriganaText } from './FuriganaText'
 import { ReadingTypeBadge } from './ReadingTypeBadge'
 import { Icon } from './Icon'
 import { CardForm } from './CardForm'
@@ -118,6 +123,7 @@ export function Session({
   const [mnemonicEditing, setMnemonicEditing] = useState(false)
   const [mnemonicDraft, setMnemonicDraft] = useState('')
   const [readingRevealed, setReadingRevealed] = useState(false)
+  const [furiganaOpen, setFuriganaOpen] = useState(false)
   const [editingCard, setEditingCard] = useState(false)
   const [suspendedNotice, setSuspendedNotice] = useState<string | null>(null)
   const shownAt = useRef(Date.now())
@@ -167,6 +173,19 @@ export function Session({
   const total = Math.max(1, queue.length)
   const isKanji = card ? isKanjiTemplate(card.template) : false
   const isWriting = mode === 'writing'
+  const furiganaMode = data.settings.furigana ?? 'off'
+  const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
+  const frontFuriganaReading =
+    card && furiganaActive
+      ? furiganaReadingForCard(card, frontPrimary)
+      : ''
+  const frontContent = useMemo(
+    () =>
+      frontFuriganaReading ? (
+        <FuriganaText text={frontPrimary} reading={frontFuriganaReading} />
+      ) : undefined,
+    [frontFuriganaReading, frontPrimary],
+  )
   const writingDifficulty = data.settings.writingDifficulty
   const hasMeaning = Boolean(meaningText)
   const cardReading = card?.reading.trim() ?? ''
@@ -593,6 +612,7 @@ export function Session({
             <FitText
               className="answer-jp"
               text={frontPrimary}
+              content={frontContent}
               maxFontSize={110}
               minFontSize={20}
             />
@@ -625,6 +645,7 @@ export function Session({
           <FitText
             className="answer-jp"
             text={frontPrimary}
+            content={frontContent}
             maxFontSize={110}
             minFontSize={20}
           />
@@ -691,6 +712,18 @@ export function Session({
         )}
         {!finished && card && (
           <div className="session-tools">
+            {furiganaMode === 'button' && (
+              <button
+                type="button"
+                className={`icon-btn${furiganaOpen ? ' is-on' : ''}`}
+                onClick={() => setFuriganaOpen((open) => !open)}
+                title={t('furigana.toggle')}
+                aria-label={t('furigana.toggle')}
+                aria-pressed={furiganaOpen}
+              >
+                <Icon name="kana" size={17} />
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn"
@@ -916,6 +949,7 @@ export function Session({
                     <FitText
                       className={`kana-front${isKanji ? ' kanji-front' : ''}`}
                       text={frontPrimary}
+                      content={frontContent}
                       maxFontSize={150}
                       minFontSize={18}
                     />

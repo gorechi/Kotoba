@@ -78,6 +78,7 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
     studyMode: 'reading',
     readingInput: false,
     studyScript: 'kanji',
+    furigana: 'off',
     writingDifficulty: 'normal',
     dailyGoalType: 'reviews',
     dailyReviewGoal: 20,

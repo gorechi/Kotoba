@@ -1,23 +1,51 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import type { TextGloss } from '../types'
+import type { TextToken } from '../lib/analysis/text-tokens'
 import { findGlossMatches } from '../lib/glosses'
+import { renderTokenizedText } from './FuriganaText'
 
 interface GlossTextProps {
   text: string
   glosses?: TextGloss[]
+  tokens?: TextToken[]
+  /** Смещение текста в координатах токенов. */
+  offset?: number
+  furigana?: boolean
 }
 
-/** Показывает текст с подсветкой размеченных фрагментов. */
-export function GlossText({ text, glosses }: GlossTextProps) {
+/** Показывает текст с подсветкой размеченных фрагментов и фуриганой. */
+export function GlossText({
+  text,
+  glosses,
+  tokens,
+  offset = 0,
+  furigana = false,
+}: GlossTextProps) {
   const matches = findGlossMatches(text, glosses ?? [])
-  if (matches.length === 0) return <>{text}</>
+  if (matches.length === 0) {
+    return (
+      <>
+        {renderTokenizedText(text, tokens, offset, furigana, 'plain')}
+      </>
+    )
+  }
 
   const parts: ReactNode[] = []
   let cursor = 0
 
   for (const match of matches) {
     if (match.start > cursor) {
-      parts.push(text.slice(cursor, match.start))
+      parts.push(
+        <Fragment key={`gap-${cursor}`}>
+          {renderTokenizedText(
+            text.slice(cursor, match.start),
+            tokens,
+            offset + cursor,
+            furigana,
+            `gap-${cursor}`,
+          )}
+        </Fragment>,
+      )
     }
     parts.push(
       <span
@@ -26,12 +54,30 @@ export function GlossText({ text, glosses }: GlossTextProps) {
         data-gloss-term={match.term}
         title={match.gloss}
       >
-        {text.slice(match.start, match.end)}
+        {renderTokenizedText(
+          text.slice(match.start, match.end),
+          tokens,
+          offset + match.start,
+          furigana,
+          `gloss-${match.start}`,
+        )}
       </span>,
     )
     cursor = match.end
   }
 
-  if (cursor < text.length) parts.push(text.slice(cursor))
+  if (cursor < text.length) {
+    parts.push(
+      <Fragment key={`tail-${cursor}`}>
+        {renderTokenizedText(
+          text.slice(cursor),
+          tokens,
+          offset + cursor,
+          furigana,
+          `tail-${cursor}`,
+        )}
+      </Fragment>,
+    )
+  }
   return <>{parts}</>
 }

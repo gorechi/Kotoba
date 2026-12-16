@@ -1165,8 +1165,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: min(240px, 100%);
-  min-width: 190px;
+  width: min(320px, 100%);
+  min-width: 220px;
+  max-height: 320px;
+  overflow-y: auto;
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1200,9 +1202,9 @@
 
 .reading-hint-option {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   width: 100%;
   padding: 6px 8px;
   border: 1px solid transparent;
@@ -1231,15 +1233,20 @@
 }
 
 .reading-hint-kana {
+  max-width: 100%;
   font-family: var(--font-jp);
   font-size: 14px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .reading-hint-transcription {
+  max-width: 100%;
   color: var(--muted);
   font-size: 11px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .base-suggestion--warning {

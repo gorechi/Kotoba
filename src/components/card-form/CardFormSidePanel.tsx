@@ -7,7 +7,6 @@ import type {
   VerbFormKey,
 } from '../../types'
 import type { GeneratedFormsState } from '../useGeneratedForms'
-import type { WordKanjiLink } from '../../lib/card-links'
 import { useI18n } from '../../lib/i18n-react'
 import { cardTemplateCapabilities } from '../../lib/card-templates'
 import {
@@ -27,7 +26,6 @@ import { FormsPanel } from '../FormsPanel'
 interface CardFormSidePanelProps {
   template: CardTemplate
   wordKanjiPanel: ReactNode
-  wordKanjiLinks: WordKanjiLink[]
   formsMode: 'idle' | 'notice' | 'ready'
   front: string
   mismatchNotice: ReactNode
@@ -44,7 +42,6 @@ interface CardFormSidePanelProps {
 export function CardFormSidePanel({
   template,
   wordKanjiPanel,
-  wordKanjiLinks,
   formsMode,
   front,
   mismatchNotice,
@@ -175,7 +172,7 @@ export function CardFormSidePanel({
     )
   }
 
-  if (wordKanjiLinks.length > 0) return <>{wordKanjiPanel}</>
+  if (wordKanjiPanel) return <>{wordKanjiPanel}</>
 
   return null
 }

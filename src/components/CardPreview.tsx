@@ -9,6 +9,7 @@ import {
   furiganaVisible,
 } from '../lib/furigana'
 import {
+  WORD_LIKE_USER_TEMPLATES,
   cardTemplateName,
   isKanjiTemplate,
   isPhraseTemplate,
@@ -26,7 +27,10 @@ import { Modal } from './Modal'
 import { ReadingTypeBadge } from './ReadingTypeBadge'
 import { CardFormsView } from './CardFormsView'
 import { CardForm } from './CardForm'
+import { PhraseBreakdownPanel } from './PhraseBreakdownPanel'
 import { WordKanjiPanel } from './WordKanjiPanel'
+import { usePhraseBreakdown } from './usePhraseBreakdown'
+import type { TextCardProposal } from '../lib/text-card'
 
 interface CardPreviewProps {
   card: Card
@@ -43,6 +47,8 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
   const [furiganaOpen, setFuriganaOpen] = useState(false)
   const [kanjiPreview, setKanjiPreview] = useState<Card | null>(null)
   const [createKanji, setCreateKanji] = useState<string | null>(null)
+  const [createBreakdownToken, setCreateBreakdownToken] =
+    useState<TextCardProposal | null>(null)
   const now = Date.now()
   const script = data.settings.studyScript
   const furiganaMode = data.settings.furigana ?? 'off'
@@ -64,14 +70,40 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
         card.deckId,
       )
     : []
+  const breakdownText =
+    isPhrase
+      ? card.front
+      : card.template === 'word'
+        ? card.kanjiForm || card.front
+        : ''
+  const breakdown = usePhraseBreakdown(
+    breakdownText,
+    data.cards,
+    data.settings.defaultTranscription,
+    card.deckId,
+    Boolean(breakdownText.trim()),
+  )
+  const usesBreakdown = isPhrase
+    ? Boolean(breakdownText.trim())
+    : card.template === 'word' && breakdown.tokens.length > 1
+  const wordPanel = usesBreakdown ? (
+    <PhraseBreakdownPanel
+      tokens={breakdown.tokens}
+      loading={breakdown.loading}
+      onPreview={setKanjiPreview}
+      onCreate={setCreateBreakdownToken}
+    />
+  ) : wordKanjiLinks.length > 0 ? (
+    <WordKanjiPanel
+      links={wordKanjiLinks}
+      onPreview={setKanjiPreview}
+      onCreate={setCreateKanji}
+    />
+  ) : null
   const side =
-    hasForms || wordKanjiLinks.length > 0 ? (
+    hasForms || wordPanel ? (
       <div className="side-stack">
-        <WordKanjiPanel
-          links={wordKanjiLinks}
-          onPreview={setKanjiPreview}
-          onCreate={setCreateKanji}
-        />
+        {wordPanel}
         {hasForms && <CardFormsView card={card} panel scriptMode={script} />}
       </div>
     ) : undefined
@@ -276,6 +308,25 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
           allowedTemplates={['kanji']}
           idPrefix="create-kanji"
           onClose={() => setCreateKanji(null)}
+        />
+      )}
+      {createBreakdownToken && (
+        <CardForm
+          deckId={card.deckId}
+          allowDeckChange
+          initialDeckId={card.deckId}
+          initialTemplate={createBreakdownToken.template}
+          initialFront={createBreakdownToken.front}
+          initialKanaForm={createBreakdownToken.kanaForm}
+          initialReading={createBreakdownToken.reading}
+          initialReadings={createBreakdownToken.readings}
+          allowedTemplates={
+            createBreakdownToken.template === 'kanji'
+              ? ['kanji']
+              : WORD_LIKE_USER_TEMPLATES
+          }
+          idPrefix="create-preview-breakdown-token"
+          onClose={() => setCreateBreakdownToken(null)}
         />
       )}
     </Modal>

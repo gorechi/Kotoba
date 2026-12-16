@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { CardPreview } from './CardPreview'
 import { makeCard, makeDeck } from '../test/factories'
 import type { Card, Deck } from '../types'
@@ -204,6 +204,49 @@ describe('CardPreview', () => {
     expect(screen.getByText('Когда коллега уходит домой')).toBeTruthy()
     expect(screen.getByText('こちらこそ')).toBeTruthy()
   })
+
+  it(
+    'показывает разбор фразы и открывает карточку слова',
+    async () => {
+      store.data.cards = [
+        makeCard({
+          id: 'otsukaresama',
+          deckId: 'deck-1',
+          template: 'word',
+          front: 'お疲れ様',
+          kanaForm: 'おつかれさま',
+          reading: 'otsukaresama',
+          meaning: 'Спасибо за работу',
+        }),
+      ]
+      const phrase = makeCard({
+        id: 'phrase-1',
+        deckId: 'deck-1',
+        template: 'phrase',
+        front: 'お疲れ様です',
+        reading: 'otsukaresama desu',
+        meaning: 'Спасибо за работу',
+      })
+
+      render(<CardPreview card={phrase} onClose={() => {}} />)
+
+      await waitFor(
+        () => {
+          const surfaces = Array.from(
+            document.querySelectorAll('.phrase-breakdown-surface'),
+          ).map((item) => item.textContent)
+          expect(surfaces).toEqual(['お疲れ様', 'です'])
+        },
+        { timeout: 10000 },
+      )
+
+      fireEvent.click(
+        document.querySelector('.phrase-breakdown-item') as HTMLElement,
+      )
+      expect(screen.getAllByRole('dialog')).toHaveLength(2)
+    },
+    15000,
+  )
 
   it('ставит кандзи выше форм прилагательного', () => {
     store.data.cards = [

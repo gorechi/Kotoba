@@ -779,6 +779,77 @@ describe('CardForm', () => {
     15000,
   )
 
+  it(
+    'показывает разбор фразы и создаёт карточку слова из правой панели',
+    async () => {
+      render(
+        <CardForm deckId="deck-1" initialTemplate="phrase" onClose={() => {}} />,
+      )
+
+      fireEvent.change(screen.getByLabelText('phraseForm.front'), {
+        target: { value: 'コーヒーを飲みます' },
+      })
+
+      await waitFor(
+        () => {
+          const surfaces = Array.from(
+            document.querySelectorAll('.phrase-breakdown-surface'),
+          ).map((item) => item.textContent)
+          expect(surfaces).toEqual(['コーヒー', '飲みます'])
+        },
+        { timeout: 10000 },
+      )
+      expect(document.querySelector('.phrase-breakdown-panel')?.textContent)
+        .not.toContain('を')
+
+      const drink = Array.from(
+        document.querySelectorAll('.phrase-breakdown-item'),
+      ).find((item) => item.textContent?.includes('飲みます')) as HTMLElement
+      fireEvent.click(drink)
+
+      const dialogs = screen.getAllByRole('dialog')
+      expect(dialogs).toHaveLength(2)
+      const nested = dialogs[1]
+      expect(
+        (within(nested).getByLabelText('cardForm.kanjiForm') as HTMLInputElement)
+          .value,
+      ).toBe('飲む')
+      expect(
+        (within(nested).getByLabelText('cardForm.front') as HTMLInputElement)
+          .value,
+      ).toBe('のむ')
+      expect(
+        (within(nested).getByLabelText('cardForm.reading') as HTMLInputElement)
+          .value,
+      ).toBe('nomu')
+    },
+    15000,
+  )
+
+  it(
+    'показывает разбор слов для многословного слова',
+    async () => {
+      render(
+        <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+      )
+
+      fireEvent.change(screen.getByLabelText('cardForm.kanjiForm'), {
+        target: { value: 'お疲れ様です' },
+      })
+
+      await waitFor(
+        () => {
+          const surfaces = Array.from(
+            document.querySelectorAll('.phrase-breakdown-surface'),
+          ).map((item) => item.textContent)
+          expect(surfaces).toEqual(['お疲れ様', 'です'])
+        },
+        { timeout: 10000 },
+      )
+    },
+    15000,
+  )
+
   it('редактирует карточку-фразу', async () => {
     const card = makeCard({
       id: 'phrase-1',

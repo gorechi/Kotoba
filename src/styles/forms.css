@@ -909,6 +909,128 @@
   flex: none;
 }
 
+.phrase-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phrase-breakdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+button.phrase-breakdown-item {
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+button.phrase-breakdown-item:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--surface-2);
+}
+
+.phrase-breakdown-item--missing {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
+.phrase-breakdown-item--missing:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.phrase-breakdown-item--static {
+  color: var(--muted);
+}
+
+.phrase-breakdown-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.phrase-breakdown-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.phrase-breakdown-surface {
+  font-family: var(--font-jp);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.phrase-breakdown-lemma {
+  color: var(--muted);
+  font-family: var(--font-jp);
+  font-size: 12px;
+}
+
+.phrase-breakdown-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.phrase-breakdown-pos {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.phrase-breakdown-meaning {
+  color: var(--text-soft);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.phrase-breakdown-missing {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.phrase-breakdown-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.phrase-breakdown-item > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.phrase-breakdown-loading {
+  margin: 0;
+}
+
 .field input.kanji-input {
   width: 112px;
   height: 112px;

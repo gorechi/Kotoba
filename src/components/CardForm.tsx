@@ -82,6 +82,7 @@ import { Select } from './Select'
 import { TagInput } from './TagInput'
 import { DuplicateCardsDialog, DuplicateDenyDialog } from './DuplicateCardsDialog'
 import { CardPreview } from './CardPreview'
+import { PhraseBreakdownPanel } from './PhraseBreakdownPanel'
 import { WordKanjiPanel } from './WordKanjiPanel'
 import { useGeneratedForms } from './useGeneratedForms'
 import { BaseFormSuggestion } from './card-form/BaseFormSuggestion'
@@ -90,6 +91,8 @@ import { KanjiCardSections } from './card-form/KanjiCardSections'
 import { TemplateCheckNotice } from './card-form/TemplateCheckNotice'
 import { useReadingSuggestions } from './useReadingSuggestions'
 import { usePhraseReading } from './usePhraseReading'
+import { usePhraseBreakdown } from './usePhraseBreakdown'
+import type { TextCardProposal } from '../lib/text-card'
 import { Modal } from './Modal'
 
 interface CardFormProps {
@@ -312,9 +315,12 @@ export function CardForm({
   )
   const [readingModes, setReadingModes] = useState<Record<string, KanaMode>>({})
   const [linkedPreview, setLinkedPreview] = useState<Card | null>(null)
+  const [breakdownPreview, setBreakdownPreview] = useState<Card | null>(null)
   const [addWordOpen, setAddWordOpen] = useState(false)
   const [kanjiPreview, setKanjiPreview] = useState<Card | null>(null)
   const [createKanji, setCreateKanji] = useState<string | null>(null)
+  const [createBreakdownToken, setCreateBreakdownToken] =
+    useState<TextCardProposal | null>(null)
   const [error, setError] = useState('')
   const linkedWords = useMemo(
     () => (isKanji ? linkedWordsForKanji(data.cards, front) : []),
@@ -338,6 +344,33 @@ export function CardForm({
       onCreate={setCreateKanji}
     />
   )
+  const breakdownText =
+    isPhrase ? front : isWordLike && template === 'word' ? wordFront : ''
+  const breakdown = usePhraseBreakdown(
+    breakdownText,
+    data.cards,
+    defaultTranscription,
+    selectedDeckId || undefined,
+    Boolean(breakdownText.trim()),
+  )
+  const usesBreakdown = isPhrase
+    ? Boolean(breakdownText.trim())
+    : isWordLike &&
+      template === 'word' &&
+      breakdown.tokens.length > 1
+  const breakdownPanel = usesBreakdown ? (
+    <PhraseBreakdownPanel
+      tokens={breakdown.tokens}
+      loading={breakdown.loading}
+      onPreview={setBreakdownPreview}
+      onCreate={setCreateBreakdownToken}
+    />
+  ) : null
+  const sideWordPanel = usesBreakdown
+    ? breakdownPanel
+    : wordKanjiLinks.length > 0
+      ? wordKanjiPanel
+      : null
   const [duplicateDialog, setDuplicateDialog] = useState<{
     mode: 'ask' | 'deny'
     cards: Card[]
@@ -1121,12 +1154,11 @@ export function CardForm({
   const hasSidePanel =
     templateUsesGeneratedForms(template) ||
     isKanji ||
-    wordKanjiLinks.length > 0
+    Boolean(sideWordPanel)
   const formsPanel = hasSidePanel ? (
     <CardFormSidePanel
       template={template}
-      wordKanjiPanel={wordKanjiPanel}
-      wordKanjiLinks={wordKanjiLinks}
+      wordKanjiPanel={sideWordPanel}
       formsMode={formsMode}
       front={front}
       mismatchNotice={mismatchNotice}
@@ -1601,6 +1633,34 @@ export function CardForm({
             (item) => item.id === linkedPreview.deckId,
           )}
           onClose={() => setLinkedPreview(null)}
+        />
+      )}
+      {breakdownPreview && (
+        <CardPreview
+          card={breakdownPreview}
+          deck={data.decks.find(
+            (item) => item.id === breakdownPreview.deckId,
+          )}
+          onClose={() => setBreakdownPreview(null)}
+        />
+      )}
+      {createBreakdownToken && (
+        <CardForm
+          deckId={selectedDeckId || deckId}
+          allowDeckChange
+          initialDeckId={selectedDeckId || deckId}
+          initialTemplate={createBreakdownToken.template}
+          initialFront={createBreakdownToken.front}
+          initialKanaForm={createBreakdownToken.kanaForm}
+          initialReading={createBreakdownToken.reading}
+          initialReadings={createBreakdownToken.readings}
+          allowedTemplates={
+            createBreakdownToken.template === 'kanji'
+              ? ['kanji']
+              : WORD_LIKE_USER_TEMPLATES
+          }
+          idPrefix="create-breakdown-token"
+          onClose={() => setCreateBreakdownToken(null)}
         />
       )}
       {addWordOpen && (

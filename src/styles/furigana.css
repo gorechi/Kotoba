@@ -46,10 +46,10 @@
    иначе строки сливаются в шум. */
 .text-reader .furigana::before,
 .translation-workspace-text .furigana::before {
-  color: color-mix(in srgb, var(--accent) 55%, var(--muted));
+  color: color-mix(in srgb, var(--accent) 68%, var(--muted));
 }
 
 .text-reader .furigana-fallback::after,
 .translation-workspace-text .furigana-fallback::after {
-  color: color-mix(in srgb, var(--accent) 55%, var(--muted));
+  color: color-mix(in srgb, var(--accent) 68%, var(--muted));
 }

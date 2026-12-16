@@ -387,11 +387,13 @@
 
 .phrase-answer-meta {
   margin: 22px auto 0;
-  max-width: 560px;
+  width: fit-content;
+  max-width: min(560px, 100%);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
+  text-align: left;
 }
 
 .phrase-answer-detail {

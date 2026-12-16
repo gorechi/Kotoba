@@ -741,6 +741,47 @@ describe('CardForm', () => {
     expect(created.kanjiForm).toBeUndefined()
   })
 
+  it(
+    'подставляет чтение фразы из токенов и показывает подсказку',
+    async () => {
+      render(
+        <CardForm deckId="deck-1" initialTemplate="phrase" onClose={() => {}} />,
+      )
+
+      fireEvent.change(screen.getByLabelText('phraseForm.front'), {
+        target: { value: 'お疲れ様です' },
+      })
+
+      await waitFor(
+        () => {
+          expect(
+            (screen.getByLabelText('cardForm.reading') as HTMLInputElement)
+              .value,
+          ).toBe('otsukaresamadesu')
+        },
+        { timeout: 10000 },
+      )
+
+      const trigger = document.querySelector(
+        '.reading-hint-trigger',
+      ) as HTMLElement | null
+      expect(trigger).toBeTruthy()
+      fireEvent.click(trigger as HTMLElement)
+      expect(screen.getByText('おつかれさまです')).toBeTruthy()
+
+      fireEvent.click(
+        document.querySelector('.reading-hint-option') as HTMLElement,
+      )
+      expect(
+        (screen.getByLabelText('phraseForm.front') as HTMLInputElement).value,
+      ).toBe('お疲れ様です')
+      expect(
+        (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+      ).toBe('otsukaresamadesu')
+    },
+    15000,
+  )
+
   it('редактирует карточку-фразу', async () => {
     const card = makeCard({
       id: 'phrase-1',

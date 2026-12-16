@@ -61,7 +61,7 @@ export function KanjiCardSections({
             {t('common.add')}
           </button>
         </div>
-        {readings.map((item, index) => {
+        {readings.map((item) => {
           const type = item.type ?? readingTypeFor(kanji, item.kana) ?? ''
           const unknownReading =
             kanjiKnown &&
@@ -90,7 +90,6 @@ export function KanjiCardSections({
                   guessKanaMode(item.kana, 'hiragana')
                 }
                 onModeChange={(mode) => onModeChange(item.id, mode)}
-                placeholder={index === 0 ? 'みず' : 'すい'}
                 maxLength={60}
                 ariaLabel={t('kanjiForm.readingKanaAria')}
                 compact

@@ -89,6 +89,7 @@ import { CardFormSidePanel } from './card-form/CardFormSidePanel'
 import { KanjiCardSections } from './card-form/KanjiCardSections'
 import { TemplateCheckNotice } from './card-form/TemplateCheckNotice'
 import { useReadingSuggestions } from './useReadingSuggestions'
+import { usePhraseReading } from './usePhraseReading'
 import { Modal } from './Modal'
 
 interface CardFormProps {
@@ -235,7 +236,11 @@ export function CardForm({
   )
   const wordFront = isWordLike ? primaryWord(front, kanjiForm) : front
   const readingSuggestionWord = !card && isWordLike ? wordFront : ''
-  const readingSuggestions = useReadingSuggestions(readingSuggestionWord)
+  const wordReadingSuggestions = useReadingSuggestions(readingSuggestionWord)
+  const phraseReadingSuggestions = usePhraseReading(front, isPhrase)
+  const readingSuggestions = isPhrase
+    ? phraseReadingSuggestions
+    : wordReadingSuggestions
   useEffect(() => {
     setReadingHintsOpen(false)
   }, [readingSuggestionWord])
@@ -345,8 +350,12 @@ export function CardForm({
   const frontRef = useRef<HTMLInputElement>(null)
   const savePendingRef = useRef(false)
 
+  const phraseReadingKana = isPhrase
+    ? phraseReadingSuggestions[0]?.kana ?? ''
+    : ''
+
   useEffect(() => {
-    if (isKanji || isPhrase) return
+    if (isKanji) return
     if (skipAutoReadingRef.current) {
       skipAutoReadingRef.current = false
       return
@@ -357,12 +366,28 @@ export function CardForm({
       setReading('')
       return
     }
+    if (isPhrase) {
+      if (!phraseReadingKana) return
+      setReading(
+        defaultTranscription === 'cyrillic'
+          ? toCyrillic(phraseReadingKana)
+          : toRomaji(phraseReadingKana).toLowerCase(),
+      )
+      return
+    }
     if (defaultTranscription === 'cyrillic') {
       setReading(toCyrillic(cleanFront))
     } else {
       setReading(suggestReading(cleanFront))
     }
-  }, [front, defaultTranscription, isKanji, isPhrase, card])
+  }, [
+    front,
+    defaultTranscription,
+    isKanji,
+    isPhrase,
+    card,
+    phraseReadingKana,
+  ])
 
   useEffect(() => {
     return () => {
@@ -666,6 +691,13 @@ export function CardForm({
       : toRomaji(kana).toLowerCase()
 
   const applyReadingSuggestion = (suggestion: DictionaryReading) => {
+    if (isPhrase) {
+      setReading(transcriptionFor(suggestion.kana))
+      setError('')
+      setReadingHintsOpen(false)
+      readingInputRef.current?.focus()
+      return
+    }
     const currentKanji =
       kanjiForm.trim() || (!isKanaOnly(front) ? front.trim() : '')
     if (currentKanji) setKanjiForm(currentKanji)
@@ -1182,7 +1214,6 @@ export function CardForm({
         onChange={changeFront}
         mode={frontMode}
         onModeChange={setFrontMode}
-        placeholder={t('cardForm.frontPlaceholder')}
         maxLength={80}
         autoFocus
         inputRef={frontRef}
@@ -1207,7 +1238,6 @@ export function CardForm({
         value={kanjiForm}
         onChange={(event) => changeKanjiForm(event.target.value)}
         onBlur={() => checkTemplate()}
-        placeholder={t('cardForm.kanjiFormPlaceholder')}
         maxLength={80}
         spellCheck={false}
       />
@@ -1228,11 +1258,6 @@ export function CardForm({
           id={`${idPrefix}-reading`}
           value={reading}
           onChange={(event) => changeReading(event.target.value)}
-          placeholder={
-            defaultTranscription === 'cyrillic'
-              ? t('cardForm.readingPlaceholderCyrillic')
-              : t('cardForm.readingPlaceholderRomaji')
-          }
           maxLength={120}
           spellCheck={false}
         />
@@ -1308,11 +1333,6 @@ export function CardForm({
         id={`${idPrefix}-meaning`}
         value={meaning}
         onChange={(event) => setMeaning(event.target.value)}
-        placeholder={t(
-          isPhrase
-            ? 'phraseForm.naturalPlaceholder'
-            : 'cardForm.meaningPlaceholder',
-        )}
         maxLength={isPhrase ? 240 : 160}
       />
     </div>
@@ -1327,7 +1347,6 @@ export function CardForm({
         className="jp-input"
         value={front}
         onChange={(event) => changeFront(event.target.value)}
-        placeholder={t('phraseForm.frontPlaceholder')}
         maxLength={240}
         autoFocus
         spellCheck={false}
@@ -1393,13 +1412,11 @@ export function CardForm({
         >
           <div className="card-preview">
             {isPhrase ? (
-              <div className="card-preview-phrase">
-                {front.trim() || t('phraseForm.frontPlaceholder')}
-              </div>
+              <div className="card-preview-phrase">{front.trim()}</div>
             ) : (
               <FitText
                 className="card-preview-jp"
-                text={wordFront.trim() || (isKanji ? '水' : 'あ')}
+                text={wordFront.trim()}
                 maxFontSize={56}
                 minFontSize={14}
               />
@@ -1456,7 +1473,6 @@ export function CardForm({
                     id={`${idPrefix}-literal`}
                     value={literal}
                     onChange={(event) => setLiteral(event.target.value)}
-                    placeholder={t('phraseForm.literalPlaceholder')}
                     maxLength={240}
                   />
                 </div>
@@ -1488,7 +1504,6 @@ export function CardForm({
                     id={`${idPrefix}-situation`}
                     value={situation}
                     onChange={(event) => setSituation(event.target.value)}
-                    placeholder={t('phraseForm.situationPlaceholder')}
                     maxLength={240}
                   />
                 </div>
@@ -1501,7 +1516,6 @@ export function CardForm({
                   id={`${idPrefix}-expected-response`}
                   value={expectedResponse}
                   onChange={(event) => setExpectedResponse(event.target.value)}
-                  placeholder={t('phraseForm.expectedResponsePlaceholder')}
                   maxLength={240}
                 />
               </div>
@@ -1519,7 +1533,6 @@ export function CardForm({
                   value={front}
                   onChange={(event) => changeFront(event.target.value)}
                   onBlur={() => checkTemplate()}
-                  placeholder="水"
                   maxLength={40}
                   autoFocus
                   spellCheck={false}
@@ -1533,7 +1546,6 @@ export function CardForm({
                   id={`${idPrefix}-meaning`}
                   value={meaning}
                   onChange={(event) => setMeaning(event.target.value)}
-                  placeholder={t('kanjiForm.meaningPlaceholder')}
                   maxLength={160}
                 />
               </div>
@@ -1559,7 +1571,6 @@ export function CardForm({
               id={`${idPrefix}-note`}
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              placeholder={t('cardForm.notePlaceholder')}
               rows={3}
               maxLength={400}
             />

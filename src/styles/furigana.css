@@ -7,6 +7,7 @@
   vertical-align: baseline;
   line-height: inherit;
   text-align: center;
+  white-space: nowrap;
 }
 
 /* Чтение позиционируется абсолютно: появление фуриганы не сдвигает

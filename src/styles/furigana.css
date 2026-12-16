@@ -5,7 +5,7 @@
   display: inline-block;
   position: relative;
   vertical-align: baseline;
-  line-height: inherit;
+  line-height: 1;
   text-align: center;
   white-space: nowrap;
 }
@@ -40,4 +40,16 @@
   color: var(--muted);
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* В сплошном тексте чтение должно отличаться от основного текста,
+   иначе строки сливаются в шум. */
+.text-reader .furigana::before,
+.translation-workspace-text .furigana::before {
+  color: color-mix(in srgb, var(--accent) 55%, var(--muted));
+}
+
+.text-reader .furigana-fallback::after,
+.translation-workspace-text .furigana-fallback::after {
+  color: color-mix(in srgb, var(--accent) 55%, var(--muted));
 }

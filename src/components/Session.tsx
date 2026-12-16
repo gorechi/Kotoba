@@ -25,7 +25,6 @@ import {
   type AnswerCheckResult,
 } from '../lib/answer-check'
 import { FitText } from './FitText'
-import { FuriganaText } from './FuriganaText'
 import { ReadingTypeBadge } from './ReadingTypeBadge'
 import { Icon } from './Icon'
 import { CardForm } from './CardForm'
@@ -179,13 +178,6 @@ export function Session({
     card && furiganaActive
       ? furiganaReadingForCard(card, frontPrimary)
       : ''
-  const frontContent = useMemo(
-    () =>
-      frontFuriganaReading ? (
-        <FuriganaText text={frontPrimary} reading={frontFuriganaReading} />
-      ) : undefined,
-    [frontFuriganaReading, frontPrimary],
-  )
   const writingDifficulty = data.settings.writingDifficulty
   const hasMeaning = Boolean(meaningText)
   const cardReading = card?.reading.trim() ?? ''
@@ -608,11 +600,15 @@ export function Session({
     if (isKanji) {
       return (
         <div className={`answer kanji-answer${writing ? ' answer-writing' : ''}`}>
+          {writing && frontFuriganaReading && (
+            <div className="face-furigana answer-furigana">
+              {frontFuriganaReading}
+            </div>
+          )}
           {writing && (
             <FitText
               className="answer-jp"
               text={frontPrimary}
-              content={frontContent}
               maxFontSize={110}
               minFontSize={20}
             />
@@ -641,11 +637,15 @@ export function Session({
     }
     return (
       <div className={`answer${writing ? ' answer-writing' : ''}`}>
+        {writing && frontFuriganaReading && (
+          <div className="face-furigana answer-furigana">
+            {frontFuriganaReading}
+          </div>
+        )}
         {writing && (
           <FitText
             className="answer-jp"
             text={frontPrimary}
-            content={frontContent}
             maxFontSize={110}
             minFontSize={20}
           />
@@ -950,10 +950,12 @@ export function Session({
                   </div>
                 ) : (
                   <>
+                    <div className="face-furigana">
+                      {furiganaActive ? frontFuriganaReading : ''}
+                    </div>
                     <FitText
                       className={`kana-front${isKanji ? ' kanji-front' : ''}`}
                       text={frontPrimary}
-                      content={frontContent}
                       maxFontSize={150}
                       minFontSize={18}
                     />

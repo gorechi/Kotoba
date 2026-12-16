@@ -312,12 +312,12 @@ describe('Session: ввод ответа', () => {
 })
 
 describe('Session: фуригана', () => {
-  it('показывает фуригану сразу в режиме «всегда»', () => {
+  it('показывает чтение в отдельном контейнере сразу в режиме «всегда»', () => {
     setup({ furigana: 'always' })
 
-    const ruby = document.querySelector('.furigana')
-    expect(ruby?.textContent).toBe('食')
-    expect(ruby?.getAttribute('data-furigana')).toBe('た')
+    const strip = document.querySelector('.face-furigana')
+    expect(strip?.textContent).toBe('たべる')
+    expect(document.querySelector('.face-front')?.textContent).toContain('食べる')
     expect(screen.queryByRole('button', { name: 'furigana.toggle' })).toBeNull()
   })
 
@@ -325,13 +325,12 @@ describe('Session: фуригана', () => {
     setup({ furigana: 'button' })
 
     const toggle = screen.getByRole('button', { name: 'furigana.toggle' })
-    expect(document.querySelector('.furigana')).toBeNull()
+    const strip = document.querySelector('.face-furigana')
+    expect(strip?.textContent).toBe('')
     fireEvent.click(toggle)
-    expect(document.querySelector('.furigana')?.getAttribute('data-furigana')).toBe(
-      'た',
-    )
+    expect(strip?.textContent).toBe('たべる')
     expect(document.querySelector('.flashcard')?.className).not.toContain('flipped')
     fireEvent.click(toggle)
-    expect(document.querySelector('.furigana')).toBeNull()
+    expect(strip?.textContent).toBe('')
   })
 })

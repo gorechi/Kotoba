@@ -695,7 +695,15 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
 
                       <div className="browser-row-main">
                         <div className="browser-row-top">
-                          <strong className="browser-front">{card.front}</strong>
+                          <strong
+                            className={`browser-front${
+                              card.template === 'phrase'
+                                ? ' browser-front--phrase'
+                                : ''
+                            }`}
+                          >
+                            {card.front}
+                          </strong>
                           <span className={`browser-status browser-status--${status}`}>
                             {t(STATUS_LABEL_KEY[status])}
                           </span>

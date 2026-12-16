@@ -30,7 +30,11 @@ export function cardSurfaces(
   card: Card,
   script: StudyScript = 'kanji',
 ): CardSurfaces {
-  if (card.template === 'kana' || card.template === 'kanji') {
+  if (
+    card.template === 'kana' ||
+    card.template === 'kanji' ||
+    card.template === 'phrase'
+  ) {
     return { primary: card.front }
   }
 
@@ -54,7 +58,13 @@ export function cardFormBase(
   card: Card,
   script: StudyScript = 'kanji',
 ): string {
-  if (card.template === 'kana' || card.template === 'kanji') return card.front
+  if (
+    card.template === 'kana' ||
+    card.template === 'kanji' ||
+    card.template === 'phrase'
+  ) {
+    return card.front
+  }
   if (script === 'kana') {
     return cardKanaSurface(card) || card.front
   }

@@ -11,9 +11,11 @@ import {
 import {
   cardTemplateName,
   isKanjiTemplate,
+  isPhraseTemplate,
   isWordLikeTemplate,
   templateUsesGeneratedForms,
 } from '../lib/card-templates'
+import { phrasePolitenessLabelKey } from '../lib/phrase-card'
 import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
 import { STATUS_LABEL_KEY, cardStatus } from '../lib/card-browser'
 import { dueLabel, formatDate } from '../lib/utils'
@@ -51,6 +53,7 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
     : ''
   const hasForms = templateUsesGeneratedForms(card.template)
   const isKanji = isKanjiTemplate(card.template)
+  const isPhrase = isPhraseTemplate(card.template)
   const linkedWords = isKanji
     ? linkedWordsForKanji(data.cards, card.front)
     : []
@@ -95,8 +98,10 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
       }
     >
       <div className="browser-preview">
-        <div className="browser-preview-front">
-          <span className="kana-char">
+        <div
+          className={`browser-preview-front${isPhrase ? ' phrase-preview-front' : ''}`}
+        >
+          <span className={`kana-char${isPhrase ? ' phrase-card-front' : ''}`}>
             {frontReading ? (
               <FuriganaText text={surfaces.primary} reading={frontReading} />
             ) : (
@@ -140,9 +145,23 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
             <strong>{card.reading || t('browser.noValue')}</strong>
           </div>
           <div>
-            <span>{t('browser.meaning')}</span>
+            <span>{t(isPhrase ? 'phraseForm.natural' : 'browser.meaning')}</span>
             <strong>{cardMeaning(card, t) || t('browser.noValue')}</strong>
           </div>
+          {isPhrase && (
+            <div>
+              <span>{t('phraseForm.literal')}</span>
+              <strong>{card.literal || t('browser.noValue')}</strong>
+            </div>
+          )}
+          {isPhrase && (
+            <div>
+              <span>{t('phraseForm.politeness')}</span>
+              <strong>
+                {t(phrasePolitenessLabelKey(card.politeness ?? 'neutral'))}
+              </strong>
+            </div>
+          )}
           <div>
             <span>{t('browser.status')}</span>
             <strong>{t(STATUS_LABEL_KEY[cardStatus(card, now)])}</strong>
@@ -169,6 +188,18 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
           </div>
         </div>
 
+        {isPhrase && card.situation && (
+          <div className="browser-preview-section">
+            <span>{t('phraseForm.situation')}</span>
+            <p>{card.situation}</p>
+          </div>
+        )}
+        {isPhrase && card.expectedResponse && (
+          <div className="browser-preview-section">
+            <span>{t('phraseForm.expectedResponse')}</span>
+            <p>{card.expectedResponse}</p>
+          </div>
+        )}
         {card.note && (
           <div className="browser-preview-section">
             <span>{t('browser.note')}</span>

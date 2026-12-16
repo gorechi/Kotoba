@@ -1025,6 +1025,19 @@
   font-size: 56px;
 }
 
+.card-preview-phrase {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 96px;
+  overflow: auto;
+  font-family: var(--font-jp);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .card-preview-answer {
   flex: 0 1 auto;
   min-width: 0;

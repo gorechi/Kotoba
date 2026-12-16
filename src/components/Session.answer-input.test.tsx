@@ -312,6 +312,33 @@ describe('Session: ввод ответа', () => {
   })
 })
 
+describe('Session: фразы', () => {
+  it('показывает фразу многострочно и контекст на обороте', () => {
+    const phrase = makeCard({
+      id: 'phrase-1',
+      deckId: 'deck-1',
+      template: 'phrase',
+      front: 'お疲れ様です',
+      reading: 'otsukaresama desu',
+      meaning: 'Спасибо за работу',
+      literal: 'Вы, должно быть, устали',
+      situation: 'Когда коллега уходит',
+      expectedResponse: 'こちらこそ',
+      politeness: 'polite',
+    })
+    setup({ cards: [phrase], readingInput: false })
+
+    expect(document.querySelector('.phrase-front')?.textContent).toBe(
+      'お疲れ様です',
+    )
+    fireEvent.click(document.querySelector('.flashcard') as Element)
+    expect(document.querySelector('.flashcard')?.className).toContain('flipped')
+    expect(screen.getByText('Спасибо за работу')).toBeTruthy()
+    expect(screen.getByText('Когда коллега уходит')).toBeTruthy()
+    expect(screen.getByText('phraseForm.politenessPolite')).toBeTruthy()
+  })
+})
+
 describe('Session: фуригана', () => {
   it('показывает чтение в отдельном контейнере сразу в режиме «всегда»', () => {
     setup({ furigana: 'always' })

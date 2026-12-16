@@ -39,6 +39,7 @@ import type {
   VerbFormKey,
   WritingDifficulty,
   CardTemplate,
+  PhrasePoliteness,
 } from '../types'
 import { freshSrs, resolveSrsSettings, STANDARD_SRS_SETTINGS } from './srs'
 import { uid } from './utils'
@@ -63,6 +64,7 @@ const THEMES: Theme[] = ['light', 'dark', 'system']
 const STUDY_MODES: StudyMode[] = ['reading', 'writing']
 const STUDY_SCRIPTS: StudyScript[] = ['kana', 'kanji', 'both']
 const FURIGANA_MODES: FuriganaMode[] = ['off', 'button', 'always']
+const PHRASE_POLITENESS: PhrasePoliteness[] = ['neutral', 'polite', 'rough']
 const TTS_AUTOPLAY: TtsAutoplay[] = ['off', 'reading', 'always']
 const WRITING_DIFFICULTIES: WritingDifficulty[] = ['normal', 'hard']
 const DAILY_GOAL_TYPES: DailyGoalType[] = ['reviews', 'minutes']
@@ -83,6 +85,7 @@ const CUSTOM_STUDY_KINDS: CustomStudyKind[] = [
   'word',
   'verb',
   'adjective',
+  'phrase',
 ]
 const AUTO_BACKUP_FREQUENCIES: AutoBackupFrequency[] = [
   'never',
@@ -301,15 +304,25 @@ function normalizeCard(
 
   // Явные формы важнее догадки. Если их нет, сохраняем написание как одну
   // из форм: кана-форма для каны, кандзи-форма для кандзи и смешанных слов.
+  // У фразы отдельных кана/кандзи-форм нет.
   let kanaForm = str(raw.kanaForm).trim()
   let kanjiForm = str(raw.kanjiForm).trim()
-  if (template === 'kanji') {
+  if (template === 'kanji' || template === 'phrase') {
     kanaForm = ''
     kanjiForm = ''
   } else if (!kanaForm && !kanjiForm) {
     if (detectKanaScript(front)) kanaForm = front
     else kanjiForm = front
   }
+
+  const literal = str(raw.literal).trim()
+  const situation = str(raw.situation).trim()
+  const expectedResponse = str(raw.expectedResponse).trim()
+  const politeness =
+    typeof raw.politeness === 'string' &&
+    PHRASE_POLITENESS.includes(raw.politeness as PhrasePoliteness)
+      ? (raw.politeness as PhrasePoliteness)
+      : undefined
 
   return {
     id: raw.id,
@@ -325,6 +338,10 @@ function normalizeCard(
     reading: str(raw.reading),
     meaning: str(raw.meaning),
     note: str(raw.note),
+    ...(literal ? { literal } : {}),
+    ...(situation ? { situation } : {}),
+    ...(expectedResponse ? { expectedResponse } : {}),
+    ...(politeness ? { politeness } : {}),
     observedForms: normalizeObservedForms(raw.observedForms),
     mnemonic: str(raw.mnemonic),
     tags: strArray(raw.tags),

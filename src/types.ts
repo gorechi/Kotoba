@@ -2,7 +2,10 @@ export type Rating = 'again' | 'hard' | 'good' | 'easy'
 export type Theme = 'light' | 'dark' | 'system'
 export type CardGroup = 'basic' | 'voiced' | 'custom'
 /** Шаблон карточки: как устроены её лицо и оборот. */
-export type CardTemplate = 'kana' | 'kanji' | 'word' | 'verb' | 'adjective'
+export type CardTemplate = 'kana' | 'kanji' | 'word' | 'verb' | 'adjective' | 'phrase'
+
+/** Вежливость фразы. */
+export type PhrasePoliteness = 'neutral' | 'polite' | 'rough'
 
 /** Класс японского глагола. */
 export type VerbClass = 'godan' | 'ichidan' | 'suru' | 'kuru'
@@ -186,6 +189,14 @@ export interface Card {
   meaning: string
   /** Пример, подсказка, заметка. */
   note: string
+  /** Дословный перевод для карточки-фразы. */
+  literal?: string
+  /** Ситуация употребления фразы. */
+  situation?: string
+  /** Ожидаемый ответ собеседника. */
+  expectedResponse?: string
+  /** Вежливость фразы. */
+  politeness?: PhrasePoliteness
   /** Встреченные формы слова, которых нет в стандартном наборе. */
   observedForms?: string[]
   /** Личная мнемоническая ассоциация для запоминания символа. */

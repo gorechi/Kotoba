@@ -8,9 +8,10 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   'word',
   'verb',
   'adjective',
+  'phrase',
 ]
 
-type CardTemplateScript = 'kana' | 'kanji' | 'word'
+type CardTemplateScript = 'kana' | 'kanji' | 'word' | 'phrase'
 
 /** Шаблоны, для которых есть проверка слова по словарю. */
 type CheckedCardTemplate = 'kanji' | 'verb' | 'adjective'
@@ -96,6 +97,16 @@ export const CARD_TEMPLATE_CAPABILITIES: Record<
     detection: 'forms',
     kanjiLinks: true,
   },
+  phrase: {
+    user: true,
+    script: 'phrase',
+    kanaForm: false,
+    kanjiForm: false,
+    readings: false,
+    forms: null,
+    detection: 'none',
+    kanjiLinks: false,
+  },
 }
 
 export function cardTemplateCapabilities(
@@ -111,6 +122,10 @@ export function isWordLikeTemplate(template: CardTemplate): boolean {
 
 export function isKanjiTemplate(template: CardTemplate): boolean {
   return cardTemplateCapabilities(template).script === 'kanji'
+}
+
+export function isPhraseTemplate(template: CardTemplate): boolean {
+  return cardTemplateCapabilities(template).script === 'phrase'
 }
 
 export function templateUsesGeneratedForms(template: CardTemplate): boolean {

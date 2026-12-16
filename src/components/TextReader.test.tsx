@@ -5,11 +5,13 @@ import { TextReader } from './TextReader'
 import { createTextDocument } from '../lib/texts'
 import { tokenizeText } from '../lib/analysis/text-tokens'
 import { makeCard, makeData, makeDeck, makeSettings } from '../test/factories'
+import type { Card } from '../types'
 
 const { store } = vi.hoisted(() => ({
   store: {
     data: null as unknown,
     update: vi.fn(),
+    trackWork: vi.fn(),
   },
 }))
 
@@ -494,6 +496,47 @@ describe('TextReader', () => {
     expect(
       screen.getByLabelText('cardForm.template').textContent,
     ).toContain('kanji')
+  })
+
+  it('создаёт карточку-фразу из выделенного текста', async () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Фразы', defaultTemplate: 'phrase' })
+    const text = createTextDocument('Текст', 'お疲れ様です。', 1)
+    store.data = makeData({ texts: [text], decks: [deck] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const range = document.createRange()
+    range.selectNodeContents(article)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createPhrase'))
+
+    const deckTrigger = screen.getByLabelText('texts.createCardDeck')
+    fireEvent.click(deckTrigger)
+    fireEvent.click(screen.getByRole('option', { name: 'Фразы' }))
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    fireEvent.change(screen.getByLabelText('phraseForm.natural'), {
+      target: { value: 'Спасибо за работу' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: Card[]
+    }
+    const created = update(store.data).cards.find(
+      (card) => card.template === 'phrase',
+    )
+    expect(created).toMatchObject({
+      template: 'phrase',
+      front: 'お疲れ様です。',
+      meaning: 'Спасибо за работу',
+      note: 'お疲れ様です。',
+    })
   })
 
   it('не предлагает карточку для смеси кандзи и каны', () => {

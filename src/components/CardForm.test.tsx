@@ -693,6 +693,99 @@ describe('CardForm', () => {
     expect(store.update).not.toHaveBeenCalled()
   })
 
+  it('сохраняет карточку-фразу с контекстными полями', async () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="phrase" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('phraseForm.front'), {
+      target: { value: 'お疲れ様です' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.reading'), {
+      target: { value: 'otsukaresama desu' },
+    })
+    fireEvent.change(screen.getByLabelText('phraseForm.natural'), {
+      target: { value: 'Спасибо за работу' },
+    })
+    fireEvent.change(screen.getByLabelText('phraseForm.literal'), {
+      target: { value: 'Вы, должно быть, устали' },
+    })
+    fireEvent.change(screen.getByLabelText('phraseForm.situation'), {
+      target: { value: 'Когда коллега уходит домой' },
+    })
+    fireEvent.change(screen.getByLabelText('phraseForm.expectedResponse'), {
+      target: { value: 'こちらこそ' },
+    })
+    fireEvent.change(screen.getByLabelText('cardForm.note'), {
+      target: { value: 'Формула вежливости' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: Card[]
+    }
+    const created = update(store.data).cards[0]
+    expect(created).toMatchObject({
+      template: 'phrase',
+      front: 'お疲れ様です',
+      reading: 'otsukaresama desu',
+      meaning: 'Спасибо за работу',
+      literal: 'Вы, должно быть, устали',
+      situation: 'Когда коллега уходит домой',
+      expectedResponse: 'こちらこそ',
+      politeness: 'neutral',
+      note: 'Формула вежливости',
+    })
+    expect(created.kanaForm).toBeUndefined()
+    expect(created.kanjiForm).toBeUndefined()
+  })
+
+  it('редактирует карточку-фразу', async () => {
+    const card = makeCard({
+      id: 'phrase-1',
+      deckId: 'deck-1',
+      template: 'phrase',
+      front: 'お疲れ様です',
+      reading: 'otsukaresama desu',
+      meaning: 'Спасибо за работу',
+      literal: 'Вы, должно быть, устали',
+      situation: 'Когда коллега уходит',
+      expectedResponse: 'お疲れ様です',
+      politeness: 'polite',
+    })
+    store.data.decks = [makeDeck({ id: 'deck-1' })]
+    store.data.cards = [card]
+
+    render(
+      <CardForm deckId="deck-1" card={card} onClose={() => {}} />,
+    )
+
+    expect(
+      (screen.getByLabelText('phraseForm.front') as HTMLInputElement).value,
+    ).toBe('お疲れ様です')
+    expect(
+      (screen.getByLabelText('phraseForm.literal') as HTMLInputElement).value,
+    ).toBe('Вы, должно быть, устали')
+    expect(
+      screen.getByLabelText('phraseForm.politeness').textContent,
+    ).toContain('phraseForm.politenessPolite')
+
+    fireEvent.change(screen.getByLabelText('phraseForm.literal'), {
+      target: { value: 'Буквально: вы устали' },
+    })
+    fireEvent.click(screen.getByText('common.save'))
+
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: Card[]
+    }
+    expect(update(store.data).cards[0]).toMatchObject({
+      literal: 'Буквально: вы устали',
+      politeness: 'polite',
+    })
+  })
+
   it('сохраняет кану и написание кандзи в одной карточке', async () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,

@@ -19,7 +19,7 @@ export interface TextCardProposal {
 }
 
 interface DeckGroup {
-  id: 'kanji' | 'verb' | 'adjective' | 'word' | 'other'
+  id: 'kanji' | 'verb' | 'adjective' | 'word' | 'phrase' | 'other'
   labelKey: string
   decks: Deck[]
 }
@@ -153,6 +153,21 @@ export function deckGroupsForCard(
       'texts.deckGroupKanji',
       active.filter((deck) => deck.defaultTemplate === 'kanji'),
     )
+  }
+
+  if (template === 'phrase') {
+    return [
+      ...group(
+        'phrase',
+        'texts.deckGroupPhrase',
+        active.filter((deck) => deck.defaultTemplate === 'phrase'),
+      ),
+      ...group(
+        'other',
+        'texts.deckGroupOther',
+        active.filter((deck) => deck.defaultTemplate !== 'phrase'),
+      ),
+    ]
   }
 
   if (template === 'verb' || template === 'adjective') {

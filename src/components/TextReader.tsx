@@ -94,6 +94,7 @@ interface CardTarget {
   kanaForm?: string
   reading?: string
   readings?: CardReading[]
+  note?: string
 }
 
 interface PopoverState {
@@ -139,6 +140,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
+    note?: string
   } | null>(null)
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
@@ -443,6 +445,34 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     setSelectionMenu(null)
   }
 
+  const openPhrasePicker = () => {
+    if (!selectionMenu) return
+    const template: CardTemplate = 'phrase'
+    const groups = deckGroupsForCard(template, availableDecks)
+    if (groups.length === 0) {
+      setError(t('texts.noSuitableDecks'))
+      setSelectionMenu(null)
+      return
+    }
+    const sourceSentence =
+      sentences.find(
+        (sentence) =>
+          sentence.start <= selectionMenu.start &&
+          selectionMenu.end <= sentence.end,
+      )?.text ?? selectionMenu.text
+    setError(null)
+    setTargetDeckId('')
+    setCardTarget({
+      start: selectionMenu.start,
+      end: selectionMenu.end,
+      surface: selectionMenu.text,
+      front: selectionMenu.text,
+      template,
+      note: sourceSentence,
+    })
+    setSelectionMenu(null)
+  }
+
   const startCard = () => {
     if (!cardTarget || !targetDeckId) return
     setManualRange({ start: cardTarget.start, end: cardTarget.end })
@@ -453,6 +483,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       kanaForm: cardTarget.kanaForm,
       reading: cardTarget.reading,
       readings: cardTarget.readings,
+      note: cardTarget.note,
     })
     setCardTarget(null)
     window.getSelection()?.removeAllRanges()
@@ -995,9 +1026,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 <span>{t('contextMenu.copy')}</span>
                 <kbd>Ctrl+C</kbd>
               </button>
-              {(showGlosses || selectionKind) && (
-                <div className="context-menu-separator" role="separator" />
-              )}
+              <div className="context-menu-separator" role="separator" />
               {showGlosses && (
                 <button
                   type="button"
@@ -1020,6 +1049,15 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                   <Icon name="plus" size={14} />
                 </button>
               )}
+              <button
+                type="button"
+                role="menuitem"
+                className="context-menu-item"
+                onClick={openPhrasePicker}
+              >
+                <span>{t('texts.createPhrase')}</span>
+                <Icon name="plus" size={14} />
+              </button>
             </div>
           )}
 
@@ -1240,6 +1278,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         <CardForm
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
+          initialNote={cardForm.note}
           initialKanaForm={cardForm.kanaForm}
           initialReading={cardForm.reading}
           initialReadings={cardForm.readings}

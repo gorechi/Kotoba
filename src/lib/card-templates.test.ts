@@ -56,16 +56,33 @@ describe('возможности шаблонов', () => {
     expect(templateUsesGeneratedForms('word')).toBe(false)
   })
 
+  it('фраза — пользовательский шаблон без форм и проверки', () => {
+    const phrase = cardTemplateCapabilities('phrase')
+    expect(phrase.user).toBe(true)
+    expect(phrase.script).toBe('phrase')
+    expect(phrase.forms).toBeNull()
+    expect(phrase.readings).toBe(false)
+    expect(isWordLikeTemplate('phrase')).toBe(false)
+    expect(isKanjiTemplate('phrase')).toBe(false)
+  })
+
   it('проверка по словарю включена только там, где есть что проверять', () => {
     expect(isCheckedCardTemplate('kana')).toBe(false)
     expect(isCheckedCardTemplate('word')).toBe(false)
+    expect(isCheckedCardTemplate('phrase')).toBe(false)
     expect(isCheckedCardTemplate('kanji')).toBe(true)
     expect(isCheckedCardTemplate('verb')).toBe(true)
     expect(isCheckedCardTemplate('adjective')).toBe(true)
   })
 
   it('списки шаблонов выводятся из возможностей', () => {
-    expect(USER_CARD_TEMPLATES).toEqual(['kanji', 'word', 'verb', 'adjective'])
+    expect(USER_CARD_TEMPLATES).toEqual([
+      'kanji',
+      'word',
+      'verb',
+      'adjective',
+      'phrase',
+    ])
     expect(WORD_LIKE_USER_TEMPLATES).toEqual(['word', 'verb', 'adjective'])
   })
 

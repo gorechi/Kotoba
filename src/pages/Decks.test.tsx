@@ -73,7 +73,7 @@ describe('Decks', () => {
     expect(screen.getByText('Кандзи N5')).toBeTruthy()
     expect(screen.queryByText('Хирагана')).toBeNull()
     expect(screen.queryByText('Слова')).toBeNull()
-    expect(screen.getAllByRole('tab')).toHaveLength(5)
+    expect(screen.getAllByRole('tab')).toHaveLength(6)
     expect(
       screen
         .getByRole('tab', { name: 'decks.tab.kanji' })

@@ -1005,3 +1005,57 @@ describe('normalizeImported', () => {
     expect(imported.cards[0].kanaForm).toBe('ねこ')
   })
 })
+
+describe('normalizeData: карточки-фразы', () => {
+  it('сохраняет контекстные поля и очищает формы слова', () => {
+    const data = normalizeData({
+      decks: [makeDeck({ id: 'custom', name: 'Custom' })],
+      cards: [
+        {
+          id: 'phrase-1',
+          deckId: 'custom',
+          template: 'phrase',
+          front: 'お疲れ様です',
+          kanaForm: 'おつかれさまです',
+          kanjiForm: 'お疲れ様です',
+          reading: 'otsukaresama desu',
+          meaning: 'Спасибо за работу',
+          literal: 'Вы, должно быть, устали',
+          situation: 'Когда коллега уходит',
+          expectedResponse: 'こちらこそ',
+          politeness: 'polite',
+          note: 'Формула вежливости',
+        },
+      ],
+    })
+    const card = data.cards.find((item) => item.id === 'phrase-1')
+    expect(card).toMatchObject({
+      template: 'phrase',
+      front: 'お疲れ様です',
+      literal: 'Вы, должно быть, устали',
+      situation: 'Когда коллега уходит',
+      expectedResponse: 'こちらこそ',
+      politeness: 'polite',
+    })
+    expect(card?.kanaForm).toBeUndefined()
+    expect(card?.kanjiForm).toBeUndefined()
+  })
+
+  it('игнорирует неизвестную вежливость фразы', () => {
+    const data = normalizeData({
+      decks: [makeDeck({ id: 'custom', name: 'Custom' })],
+      cards: [
+        {
+          id: 'phrase-2',
+          deckId: 'custom',
+          template: 'phrase',
+          front: 'やあ',
+          politeness: 'weird',
+        },
+      ],
+    })
+    expect(
+      data.cards.find((item) => item.id === 'phrase-2')?.politeness,
+    ).toBeUndefined()
+  })
+})

@@ -66,6 +66,7 @@ const ACCENTS: Record<CardTemplate, string> = {
   word: '#3F7D62',
   verb: '#B06A2E',
   adjective: '#8A5FA8',
+  phrase: '#4F7C8A',
 }
 
 type DuplicateAction = 'skip' | 'update' | 'add'

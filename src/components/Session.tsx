@@ -9,7 +9,8 @@ import {
   furiganaReadingForCard,
   furiganaVisible,
 } from '../lib/furigana'
-import { isKanjiTemplate } from '../lib/card-templates'
+import { isKanjiTemplate, isPhraseTemplate } from '../lib/card-templates'
+import { phrasePolitenessLabelKey } from '../lib/phrase-card'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
 import { requeueAgain } from '../lib/session-queue'
@@ -171,6 +172,7 @@ export function Session({
         : t('session.deckFallback')
   const total = Math.max(1, queue.length)
   const isKanji = card ? isKanjiTemplate(card.template) : false
+  const isPhrase = card ? isPhraseTemplate(card.template) : false
   const isWriting = mode === 'writing'
   const furiganaMode = data.settings.furigana ?? 'off'
   const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
@@ -597,6 +599,44 @@ export function Session({
 
   const renderAnswerBody = (writing: boolean) => {
     if (!card) return null
+    if (isPhrase) {
+      return (
+        <div className={`answer phrase-answer${writing ? ' answer-writing' : ''}`}>
+          {writing && <div className="phrase-answer-front">{frontPrimary}</div>}
+          {card.reading && (
+            <div className="answer-reading">{card.reading}</div>
+          )}
+          {meaningText && (
+            <div className="answer-meaning">{meaningText}</div>
+          )}
+          {card.literal && (
+            <div className="phrase-answer-detail">
+              <span>{t('phraseForm.literal')}</span>
+              <strong>{card.literal}</strong>
+            </div>
+          )}
+          <div className="phrase-answer-detail">
+            <span>{t('phraseForm.politeness')}</span>
+            <strong>
+              {t(phrasePolitenessLabelKey(card.politeness ?? 'neutral'))}
+            </strong>
+          </div>
+          {card.situation && (
+            <div className="phrase-answer-detail">
+              <span>{t('phraseForm.situation')}</span>
+              <strong>{card.situation}</strong>
+            </div>
+          )}
+          {card.expectedResponse && (
+            <div className="phrase-answer-detail">
+              <span>{t('phraseForm.expectedResponse')}</span>
+              <strong>{card.expectedResponse}</strong>
+            </div>
+          )}
+          {card.note && <p className="answer-note">{card.note}</p>}
+        </div>
+      )
+    }
     if (isKanji) {
       return (
         <div className={`answer kanji-answer${writing ? ' answer-writing' : ''}`}>
@@ -953,12 +993,16 @@ export function Session({
                     <div className="face-furigana">
                       {furiganaActive ? frontFuriganaReading : ''}
                     </div>
-                    <FitText
-                      className={`kana-front${isKanji ? ' kanji-front' : ''}`}
-                      text={frontPrimary}
-                      maxFontSize={150}
-                      minFontSize={18}
-                    />
+                    {isPhrase ? (
+                      <div className="phrase-front">{frontPrimary}</div>
+                    ) : (
+                      <FitText
+                        className={`kana-front${isKanji ? ' kanji-front' : ''}`}
+                        text={frontPrimary}
+                        maxFontSize={150}
+                        minFontSize={18}
+                      />
+                    )}
                     {frontSecondary && (
                       <div className="face-secondary">{frontSecondary}</div>
                     )}

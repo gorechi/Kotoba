@@ -179,6 +179,32 @@ describe('CardPreview', () => {
     expect(containerRuby()).toMatchObject({ text: '水', reading: 'みず' })
   })
 
+  it('показывает многострочную карточку-фразу и её контекст', () => {
+    const card = makeCard({
+      id: 'phrase-1',
+      deckId: 'deck-1',
+      template: 'phrase',
+      front: 'お疲れ様です',
+      reading: 'otsukaresama desu',
+      meaning: 'Спасибо за работу',
+      literal: 'Вы, должно быть, устали',
+      situation: 'Когда коллега уходит домой',
+      expectedResponse: 'こちらこそ',
+      politeness: 'polite',
+    })
+
+    render(<CardPreview card={card} onClose={() => {}} />)
+
+    const front = document.querySelector('.phrase-card-front')
+    expect(front?.textContent).toBe('お疲れ様です')
+    expect(screen.getByText('phraseForm.literal')).toBeTruthy()
+    expect(screen.getByText('Вы, должно быть, устали')).toBeTruthy()
+    expect(screen.getByText('phraseForm.politeness')).toBeTruthy()
+    expect(screen.getByText('phraseForm.politenessPolite')).toBeTruthy()
+    expect(screen.getByText('Когда коллега уходит домой')).toBeTruthy()
+    expect(screen.getByText('こちらこそ')).toBeTruthy()
+  })
+
   it('ставит кандзи выше форм прилагательного', () => {
     store.data.cards = [
       makeCard({

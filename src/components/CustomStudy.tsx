@@ -66,6 +66,7 @@ const KIND_LABEL_KEYS: Record<Exclude<CustomStudyKind, 'all'>, string> = {
   word: 'customStudy.typeWord',
   verb: 'customStudy.typeVerb',
   adjective: 'customStudy.typeAdjective',
+  phrase: 'customStudy.typePhrase',
 }
 
 export function CustomStudy({
@@ -459,6 +460,7 @@ export function CustomStudy({
                   <option value="word">{t('customStudy.typeWord')}</option>
                   <option value="verb">{t('customStudy.typeVerb')}</option>
                   <option value="adjective">{t('customStudy.typeAdjective')}</option>
+                  <option value="phrase">{t('customStudy.typePhrase')}</option>
                 </Select>
               </div>
 

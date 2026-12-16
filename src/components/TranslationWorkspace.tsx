@@ -135,6 +135,7 @@ function TranslationRow({
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
+    note?: string
   } | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
   const [cardForm, setCardForm] = useState<{
@@ -144,6 +145,7 @@ function TranslationRow({
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
+    note?: string
   } | null>(null)
   const [cardError, setCardError] = useState<string | null>(null)
   const [createdCard, setCreatedCard] = useState<string | null>(null)
@@ -415,6 +417,27 @@ function TranslationRow({
     })
   }
 
+  const openPhrasePicker = () => {
+    if (!menu) return
+    const groups = deckGroupsForCard('phrase', availableDecks)
+    if (groups.length === 0) {
+      setCardError(t('texts.noSuitableDecks'))
+      setMenu(null)
+      return
+    }
+    setCardError(null)
+    setCreatedCard(null)
+    setWordHint(null)
+    setTargetDeckId('')
+    setCardTarget({
+      surface: menu.text,
+      front: menu.text,
+      template: 'phrase',
+      note: sentence.text,
+    })
+    setMenu(null)
+  }
+
   const startCard = () => {
     if (!cardTarget || !targetDeckId) return
     setCardForm({
@@ -424,6 +447,7 @@ function TranslationRow({
       kanaForm: cardTarget.kanaForm,
       reading: cardTarget.reading,
       readings: cardTarget.readings,
+      note: cardTarget.note,
     })
     setCardTarget(null)
   }
@@ -719,6 +743,14 @@ function TranslationRow({
                   <span>{t('texts.createCard')}</span>
                   <Icon name="plus" size={14} />
                 </button>
+                <button
+                  type="button"
+                  className="context-menu-item"
+                  onClick={openPhrasePicker}
+                >
+                  <span>{t('texts.createPhrase')}</span>
+                  <Icon name="plus" size={14} />
+                </button>
               </>
             )}
           </div>
@@ -783,6 +815,7 @@ function TranslationRow({
         <CardForm
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
+          initialNote={cardForm.note}
           initialKanaForm={cardForm.kanaForm}
           initialReading={cardForm.reading}
           initialReadings={cardForm.readings}

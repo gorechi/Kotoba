@@ -14,6 +14,7 @@ import type {
   CardReading,
   CardTemplate,
   KanjiReadingType,
+  PhrasePoliteness,
   VerbClass,
   VerbFormKey,
 } from '../types'
@@ -27,10 +28,12 @@ import {
   cardTemplateCapabilities,
   cardTemplateName,
   isKanjiTemplate,
+  isPhraseTemplate,
   isWordLikeTemplate,
   templateUsesGeneratedForms,
   isCheckedCardTemplate,
 } from '../lib/card-templates'
+import { PHRASE_POLITENESS_OPTIONS } from '../lib/phrase-card'
 import { linkedWordsForKanji, kanjiCardsForWord } from '../lib/card-links'
 import {
   formValuesForCard,
@@ -167,6 +170,7 @@ export function CardForm({
     !card && rawStartTemplate === 'kana' ? 'word' : rawStartTemplate,
   )
   const isKanji = isKanjiTemplate(template)
+  const isPhrase = isPhraseTemplate(template)
   const isWordLike = isWordLikeTemplate(template)
   const [front, setFront] = useState(
     isWordLike ? startValues.main : startFront,
@@ -179,6 +183,14 @@ export function CardForm({
   )
   const [meaning, setMeaning] = useState(() => (card ? cardMeaning(card, t) : ''))
   const [note, setNote] = useState(card?.note ?? initialNote ?? '')
+  const [literal, setLiteral] = useState(card?.literal ?? '')
+  const [situation, setSituation] = useState(card?.situation ?? '')
+  const [expectedResponse, setExpectedResponse] = useState(
+    card?.expectedResponse ?? '',
+  )
+  const [politeness, setPoliteness] = useState<PhrasePoliteness>(
+    card?.politeness ?? 'neutral',
+  )
   const [tags, setTags] = useState<string[]>(card?.tags ?? [])
   const [observedForms, setObservedForms] = useState<string[]>(
     card?.observedForms ?? [],
@@ -305,14 +317,14 @@ export function CardForm({
   )
   const wordKanjiLinks = useMemo(
     () =>
-      isKanji
+      isKanji || isPhrase
         ? []
         : kanjiCardsForWord(
             data.cards,
             wordFront,
             selectedDeckId || undefined,
           ),
-    [data.cards, wordFront, isKanji, selectedDeckId],
+    [data.cards, wordFront, isKanji, isPhrase, selectedDeckId],
   )
   const wordKanjiPanel = (
     <WordKanjiPanel
@@ -334,7 +346,7 @@ export function CardForm({
   const savePendingRef = useRef(false)
 
   useEffect(() => {
-    if (isKanji) return
+    if (isKanji || isPhrase) return
     if (skipAutoReadingRef.current) {
       skipAutoReadingRef.current = false
       return
@@ -350,7 +362,7 @@ export function CardForm({
     } else {
       setReading(suggestReading(cleanFront))
     }
-  }, [front, defaultTranscription, isKanji, card])
+  }, [front, defaultTranscription, isKanji, isPhrase, card])
 
   useEffect(() => {
     return () => {
@@ -799,6 +811,15 @@ export function CardForm({
             : undefined
         : card?.adjectiveForms
 
+    const phraseFields = isPhrase
+      ? {
+          literal: literal.trim() || undefined,
+          situation: situation.trim() || undefined,
+          expectedResponse: expectedResponse.trim() || undefined,
+          politeness,
+        }
+      : null
+
     const createdCard: Card | null = card
       ? null
       : {
@@ -815,6 +836,7 @@ export function CardForm({
           reading: cleanReading,
           meaning: nextMeaning,
           note: note.trim(),
+          ...(phraseFields ?? {}),
           observedForms: observedForms.length ? observedForms : undefined,
           mnemonic: '',
           tags,
@@ -829,28 +851,36 @@ export function CardForm({
       if (card) {
         return {
           ...current,
-          cards: current.cards.map((item) =>
-            item.id === card.id
-              ? {
-                  ...item,
-                  template,
-                  verbClass: savedVerbClass,
-                  verbForms: savedVerbForms,
-                  adjectiveClass: savedAdjectiveClass,
-                  adjectiveForms: savedAdjectiveForms,
-                  front: cleanFront,
-                  kanaForm: isWordLike ? savedForms.kanaForm : undefined,
-                  kanjiForm: isWordLike ? savedForms.kanjiForm : undefined,
-                  reading: cleanReading,
-                  meaning: nextMeaning,
-                  note: note.trim(),
-                  observedForms: observedForms.length ? observedForms : undefined,
-                  tags,
-                  script: detectKanaScript(cleanFront) ?? undefined,
-                  readings: savedReadings,
-                }
-              : item,
-          ),
+          cards: current.cards.map((item) => {
+            if (item.id !== card.id) return item
+            const updated: Card = {
+              ...item,
+              template,
+              verbClass: savedVerbClass,
+              verbForms: savedVerbForms,
+              adjectiveClass: savedAdjectiveClass,
+              adjectiveForms: savedAdjectiveForms,
+              front: cleanFront,
+              kanaForm: isWordLike ? savedForms.kanaForm : undefined,
+              kanjiForm: isWordLike ? savedForms.kanjiForm : undefined,
+              reading: cleanReading,
+              meaning: nextMeaning,
+              note: note.trim(),
+              observedForms: observedForms.length ? observedForms : undefined,
+              tags,
+              script: detectKanaScript(cleanFront) ?? undefined,
+              readings: savedReadings,
+            }
+            if (phraseFields) {
+              Object.assign(updated, phraseFields)
+            } else {
+              delete updated.literal
+              delete updated.situation
+              delete updated.expectedResponse
+              delete updated.politeness
+            }
+            return updated
+          }),
         }
       }
       if (!createdCard) return current
@@ -872,6 +902,10 @@ export function CardForm({
     setReading('')
     setMeaning('')
     setNote('')
+    setLiteral('')
+    setSituation('')
+    setExpectedResponse('')
+    setPoliteness('neutral')
     setError('')
     setObservedForms([])
     setBaseCandidates([])
@@ -887,7 +921,7 @@ export function CardForm({
   }
 
   const save = async (keepOpen: boolean) => {
-    const mainForm = isKanji
+    const mainForm = isKanji || isPhrase
       ? front.trim()
       : finalizeKanaInput(front, frontMode).trim()
     const savedForms = formsForSave(mainForm, kanjiForm)
@@ -1266,15 +1300,43 @@ export function CardForm({
 
   const meaningField = (
     <div className="field">
-      <label htmlFor={`${idPrefix}-meaning`}>{t('cardForm.meaning')}</label>
+      <label htmlFor={`${idPrefix}-meaning`}>
+        {t(isPhrase ? 'phraseForm.natural' : 'cardForm.meaning')}
+      </label>
       <input
         ref={meaningRef}
         id={`${idPrefix}-meaning`}
         value={meaning}
         onChange={(event) => setMeaning(event.target.value)}
-        placeholder={t('cardForm.meaningPlaceholder')}
-        maxLength={160}
+        placeholder={t(
+          isPhrase
+            ? 'phraseForm.naturalPlaceholder'
+            : 'cardForm.meaningPlaceholder',
+        )}
+        maxLength={isPhrase ? 240 : 160}
       />
+    </div>
+  )
+
+  const phraseFrontField = (
+    <div className="field is-required">
+      <label htmlFor={`${idPrefix}-front`}>{t('phraseForm.front')}</label>
+      <input
+        ref={frontRef}
+        id={`${idPrefix}-front`}
+        className="jp-input"
+        value={front}
+        onChange={(event) => changeFront(event.target.value)}
+        placeholder={t('phraseForm.frontPlaceholder')}
+        maxLength={240}
+        autoFocus
+        spellCheck={false}
+      />
+      {requireContain && (
+        <p className="field-hint">
+          {t('cardForm.requireContainHint', { value: requireContain })}
+        </p>
+      )}
     </div>
   )
 
@@ -1330,12 +1392,18 @@ export function CardForm({
           onKeyDown={handleKeyDown}
         >
           <div className="card-preview">
-            <FitText
-              className="card-preview-jp"
-              text={wordFront.trim() || (isKanji ? '水' : 'あ')}
-              maxFontSize={56}
-              minFontSize={14}
-            />
+            {isPhrase ? (
+              <div className="card-preview-phrase">
+                {front.trim() || t('phraseForm.frontPlaceholder')}
+              </div>
+            ) : (
+              <FitText
+                className="card-preview-jp"
+                text={wordFront.trim() || (isKanji ? '水' : 'あ')}
+                maxFontSize={56}
+                minFontSize={14}
+              />
+            )}
             <span className="card-preview-answer">
               {previewAnswer || t('cardForm.previewPlaceholder')}
             </span>
@@ -1374,7 +1442,71 @@ export function CardForm({
             templateField
           )}
 
-          {isKanji ? (
+          {isPhrase ? (
+            <>
+              {phraseFrontField}
+              {readingField}
+              <div className="form-row">
+                {meaningField}
+                <div className="field">
+                  <label htmlFor={`${idPrefix}-literal`}>
+                    {t('phraseForm.literal')}
+                  </label>
+                  <input
+                    id={`${idPrefix}-literal`}
+                    value={literal}
+                    onChange={(event) => setLiteral(event.target.value)}
+                    placeholder={t('phraseForm.literalPlaceholder')}
+                    maxLength={240}
+                  />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor={`${idPrefix}-politeness`}>
+                    {t('phraseForm.politeness')}
+                  </label>
+                  <Select
+                    id={`${idPrefix}-politeness`}
+                    value={politeness}
+                    onChange={(event) =>
+                      setPoliteness(event.target.value as PhrasePoliteness)
+                    }
+                  >
+                    {PHRASE_POLITENESS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {t(option.labelKey)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="field">
+                  <label htmlFor={`${idPrefix}-situation`}>
+                    {t('phraseForm.situation')}
+                  </label>
+                  <input
+                    id={`${idPrefix}-situation`}
+                    value={situation}
+                    onChange={(event) => setSituation(event.target.value)}
+                    placeholder={t('phraseForm.situationPlaceholder')}
+                    maxLength={240}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor={`${idPrefix}-expected-response`}>
+                  {t('phraseForm.expectedResponse')}
+                </label>
+                <input
+                  id={`${idPrefix}-expected-response`}
+                  value={expectedResponse}
+                  onChange={(event) => setExpectedResponse(event.target.value)}
+                  placeholder={t('phraseForm.expectedResponsePlaceholder')}
+                  maxLength={240}
+                />
+              </div>
+            </>
+          ) : isKanji ? (
             <div className="form-row form-row--kanji">
               <div className="field is-required">
                 <label htmlFor={`${idPrefix}-front`}>

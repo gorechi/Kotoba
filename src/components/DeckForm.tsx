@@ -30,6 +30,7 @@ function templateWatermark(template: CardTemplate): string {
   if (template === 'kana') return 'あ'
   if (template === 'verb') return '動'
   if (template === 'adjective') return '形'
+  if (template === 'phrase') return '句'
   return '言'
 }
 

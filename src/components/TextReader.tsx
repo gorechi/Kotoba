@@ -698,9 +698,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       const surface = text.body.slice(clipStart, clipEnd)
       const whole = clipStart === token.start && clipEnd === token.end
       if (whole && token.kind === 'word') {
-        const reading = furiganaActive
-          ? furiganaReadingForToken(token)
-          : ''
+        const reading = furiganaReadingForToken(token)
         parts.push(
           <span
             key={`word-${token.start}`}
@@ -712,7 +710,11 @@ export function TextReader({ text, onBack }: TextReaderProps) {
             onFocus={() => setActiveWordStart(token.start)}
           >
             {reading ? (
-              <FuriganaText text={surface} reading={reading} />
+              <FuriganaText
+                text={surface}
+                reading={reading}
+                visible={furiganaActive}
+              />
             ) : (
               surface
             )}

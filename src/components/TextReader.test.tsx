@@ -765,12 +765,15 @@ describe('TextReader', () => {
     await waitFor(() => {
       expect(document.querySelector('.text-word')).toBeTruthy()
     })
-    expect(document.querySelector('.furigana')).toBeNull()
+    expect(document.querySelector('.furigana.is-hidden')).toBeTruthy()
+    expect(document.querySelector('.furigana:not(.is-hidden)')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'furigana.toggle' }))
-    expect(document.querySelector('.furigana')?.getAttribute('data-furigana')).toBe(
-      'た',
-    )
+    expect(
+      document
+        .querySelector('.furigana:not(.is-hidden)')
+        ?.getAttribute('data-furigana'),
+    ).toBe('た')
   })
 
   it('показывает фуригану в режиме перевода', async () => {

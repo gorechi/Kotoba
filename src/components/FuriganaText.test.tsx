@@ -35,6 +35,16 @@ describe('FuriganaText', () => {
     expect(container.querySelector('.furigana-fallback')).toBeNull()
     expect(container.textContent).toBe('たべる')
   })
+
+  it('в скрытом состоянии сохраняет разметку для стабильного переноса', () => {
+    const { container } = render(
+      <FuriganaText text="学生" reading="がくせい" visible={false} />,
+    )
+
+    const ruby = container.querySelector('.furigana.is-hidden')
+    expect(ruby?.textContent).toBe('学生')
+    expect(container.textContent).toBe('学生')
+  })
 })
 
 describe('renderTokenizedText', () => {
@@ -66,12 +76,13 @@ describe('renderTokenizedText', () => {
     expect(container.textContent).toBe('食べた。')
   })
 
-  it('при выключенной фуригане возвращает исходный текст', () => {
+  it('при выключенной фуригане сохраняет разметку токенов скрытой', () => {
     const { container } = render(
       <div>{renderTokenizedText('食べた。', tokens, 0, false)}</div>,
     )
 
-    expect(container.querySelector('.furigana')).toBeNull()
+    expect(container.querySelector('.furigana.is-hidden')).toBeTruthy()
+    expect(container.querySelector('.furigana:not(.is-hidden)')).toBeNull()
     expect(container.textContent).toBe('食べた。')
   })
 })

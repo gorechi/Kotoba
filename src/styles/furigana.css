@@ -53,3 +53,8 @@
 .translation-workspace-text .furigana-fallback::after {
   color: color-mix(in srgb, var(--accent) 68%, var(--muted));
 }
+
+.furigana.is-hidden::before,
+.furigana-fallback.is-hidden::after {
+  visibility: hidden;
+}

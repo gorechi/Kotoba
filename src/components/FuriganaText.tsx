@@ -10,22 +10,33 @@ import {
 interface FuriganaTextProps {
   text: string
   reading?: string
+  /** Показывать чтение; разметка остаётся той же, чтобы не менялся перенос. */
+  visible?: boolean
 }
 
 /**
  * Текст с чтением над кандзи. Чтение рисуется через ::before, поэтому
  * textContent остаётся исходным — выделение и смещения в читалке не ломаются.
+ * Скрытая фуригана сохраняет ту же разметку и ширину, чтобы строки не прыгали.
  */
-export function FuriganaText({ text, reading }: FuriganaTextProps) {
+export function FuriganaText({
+  text,
+  reading,
+  visible = true,
+}: FuriganaTextProps) {
   const normalized = reading ? normalizeFuriganaReading(reading) : ''
   const segments = useMemo(
     () => (normalized ? buildFurigana(text, normalized) : null),
     [normalized, text],
   )
   if (!containsKanji(text) || !normalized) return <>{text}</>
+  const hiddenClass = visible ? '' : ' is-hidden'
   if (!segments) {
     return (
-      <span className="furigana-fallback" data-furigana={normalized}>
+      <span
+        className={`furigana-fallback${hiddenClass}`}
+        data-furigana={normalized}
+      >
         {text}
       </span>
     )
@@ -36,7 +47,7 @@ export function FuriganaText({ text, reading }: FuriganaTextProps) {
         segment.reading ? (
           <span
             key={`${index}-${segment.text}`}
-            className="furigana"
+            className={`furigana${hiddenClass}`}
             data-furigana={segment.reading}
           >
             {segment.text}
@@ -60,7 +71,7 @@ export function renderTokenizedText(
   furigana: boolean,
   keyPrefix = 'furigana',
 ): ReactNode {
-  if (!furigana || !text || !tokens?.length) return text
+  if (!text || !tokens?.length) return text
   const start = offset
   const end = offset + text.length
   const parts: ReactNode[] = []
@@ -87,6 +98,7 @@ export function renderTokenizedText(
             key={`${keyPrefix}-${token.start}`}
             text={slice}
             reading={reading}
+            visible={furigana}
           />,
         )
         cursor = localEnd

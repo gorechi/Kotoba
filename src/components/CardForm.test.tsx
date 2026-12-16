@@ -100,14 +100,116 @@ describe('CardForm', () => {
       />,
     )
 
-    fireEvent.change(screen.getByLabelText('kanjiForm.readingKanaAria'), {
+    fireEvent.change(screen.getAllByLabelText('kanjiForm.readingKanaAria')[0], {
       target: { value: 'りゅう' },
     })
 
     await waitFor(() => {
       expect(
-        screen.getByLabelText('kanjiForm.readingTypeAria').textContent,
+        screen.getAllByLabelText('kanjiForm.readingTypeAria')[0].textContent,
       ).toBe('kanjiForm.readingTypeOn')
+    })
+  })
+
+  it('подставляет чтения кандзи из KANJIDIC2 в новую карточку', async () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="kanji" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('kanjiForm.kanji'), {
+      target: { value: '願' },
+    })
+
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByLabelText('kanjiForm.readingKanaAria')
+          .map((item) => (item as HTMLInputElement).value),
+      ).toEqual(['がん', 'ねがう', 'ねがい'])
+    })
+    expect(
+      screen
+        .getAllByLabelText('kanjiForm.readingTypeAria')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'kanjiForm.readingTypeOn',
+      'kanjiForm.readingTypeKun',
+      'kanjiForm.readingTypeKun',
+    ])
+
+    fireEvent.change(screen.getByLabelText('kanjiForm.meaning'), {
+      target: { value: 'желание' },
+    })
+    fireEvent.click(screen.getByText('kanjiForm.add'))
+
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: Card[]
+    }
+    expect(update(store.data).cards[0].readings).toMatchObject([
+      { kana: 'がん', transcription: 'gan', type: 'on' },
+      { kana: 'ねがう', transcription: 'negau', type: 'kun' },
+      { kana: 'ねがい', transcription: 'negai', type: 'kun' },
+    ])
+  })
+
+  it('не перезаписывает чтения, переданные при создании из текста', () => {
+    render(
+      <CardForm
+        deckId="deck-1"
+        initialTemplate="kanji"
+        initialFront="願"
+        initialReadings={[
+          { id: 'r1', kana: 'がん', transcription: 'gan', type: 'on' },
+        ]}
+        onClose={() => {}}
+      />,
+    )
+
+    expect(
+      screen
+        .getAllByLabelText('kanjiForm.readingKanaAria')
+        .map((item) => (item as HTMLInputElement).value),
+    ).toEqual(['がん'])
+  })
+
+  it('обновляет автоматические чтения при смене кандзи и не трогает ручные', async () => {
+    render(
+      <CardForm deckId="deck-1" initialTemplate="kanji" onClose={() => {}} />,
+    )
+
+    fireEvent.change(screen.getByLabelText('kanjiForm.kanji'), {
+      target: { value: '願' },
+    })
+    await waitFor(() => {
+      expect(screen.getAllByLabelText('kanjiForm.readingKanaAria')).toHaveLength(
+        3,
+      )
+    })
+
+    fireEvent.change(screen.getByLabelText('kanjiForm.kanji'), {
+      target: { value: '水' },
+    })
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByLabelText('kanjiForm.readingKanaAria')
+          .map((item) => (item as HTMLInputElement).value),
+      ).toEqual(['すい', 'みず'])
+    })
+
+    fireEvent.change(screen.getAllByLabelText('kanjiForm.readingKanaAria')[0], {
+      target: { value: 'かん' },
+    })
+    fireEvent.change(screen.getByLabelText('kanjiForm.kanji'), {
+      target: { value: '願' },
+    })
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByLabelText('kanjiForm.readingKanaAria')
+          .map((item) => (item as HTMLInputElement).value),
+      ).toEqual(['かん', 'みず'])
     })
   })
 
@@ -121,7 +223,7 @@ describe('CardForm', () => {
       />,
     )
 
-    const input = screen.getByLabelText('kanjiForm.readingKanaAria')
+    const input = screen.getAllByLabelText('kanjiForm.readingKanaAria')[0]
     fireEvent.change(input, { target: { value: 'ぬぬ' } })
     fireEvent.blur(input)
 
@@ -147,9 +249,9 @@ describe('CardForm', () => {
       />,
     )
 
-    const input = screen.getByLabelText('kanjiForm.readingKanaAria')
+    const input = screen.getAllByLabelText('kanjiForm.readingKanaAria')[0]
     fireEvent.change(input, { target: { value: 'ぬぬ' } })
-    fireEvent.click(screen.getByLabelText('kanjiForm.readingTypeAria'))
+    fireEvent.click(screen.getAllByLabelText('kanjiForm.readingTypeAria')[0])
     fireEvent.click(
       screen.getByRole('option', { name: 'kanjiForm.readingTypeOn' }),
     )
@@ -171,7 +273,8 @@ describe('CardForm', () => {
 
     render(<CardForm deckId="deck-1" card={card} onClose={() => {}} />)
 
-    fireEvent.click(screen.getByLabelText('kanjiForm.readingTypeAria'))
+    expect(screen.getAllByLabelText('kanjiForm.readingKanaAria')).toHaveLength(1)
+    fireEvent.click(screen.getAllByLabelText('kanjiForm.readingTypeAria')[0])
     fireEvent.click(
       screen.getByRole('option', { name: 'kanjiForm.readingTypeKun' }),
     )

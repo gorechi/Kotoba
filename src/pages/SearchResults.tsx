@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Card } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
@@ -11,6 +11,13 @@ import {
   textMatchesQuery,
   textSearchSnippet,
 } from '../lib/text-search'
+import {
+  hasJapaneseText,
+  searchLibraryMorphology,
+  type MorphologyMatch,
+  type MorphologyReason,
+  type MorphologySearchResult,
+} from '../lib/morphology-search'
 import { Icon } from '../components/Icon'
 import { CardPreview } from '../components/CardPreview'
 import { CardForm } from '../components/CardForm'
@@ -19,6 +26,43 @@ import { useOpenText } from '../components/useOpenText'
 
 const CARD_PAGE = 40
 const TEXT_PAGE = 20
+
+function reasonKey(type: MorphologyReason['type']): string {
+  if (type === 'lemma') return 'search.matchedByLemma'
+  if (type === 'reading') return 'search.matchedByReading'
+  return 'search.matchedByExact'
+}
+
+function HighlightedSnippet({
+  body,
+  matches,
+}: {
+  body: string
+  matches: MorphologyMatch[]
+}) {
+  if (matches.length === 0) return null
+  const first = matches[0]
+  const start = Math.max(0, first.start - 60)
+  const end = Math.min(body.length, first.end + 120)
+  const nodes: ReactNode[] = []
+  if (start > 0) nodes.push('…')
+  let cursor = start
+  for (const match of matches) {
+    const matchStart = Math.max(match.start, start)
+    const matchEnd = Math.min(match.end, end)
+    if (matchEnd <= start || matchStart >= end) continue
+    if (matchStart > cursor) nodes.push(body.slice(cursor, matchStart))
+    nodes.push(
+      <mark key={`${matchStart}-${matchEnd}`} className="search-highlight">
+        {body.slice(matchStart, matchEnd)}
+      </mark>,
+    )
+    cursor = Math.max(cursor, matchEnd)
+  }
+  if (cursor < end) nodes.push(body.slice(cursor, end))
+  if (end < body.length) nodes.push('…')
+  return <>{nodes}</>
+}
 
 interface SearchResultsProps {
   query: string
@@ -32,8 +76,39 @@ export function SearchResults({ query }: SearchResultsProps) {
   const [editing, setEditing] = useState<Card | null>(null)
   const [cardLimit, setCardLimit] = useState(CARD_PAGE)
   const [textLimit, setTextLimit] = useState(TEXT_PAGE)
+  const [morphology, setMorphology] = useState<{
+    query: string
+    result: MorphologySearchResult
+  } | null>(null)
 
   const search = normalizeSearchText(query)
+  const trimmedQuery = query.trim()
+
+  useEffect(() => {
+    if (!trimmedQuery || !hasJapaneseText(trimmedQuery)) {
+      setMorphology(null)
+      return
+    }
+    let cancelled = false
+    void searchLibraryMorphology(data.texts, trimmedQuery)
+      .then((result) => {
+        if (!cancelled) setMorphology({ query: trimmedQuery, result })
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMorphology({
+            query: trimmedQuery,
+            result: { active: false, matches: new Map() },
+          })
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [data.texts, trimmedQuery])
+
+  const morphologyResult =
+    morphology && morphology.query === trimmedQuery ? morphology.result : null
 
   const deckMap = useMemo(
     () => new Map(data.decks.map((deck) => [deck.id, deck])),
@@ -55,13 +130,27 @@ export function SearchResults({ query }: SearchResultsProps) {
 
   const texts = useMemo(() => {
     if (!search) return []
+    const morphological = morphologyResult?.active
+      ? morphologyResult.matches
+      : null
     return data.texts
       .filter((text) => {
         const story = text.storyId ? storyTitles.get(text.storyId) ?? '' : ''
+        if (morphological) {
+          if (morphological.get(text.id)?.length) return true
+          const metadata = normalizeSearchText(
+            `${text.title} ${text.source ?? ''} ${story}`,
+          )
+          return metadata.includes(search)
+        }
         return textMatchesQuery(text, search, story)
       })
       .sort((a, b) => b.createdAt - a.createdAt)
-  }, [data.texts, search, storyTitles])
+  }, [data.texts, morphologyResult, search, storyTitles])
+
+  const morphologyMatches = morphologyResult?.active
+    ? morphologyResult.matches
+    : null
 
   if (openText) {
     return <TextReader text={openText} onBack={() => setOpenTextId(null)} />
@@ -171,6 +260,8 @@ export function SearchResults({ query }: SearchResultsProps) {
                   const story = text.storyId
                     ? storyTitles.get(text.storyId)
                     : undefined
+                  const matches = morphologyMatches?.get(text.id) ?? []
+                  const reason = matches[0]?.reason
                   return (
                     <button
                       type="button"
@@ -185,11 +276,22 @@ export function SearchResults({ query }: SearchResultsProps) {
                       <span className="search-text-body">
                         <span className="search-result-title">{text.title}</span>
                         <span className="search-result-preview">
-                          {textSearchSnippet(text, search)}
+                          {matches.length > 0 ? (
+                            <HighlightedSnippet body={text.body} matches={matches} />
+                          ) : (
+                            textSearchSnippet(text, search)
+                          )}
                         </span>
                         <span className="search-result-meta">
                           {story && <span>{story}</span>}
                           {text.source && <span>{text.source}</span>}
+                          {reason && (
+                            <span className="search-match-reason">
+                              {t(reasonKey(reason.type), {
+                                term: reason.term,
+                              })}
+                            </span>
+                          )}
                           <span>
                             {t('texts.createdAt', {
                               date: dateFormat.format(text.createdAt),

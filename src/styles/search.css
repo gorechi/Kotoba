@@ -145,6 +145,17 @@
   overflow-wrap: anywhere;
 }
 
+.search-highlight {
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--text);
+  padding: 0 1px;
+}
+
+.search-match-reason {
+  color: var(--accent-ink);
+}
+
 .search-result-chevron {
   flex: none;
   color: var(--muted);

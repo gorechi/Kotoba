@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { TextDocument } from '../types'
 import { SearchResults } from './SearchResults'
 import { makeCard, makeData, makeDeck } from '../test/factories'
@@ -82,6 +82,35 @@ describe('SearchResults', () => {
 
     expect(screen.getByText('Урок')).toBeTruthy()
     expect(screen.getByText('search.noCards')).toBeTruthy()
+  })
+
+  it('находит текст по словоформе, показывает причину и подсвечивает совпадение', async () => {
+    store.data = makeData({
+      texts: [
+        makeText({ id: 'eat', title: 'Еда', body: '毎日食べた。', createdAt: 100 }),
+      ],
+    })
+    render(<SearchResults query="食べました" />)
+
+    expect(
+      await screen.findByText('Еда', {}, { timeout: 10000 }),
+    ).toBeTruthy()
+    expect(document.querySelector('.search-highlight')?.textContent).toBe('食べた')
+    expect(screen.getByText('search.matchedByLemma')).toBeTruthy()
+  })
+
+  it('не находит текст только по подстроке японского запроса', async () => {
+    store.data = makeData({
+      texts: [
+        makeText({ id: 'food', title: 'Еда', body: '食べ物。', createdAt: 100 }),
+      ],
+    })
+    render(<SearchResults query="食べ" />)
+
+    await waitFor(() => expect(screen.queryByText('Еда')).toBeNull(), {
+      timeout: 10000,
+    })
+    expect(screen.getByText('search.noTexts')).toBeTruthy()
   })
 
   it('показывает пустые состояния', () => {

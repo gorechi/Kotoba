@@ -1,14 +1,7 @@
 import type { Card, Deck } from '../types'
-import {
-  createN5KanjiCards,
-  createN5KanjiDeck,
-  N5_KANJI_PACK_ID,
-} from './kanji-n5'
-import {
-  createN4KanjiCards,
-  createN4KanjiDeck,
-  N4_KANJI_PACK_ID,
-} from './kanji-n4'
+import { createN5KanjiCards, createN5KanjiDeck } from './kanji-n5'
+import { createN4KanjiCards, createN4KanjiDeck } from './kanji-n4'
+import { N4_KANJI_PACK_ID, N5_KANJI_PACK_ID } from './kanji-ids'
 
 interface ContentPackState {
   decks: Deck[]

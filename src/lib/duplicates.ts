@@ -1,6 +1,6 @@
 import type { Card, DuplicateAction } from '../types'
 
-export interface DuplicateForms {
+interface DuplicateForms {
   kanaForm?: string
   kanjiForm?: string
 }

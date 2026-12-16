@@ -18,7 +18,7 @@ export interface TextCardProposal {
   readings?: CardReading[]
 }
 
-export interface DeckGroup {
+interface DeckGroup {
   id: 'kanji' | 'verb' | 'adjective' | 'word' | 'other'
   labelKey: string
   decks: Deck[]
@@ -193,8 +193,4 @@ export function deckGroupsForCard(
       ),
     ),
   ]
-}
-
-export function firstDeckId(groups: DeckGroup[]): string {
-  return groups[0]?.decks[0]?.id ?? ''
 }

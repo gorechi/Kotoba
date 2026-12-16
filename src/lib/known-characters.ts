@@ -1,7 +1,7 @@
 import type { Card } from '../types'
 import { kanaCellStatus } from './kana-map'
 
-export interface KnownCharacterIndex {
+interface KnownCharacterIndex {
   now: number
   /** Карточки каны и кандзи, сгруппированные по своему знаку. */
   cardsByCharacter: Map<string, Card[]>
@@ -23,13 +23,13 @@ function codePoint(char: string): number {
 }
 
 /** Кана, включая мелкие знаки и знаки удлинения. */
-export function isKanaCharacter(char: string): boolean {
+function isKanaCharacter(char: string): boolean {
   const code = codePoint(char)
   return code >= 0x3041 && code <= 0x30ff
 }
 
 /** Иероглифы, для которых в приложении может быть карточка кандзи. */
-export function isKanjiCharacter(char: string): boolean {
+function isKanjiCharacter(char: string): boolean {
   const code = codePoint(char)
   return (
     (code >= 0x3400 && code <= 0x4dbf) ||

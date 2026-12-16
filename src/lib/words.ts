@@ -1,4 +1,4 @@
-export interface TextWord {
+interface TextWord {
   text: string
   start: number
   end: number

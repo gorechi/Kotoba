@@ -133,7 +133,7 @@ function suggestedForKind(
   return suggestedByScript(word)
 }
 
-export interface DictionaryFormLookup {
+interface DictionaryFormLookup {
   entry: DictionaryLookup
   exact: boolean
   /** Словарная форма, по которой нашлась статья. */

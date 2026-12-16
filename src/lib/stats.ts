@@ -5,7 +5,7 @@ import { getActiveLocale } from './i18n'
 
 const ZERO_TOTALS: StudyTotals = { reviews: 0, correct: 0, newCards: 0, ms: 0 }
 
-export type StatsMode = StudyMode | 'input'
+type StatsMode = StudyMode | 'input'
 
 /** Делит счётчики дня на чтение, письмо и ввод. Верхние значения дня — общие. */
 function splitDayStat(day: DayStat | undefined): Record<StatsMode, StudyTotals> {

@@ -2,20 +2,20 @@ import type { Card } from '../types'
 import { detectKanaScript } from './kana-script'
 
 /** Значения полей «слово/знак» и «написание кандзи» в форме. */
-export interface CardFormValues {
+interface CardFormValues {
   main: string
   kanji: string
 }
 
 /** Основное поле карточки: кана, если она есть. */
-export function cardMainValue(card: Pick<Card, 'front' | 'kanaForm' | 'kanjiForm'>): string {
+function cardMainValue(card: Pick<Card, 'front' | 'kanaForm' | 'kanjiForm'>): string {
   if (card.kanaForm?.trim()) return card.kanaForm.trim()
   if (card.kanjiForm?.trim()) return ''
   return card.front
 }
 
 /** Написание кандзи, если оно задано отдельно. */
-export function cardKanjiValue(card: Pick<Card, 'kanjiForm'>): string {
+function cardKanjiValue(card: Pick<Card, 'kanjiForm'>): string {
   return card.kanjiForm?.trim() || ''
 }
 
@@ -47,7 +47,7 @@ export function isKanaOnly(text: string): boolean {
   return Boolean(value) && Boolean(detectKanaScript(value))
 }
 
-export interface SavedForms {
+interface SavedForms {
   front: string
   kanaForm?: string
   kanjiForm?: string

@@ -10,7 +10,7 @@ export function canEditCard(_card: Card, deck: Deck | undefined): boolean {
   return Boolean(deck && !isProtectedCard(_card, deck))
 }
 
-export interface MoveCardsResult {
+interface MoveCardsResult {
   data: AppData
   /** Сколько карточек действительно переехало. */
   moved: number

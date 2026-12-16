@@ -3,7 +3,6 @@ import { makeCard, makeDeck } from '../test/factories'
 import {
   deckGroupsForCard,
   findTextCardDuplicates,
-  firstDeckId,
   proposalFromHint,
 } from './text-card'
 import type { WordHint } from './analysis'
@@ -172,6 +171,5 @@ describe('deckGroupsForCard', () => {
     expect(groups.map((group) => group.id)).toEqual(['word', 'other'])
     expect(groups[0].decks).toEqual([word])
     expect(groups[1].decks).toEqual([adjective, verb])
-    expect(firstDeckId(groups)).toBe('word')
   })
 })

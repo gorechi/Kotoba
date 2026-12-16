@@ -12,19 +12,19 @@ import { translate } from './i18n'
 export const DAY = 86_400_000
 
 /** Человеческие категории роста превращаются в множители только здесь. */
-export const SRS_GROWTH_FACTORS: Record<SrsGrowth, number> = {
+const SRS_GROWTH_FACTORS: Record<SrsGrowth, number> = {
   slow: 0.9,
   normal: 1,
   fast: 1.1,
 }
 
-export const SRS_HARD_FACTORS: Record<SrsHardGrowth, number> = {
+const SRS_HARD_FACTORS: Record<SrsHardGrowth, number> = {
   low: 1.1,
   normal: 1.2,
   high: 1.3,
 }
 
-export const SRS_EASY_BONUSES: Record<SrsEasyBonus, number> = {
+const SRS_EASY_BONUSES: Record<SrsEasyBonus, number> = {
   low: 1.2,
   normal: 1.4,
   high: 1.6,

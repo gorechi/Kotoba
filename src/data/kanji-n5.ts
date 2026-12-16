@@ -1,8 +1,6 @@
 import type { Card, Deck } from '../types'
 import { freshSrs } from '../lib/srs'
-import { N5_KANJI_DECK_ID, N5_KANJI_PACK_ID } from './kanji-ids'
-
-export { N5_KANJI_DECK_ID, N5_KANJI_PACK_ID }
+import { N5_KANJI_DECK_ID } from './kanji-ids'
 
 interface N5KanjiEntry {
   kanji: string

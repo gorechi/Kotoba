@@ -6,13 +6,13 @@ import { convertCyrillicInput } from './cyrillic-input'
 
 export type AnswerCheckResult = 'correct' | 'almost' | 'wrong'
 
-export interface AnswerTarget {
+interface AnswerTarget {
   raw: string
   display: string
   forms: string[]
 }
 
-export interface AnswerDiffSegment {
+interface AnswerDiffSegment {
   text: string
   mismatch: boolean
 }

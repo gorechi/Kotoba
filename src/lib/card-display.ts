@@ -1,7 +1,7 @@
 import type { Card, StudyScript } from '../types'
 import { detectKanaScript } from './kana-script'
 
-export interface CardSurfaces {
+interface CardSurfaces {
   primary: string
   secondary?: string
 }

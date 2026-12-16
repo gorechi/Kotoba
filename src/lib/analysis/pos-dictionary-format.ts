@@ -21,7 +21,7 @@
  *
  * Число остаётся безопасным целым: максимум 2^53 − 1.
  */
-export const KIND_BITS = {
+const KIND_BITS = {
   noun: 1 << 0,
   verb: 1 << 1,
   adjective: 1 << 2,
@@ -32,7 +32,7 @@ export const KIND_BITS = {
 
 export type DictionaryWordKind = keyof typeof KIND_BITS
 
-export const KIND_ORDER: DictionaryWordKind[] = [
+const KIND_ORDER: DictionaryWordKind[] = [
   'noun',
   'verb',
   'adjective',
@@ -41,7 +41,7 @@ export const KIND_ORDER: DictionaryWordKind[] = [
   'other',
 ]
 
-export const VERB_CLASS_VALUES = [
+const VERB_CLASS_VALUES = [
   null,
   'godan',
   'ichidan',
@@ -56,14 +56,14 @@ export type DictionaryVerbClass = Exclude<
   null
 >
 
-export const ADJECTIVE_CLASS_VALUES = [null, 'i', 'na', 'mixed'] as const
+const ADJECTIVE_CLASS_VALUES = [null, 'i', 'na', 'mixed'] as const
 
 export type DictionaryAdjectiveClass = Exclude<
   (typeof ADJECTIVE_CLASS_VALUES)[number],
   null
 >
 
-export const MISC_FLAGS = [
+const MISC_FLAGS = [
   'arch',
   'rare',
   'col',
@@ -80,7 +80,7 @@ export const MISC_FLAGS = [
   'poem',
 ] as const
 
-export type DictionaryMiscFlag = (typeof MISC_FLAGS)[number]
+type DictionaryMiscFlag = (typeof MISC_FLAGS)[number]
 
 const FLAG_COMMON = 1 << 0
 const FLAG_UK = 1 << 1
@@ -89,7 +89,7 @@ const FLAG_INTRANSITIVE = 1 << 3
 const MISC_SHIFT = 4
 const FLAGS_MASK = (1 << 18) - 1
 
-export const ID_SHIFT = 24
+const ID_SHIFT = 24
 export const ID_MASK = 2 ** ID_SHIFT - 1
 
 export interface DictionaryEntry {

@@ -8,7 +8,7 @@ import { normalizeReadingKana } from './kanji-readings'
 const HAS_KANJI = /[\p{Script=Han}々]/u
 const KANA_CHAR = /[\p{Script=Hiragana}\p{Script=Katakana}ー]/u
 
-export interface FuriganaSegment {
+interface FuriganaSegment {
   text: string
   /** Чтение только у кандзи-части. */
   reading?: string

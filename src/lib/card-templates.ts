@@ -10,20 +10,20 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   'adjective',
 ]
 
-export type CardTemplateScript = 'kana' | 'kanji' | 'word'
+type CardTemplateScript = 'kana' | 'kanji' | 'word'
 
 /** Шаблоны, для которых есть проверка слова по словарю. */
-export type CheckedCardTemplate = 'kanji' | 'verb' | 'adjective'
+type CheckedCardTemplate = 'kanji' | 'verb' | 'adjective'
 
 /** Как проверять слово при вводе: без проверки, по кандзи или по формам. */
-export type CardTemplateDetection = 'none' | 'kanji' | 'forms'
+type CardTemplateDetection = 'none' | 'kanji' | 'forms'
 
 /**
  * Возможности шаблона — единый источник правды о том, какие поля и
  * действия к нему применимы. Новый шаблон должен добавляться здесь,
  * а не россыпью условий `template === ...` по компонентам.
  */
-export interface CardTemplateCapabilities {
+interface CardTemplateCapabilities {
   /** Шаблон доступен пользователю при создании и редактировании. */
   user: boolean
   /** Форма японской стороны. */

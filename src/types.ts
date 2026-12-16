@@ -57,6 +57,9 @@ export type StudyMode = 'reading' | 'writing'
 /** Какую письменность показывать в изучении. */
 export type StudyScript = 'kana' | 'kanji' | 'both'
 
+/** Когда показывать фуригану над кандзи. */
+export type FuriganaMode = 'off' | 'button' | 'always'
+
 /** Действие для одинаковых карточек. */
 export type DuplicateAction = 'ignore' | 'ask' | 'deny'
 
@@ -260,6 +263,8 @@ export interface Settings {
   readingInput: boolean
   /** Какую письменность показывать в изучении. */
   studyScript: StudyScript
+  /** Когда показывать фуригану над кандзи. */
+  furigana: FuriganaMode
   /** Сложность режима письма. */
   writingDifficulty: WritingDifficulty
   /** Чем измеряется ежедневная цель. */

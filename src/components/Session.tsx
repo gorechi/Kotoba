@@ -5,6 +5,10 @@ import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { cardSurfaces } from '../lib/card-display'
+import {
+  furiganaReadingForCard,
+  furiganaVisible,
+} from '../lib/furigana'
 import { isKanjiTemplate } from '../lib/card-templates'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
@@ -118,6 +122,7 @@ export function Session({
   const [mnemonicEditing, setMnemonicEditing] = useState(false)
   const [mnemonicDraft, setMnemonicDraft] = useState('')
   const [readingRevealed, setReadingRevealed] = useState(false)
+  const [furiganaOpen, setFuriganaOpen] = useState(false)
   const [editingCard, setEditingCard] = useState(false)
   const [suspendedNotice, setSuspendedNotice] = useState<string | null>(null)
   const shownAt = useRef(Date.now())
@@ -167,6 +172,12 @@ export function Session({
   const total = Math.max(1, queue.length)
   const isKanji = card ? isKanjiTemplate(card.template) : false
   const isWriting = mode === 'writing'
+  const furiganaMode = data.settings.furigana ?? 'off'
+  const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
+  const frontFuriganaReading =
+    card && furiganaActive
+      ? furiganaReadingForCard(card, frontPrimary)
+      : ''
   const writingDifficulty = data.settings.writingDifficulty
   const hasMeaning = Boolean(meaningText)
   const cardReading = card?.reading.trim() ?? ''
@@ -590,6 +601,11 @@ export function Session({
       return (
         <div className={`answer kanji-answer${writing ? ' answer-writing' : ''}`}>
           {writing && (
+            <div className="face-furigana answer-furigana">
+              {frontFuriganaReading}
+            </div>
+          )}
+          {writing && (
             <FitText
               className="answer-jp"
               text={frontPrimary}
@@ -621,6 +637,11 @@ export function Session({
     }
     return (
       <div className={`answer${writing ? ' answer-writing' : ''}`}>
+        {writing && (
+          <div className="face-furigana answer-furigana">
+            {frontFuriganaReading}
+          </div>
+        )}
         {writing && (
           <FitText
             className="answer-jp"
@@ -845,6 +866,22 @@ export function Session({
                   <span className="face-deck">{deckName}</span>
                   <div className="face-top-right">
                     {current?.isNew && <span className="badge badge-soft">{t('session.newBadge')}</span>}
+                    {!isWriting && furiganaMode === 'button' && (
+                      <button
+                        type="button"
+                        className={`furigana-toggle${furiganaOpen ? ' is-on' : ''}`}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setFuriganaOpen((open) => !open)
+                        }}
+                        title={t('furigana.toggle')}
+                        aria-label={t('furigana.toggle')}
+                        aria-pressed={furiganaOpen}
+                      >
+                        <Icon name="kana" size={13} />
+                        {t('furigana.toggle')}
+                      </button>
+                    )}
                     {canUseMnemonic && !isWriting && (
                       <button
                         type="button"
@@ -913,6 +950,9 @@ export function Session({
                   </div>
                 ) : (
                   <>
+                    <div className="face-furigana">
+                      {furiganaActive ? frontFuriganaReading : ''}
+                    </div>
                     <FitText
                       className={`kana-front${isKanji ? ' kanji-front' : ''}`}
                       text={frontPrimary}
@@ -1031,6 +1071,24 @@ export function Session({
               >
                 <div className="face-top">
                   <span className="face-deck">{t('session.answer')}</span>
+                  {isWriting && furiganaMode === 'button' && (
+                    <div className="face-top-right">
+                      <button
+                        type="button"
+                        className={`furigana-toggle${furiganaOpen ? ' is-on' : ''}`}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setFuriganaOpen((open) => !open)
+                        }}
+                        title={t('furigana.toggle')}
+                        aria-label={t('furigana.toggle')}
+                        aria-pressed={furiganaOpen}
+                      >
+                        <Icon name="kana" size={13} />
+                        {t('furigana.toggle')}
+                      </button>
+                    </div>
+                  )}
                   {!isWriting && <span className="face-jp-small">{frontPrimary}</span>}
                 </div>
                 {renderAnswerBody(isWriting)}

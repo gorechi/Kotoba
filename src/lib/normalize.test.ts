@@ -112,6 +112,7 @@ describe('normalizeData: настройки', () => {
     expect(settings.ttsAutoplay).toBe('off')
     expect(settings.duplicateAction).toBe('ask')
     expect(settings.studyScript).toBe('kanji')
+    expect(settings.furigana).toBe('off')
     expect(settings.readingInput).toBe(false)
     expect(settings.srs).toMatchObject({
       preset: 'standard',
@@ -124,6 +125,15 @@ describe('normalizeData: настройки', () => {
     expect(
       normalizeData({ settings: { studyScript: 'both' } }).settings.studyScript,
     ).toBe('both')
+    expect(
+      normalizeData({ settings: { furigana: 'button' } }).settings.furigana,
+    ).toBe('button')
+    expect(
+      normalizeData({ settings: { furigana: 'always' } }).settings.furigana,
+    ).toBe('always')
+    expect(
+      normalizeData({ settings: { furigana: 'oops' } }).settings.furigana,
+    ).toBe('off')
     expect(
       normalizeData({ settings: { studyScript: 'hiragana' } }).settings
         .studyScript,

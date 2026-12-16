@@ -16,7 +16,7 @@ import type { TextSentence } from '../lib/sentences'
 import { useI18n } from '../lib/i18n-react'
 import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle } from '../lib/content'
-import { analyzeWordHint } from '../lib/analysis'
+import { analyzeWordHint, type TextToken } from '../lib/analysis'
 import { cardsMatchingText } from '../lib/text-marks'
 import {
   deckGroupsForCard,
@@ -41,6 +41,8 @@ interface TranslationWorkspaceProps {
   decksById: Map<string, Deck>
   glosses: TextGloss[]
   showGlosses: boolean
+  tokens?: TextToken[]
+  furigana?: boolean
   transcription?: 'romaji' | 'cyrillic'
   onToggleGlosses: () => void
   onSetGloss: (term: string, gloss: string | null) => void
@@ -57,6 +59,8 @@ interface TranslationRowProps {
   decksById: Map<string, Deck>
   glosses: TextGloss[]
   showGlosses: boolean
+  tokens?: TextToken[]
+  furigana: boolean
   transcription: 'romaji' | 'cyrillic'
   onSetGloss: (term: string, gloss: string | null) => void
 }
@@ -105,6 +109,8 @@ function TranslationRow({
   decksById,
   glosses,
   showGlosses,
+  tokens,
+  furigana,
   transcription,
   onSetGloss,
 }: TranslationRowProps) {
@@ -433,7 +439,13 @@ function TranslationRow({
             data-local-context-menu
             onContextMenu={handleContextMenu}
           >
-            <GlossText text={sentence.text} glosses={showGlosses ? glosses : []} />
+            <GlossText
+              text={sentence.text}
+              glosses={showGlosses ? glosses : []}
+              tokens={tokens}
+              offset={sentence.start}
+              furigana={furigana}
+            />
           </div>
         </div>
 
@@ -731,6 +743,8 @@ export function TranslationWorkspace({
   decksById,
   glosses,
   showGlosses,
+  tokens,
+  furigana = false,
   transcription = 'romaji',
   onToggleGlosses,
   onSetGloss,
@@ -818,6 +832,8 @@ export function TranslationWorkspace({
               decksById={decksById}
               glosses={glosses}
               showGlosses={showGlosses}
+              tokens={tokens}
+              furigana={furigana}
               transcription={transcription}
               onSetGloss={onSetGloss}
             />

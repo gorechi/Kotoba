@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { Session } from './Session'
 import { makeCard, makeData, makeDeck, makeSettings, makeSrs } from '../test/factories'
 import type { AppData, Card, QueueItem, RatingUndo } from '../types'
@@ -29,7 +30,8 @@ vi.mock('../lib/tts', () => ({
 }))
 
 vi.mock('./FitText', () => ({
-  FitText: ({ text }: { text: string }) => text,
+  FitText: ({ text, content }: { text: string; content?: ReactNode }) =>
+    content ?? text,
 }))
 
 const wordCard = (id: string, overrides: Partial<Card> = {}): Card =>
@@ -47,21 +49,26 @@ const wordCard = (id: string, overrides: Partial<Card> = {}): Card =>
 function setup(options: {
   cards?: Card[]
   items?: QueueItem[]
+  mode?: 'reading' | 'writing'
   readingInput?: boolean
+  furigana?: 'off' | 'button' | 'always'
   onClose?: () => void
 }) {
   const cards = options.cards ?? [wordCard('word-1')]
   store.data = makeData({
     decks: [makeDeck({ id: 'deck-1', name: 'Слова' })],
     cards,
-    settings: makeSettings({ readingInput: options.readingInput ?? true }),
+    settings: makeSettings({
+      readingInput: options.readingInput ?? true,
+      furigana: options.furigana ?? 'off',
+    }),
   })
   const items = options.items ?? cards.map((card) => ({ cardId: card.id, isNew: false }))
   return render(
     <Session
       deckId="deck-1"
       items={items}
-      mode="reading"
+      mode={options.mode ?? 'reading'}
       onClose={options.onClose ?? (() => {})}
     />,
   )
@@ -302,5 +309,43 @@ describe('Session: ввод ответа', () => {
     expect(screen.queryByPlaceholderText('session.answerPlaceholder')).toBeNull()
     fireEvent.click(document.querySelector('.flashcard') as Element)
     expect(document.querySelector('.flashcard')?.className).toContain('flipped')
+  })
+})
+
+describe('Session: фуригана', () => {
+  it('показывает чтение в отдельном контейнере сразу в режиме «всегда»', () => {
+    setup({ furigana: 'always' })
+
+    const strip = document.querySelector('.face-furigana')
+    expect(strip?.textContent).toBe('たべる')
+    expect(document.querySelector('.face-front')?.textContent).toContain('食べる')
+    expect(screen.queryByRole('button', { name: 'furigana.toggle' })).toBeNull()
+  })
+
+  it('включает и скрывает фуригану по кнопке', () => {
+    setup({ furigana: 'button' })
+
+    const toggle = screen.getByRole('button', { name: 'furigana.toggle' })
+    const strip = document.querySelector('.face-furigana')
+    expect(strip?.textContent).toBe('')
+    fireEvent.click(toggle)
+    expect(strip?.textContent).toBe('たべる')
+    expect(document.querySelector('.flashcard')?.className).not.toContain('flipped')
+    fireEvent.click(toggle)
+    expect(strip?.textContent).toBe('')
+  })
+
+  it('в режиме письма переносит кнопку и чтение на оборот карточки', () => {
+    setup({ mode: 'writing', furigana: 'button' })
+
+    expect(document.querySelector('.face-front .furigana-toggle')).toBeNull()
+    expect(document.querySelector('.face-back .furigana-toggle')).toBeTruthy()
+    expect(document.querySelector('.face-back .face-furigana')?.textContent).toBe('')
+
+    fireEvent.click(document.querySelector('.face-back .furigana-toggle') as Element)
+    expect(
+      document.querySelector('.face-back .face-furigana')?.textContent,
+    ).toBe('たべる')
+    expect(document.querySelector('.flashcard')?.className).not.toContain('flipped')
   })
 })

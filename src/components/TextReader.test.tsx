@@ -733,4 +733,69 @@ describe('TextReader', () => {
     expect(screen.getByText('да')).toBeTruthy()
     expect(screen.queryByText('texts.createCard')).toBeNull()
   })
+
+  it('показывает фуригану в тексте в режиме «всегда»', async () => {
+    const text = createTextDocument('Текст', '食べた。', 1)
+    store.data = makeData({
+      texts: [text],
+      settings: makeSettings({ furigana: 'always' }),
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    await waitFor(() => {
+      expect(document.querySelector('.furigana')).toBeTruthy()
+    })
+    expect(document.querySelector('.furigana')?.textContent).toBe('食')
+    expect(document.querySelector('.furigana')?.getAttribute('data-furigana')).toBe(
+      'た',
+    )
+    expect(document.querySelector('.text-reader')?.textContent).toBe('食べた。')
+  })
+
+  it('включает фуригану в тексте по кнопке', async () => {
+    const text = createTextDocument('Текст', '食べた。', 1)
+    store.data = makeData({
+      texts: [text],
+      settings: makeSettings({ furigana: 'button' }),
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+    await waitFor(() => {
+      expect(document.querySelector('.text-word')).toBeTruthy()
+    })
+    expect(document.querySelector('.furigana.is-hidden')).toBeTruthy()
+    expect(document.querySelector('.furigana:not(.is-hidden)')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'furigana.toggle' }))
+    expect(
+      document
+        .querySelector('.furigana:not(.is-hidden)')
+        ?.getAttribute('data-furigana'),
+    ).toBe('た')
+  })
+
+  it('показывает фуригану в режиме перевода', async () => {
+    const text = createTextDocument('Текст', '食べた。', 1)
+    store.data = makeData({
+      texts: [text],
+      settings: makeSettings({ furigana: 'always' }),
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.translationMode'))
+
+    await waitFor(() => {
+      expect(document.querySelector('.translation-workspace-text .furigana')).toBeTruthy()
+    })
+    expect(
+      document
+        .querySelector('.translation-workspace-text .furigana')
+        ?.getAttribute('data-furigana'),
+    ).toBe('た')
+    expect(document.querySelector('.translation-workspace-text')?.textContent).toBe(
+      '食べた。',
+    )
+  })
 })

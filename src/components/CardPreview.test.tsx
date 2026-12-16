@@ -10,7 +10,11 @@ const { store } = vi.hoisted(() => ({
     data: {
       cards: [] as Card[],
       decks: [] as Deck[],
-      settings: { defaultTranscription: 'romaji', duplicateAction: 'ask' },
+      settings: {
+        defaultTranscription: 'romaji',
+        duplicateAction: 'ask',
+        furigana: 'off' as 'off' | 'button' | 'always',
+      },
     },
     update: vi.fn(),
     trackWork: vi.fn(),
@@ -36,10 +40,20 @@ vi.mock('./FitText', () => ({
 beforeEach(() => {
   store.data.cards = []
   store.data.decks = []
+  store.data.settings.furigana = 'off'
   store.update.mockClear()
 })
 
 afterEach(cleanup)
+
+function containerRuby() {
+  const ruby = document.querySelector('.furigana')
+  if (!ruby) return null
+  return {
+    text: ruby.textContent,
+    reading: ruby.getAttribute('data-furigana'),
+  }
+}
 
 describe('CardPreview', () => {
   it('показывает карточку и слова с этим кандзи', () => {
@@ -140,6 +154,29 @@ describe('CardPreview', () => {
       (within(nested).getByLabelText('kanjiForm.kanji') as HTMLInputElement)
         .value,
     ).toBe('水')
+  })
+
+  it('показывает фуригану у карточки кандзи и включает её по кнопке', () => {
+    store.data.settings.furigana = 'always'
+    const card = makeCard({
+      front: '水',
+      template: 'kanji',
+      reading: '',
+      readings: [{ id: 'r1', kana: 'みず', transcription: 'mizu' }],
+    })
+
+    const view = render(<CardPreview card={card} onClose={() => {}} />)
+    expect(containerRuby()).toMatchObject({
+      text: '水',
+      reading: 'みず',
+    })
+    view.unmount()
+
+    store.data.settings.furigana = 'button'
+    render(<CardPreview card={card} onClose={() => {}} />)
+    expect(containerRuby()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'furigana.toggle' }))
+    expect(containerRuby()).toMatchObject({ text: '水', reading: 'みず' })
   })
 
   it('ставит кандзи выше форм прилагательного', () => {

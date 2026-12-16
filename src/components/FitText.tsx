@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from 'react'
 
 interface FitTextProps {
   text: string
+  /** Готовое содержимое вместо текста (например, с фуриганой). */
+  content?: ReactNode
   className?: string
   minFontSize?: number
   maxFontSize?: number
@@ -14,6 +22,7 @@ interface FitTextProps {
  */
 export function FitText({
   text,
+  content,
   className,
   minFontSize = 14,
   maxFontSize = 150,
@@ -62,7 +71,7 @@ export function FitText({
 
   useLayoutEffect(() => {
     fit()
-  }, [fit, text])
+  }, [content, fit, text])
 
   useEffect(() => {
     const box = boxRef.current
@@ -89,7 +98,7 @@ export function FitText({
   return (
     <div ref={boxRef} className={`fit-text${className ? ` ${className}` : ''}`} title={title}>
       <span ref={textRef} className="fit-text-inner">
-        {text}
+        {content ?? text}
       </span>
     </div>
   )

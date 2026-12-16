@@ -18,6 +18,7 @@ import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { analyzeWordHint, type TextToken } from '../lib/analysis'
 import { cardsMatchingText } from '../lib/text-marks'
+import { findGlossEntry, type GlossContext } from '../lib/glosses'
 import {
   deckGroupsForCard,
   findTextCardDuplicates,
@@ -45,7 +46,11 @@ interface TranslationWorkspaceProps {
   furigana?: boolean
   transcription?: 'romaji' | 'cyrillic'
   onToggleGlosses: () => void
-  onSetGloss: (term: string, gloss: string | null) => void
+  onSetGloss: (
+    term: string,
+    gloss: string | null,
+    context?: GlossContext,
+  ) => void
 }
 
 interface TranslationRowProps {
@@ -62,7 +67,11 @@ interface TranslationRowProps {
   tokens?: TextToken[]
   furigana: boolean
   transcription: 'romaji' | 'cyrillic'
-  onSetGloss: (term: string, gloss: string | null) => void
+  onSetGloss: (
+    term: string,
+    gloss: string | null,
+    context?: GlossContext,
+  ) => void
 }
 
 interface LookupState {
@@ -141,6 +150,8 @@ function TranslationRow({
   const [glossEditor, setGlossEditor] = useState<{
     term: string
     value: string
+    start?: number
+    end?: number
   } | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
@@ -322,8 +333,22 @@ function TranslationRow({
 
   const openGlossEditor = () => {
     if (!menu || !showGlosses) return
-    const existing = glosses.find((entry) => entry.term === menu.text)?.gloss ?? ''
-    setGlossEditor({ term: menu.text, value: existing })
+    const context =
+      tokens && menu.start !== undefined && menu.end !== undefined
+        ? {
+            tokens,
+            start: sentence.start + menu.start,
+            end: sentence.start + menu.end,
+          }
+        : undefined
+    const existing =
+      findGlossEntry(glosses, menu.text, context)?.gloss ?? ''
+    setGlossEditor({
+      term: menu.text,
+      value: existing,
+      start: context?.start,
+      end: context?.end,
+    })
     setMenu(null)
   }
 
@@ -705,13 +730,49 @@ function TranslationRow({
         <GlossEditor
           term={glossEditor.term}
           initialValue={glossEditor.value}
-          canRemove={glosses.some((entry) => entry.term === glossEditor.term)}
+          canRemove={Boolean(
+            findGlossEntry(
+              glosses,
+              glossEditor.term,
+              tokens &&
+                glossEditor.start !== undefined &&
+                glossEditor.end !== undefined
+                ? {
+                    tokens,
+                    start: glossEditor.start,
+                    end: glossEditor.end,
+                  }
+                : undefined,
+            ),
+          )}
           onSave={(value) => {
-            onSetGloss(glossEditor.term, value)
+            const context =
+              tokens &&
+              glossEditor.start !== undefined &&
+              glossEditor.end !== undefined
+                ? {
+                    tokens,
+                    start: glossEditor.start,
+                    end: glossEditor.end,
+                  }
+                : undefined
+            if (context) onSetGloss(glossEditor.term, value, context)
+            else onSetGloss(glossEditor.term, value)
             setGlossEditor(null)
           }}
           onRemove={() => {
-            onSetGloss(glossEditor.term, null)
+            const context =
+              tokens &&
+              glossEditor.start !== undefined &&
+              glossEditor.end !== undefined
+                ? {
+                    tokens,
+                    start: glossEditor.start,
+                    end: glossEditor.end,
+                  }
+                : undefined
+            if (context) onSetGloss(glossEditor.term, null, context)
+            else onSetGloss(glossEditor.term, null)
             setGlossEditor(null)
           }}
           onClose={() => setGlossEditor(null)}

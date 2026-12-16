@@ -508,9 +508,38 @@ function normalizeTextGlosses(raw: unknown): TextGloss[] {
   for (const item of raw.filter(isObj)) {
     const term = str(item.term).trim()
     const gloss = str(item.gloss).trim()
-    if (!term || !gloss || seen.has(term)) continue
-    seen.add(term)
-    glosses.push({ term, gloss })
+    if (!term || !gloss) continue
+    const lemma = str(item.lemma).trim()
+    const pos = str(item.pos).trim()
+    const entryId =
+      typeof item.entryId === 'number' &&
+      Number.isSafeInteger(item.entryId) &&
+      item.entryId > 0
+        ? item.entryId
+        : undefined
+    const variantIds = Array.isArray(item.variantIds)
+      ? item.variantIds.filter(
+          (id): id is number =>
+            typeof id === 'number' && Number.isSafeInteger(id) && id > 0,
+        )
+      : undefined
+    const kinds = Array.isArray(item.kinds)
+      ? item.kinds.map((kind) => str(kind).trim()).filter(Boolean)
+      : undefined
+    const key = entryId !== undefined
+      ? `id:${entryId}:${pos}`
+      : lemma || pos
+        ? `lemma:${lemma || term}:${pos}`
+        : `term:${term}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const entry: TextGloss = { term, gloss }
+    if (lemma) entry.lemma = lemma
+    if (pos) entry.pos = pos
+    if (entryId !== undefined) entry.entryId = entryId
+    if (variantIds?.length) entry.variantIds = variantIds
+    if (kinds?.length) entry.kinds = kinds
+    glosses.push(entry)
   }
 
   return glosses

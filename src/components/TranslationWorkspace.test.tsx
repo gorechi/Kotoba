@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TranslationWorkspace } from './TranslationWorkspace'
 import type { TextSentence } from '../lib/sentences'
+import type { TextToken } from '../lib/analysis/text-tokens'
 import { makeCard, makeData, makeDeck } from '../test/factories'
 
 const { store } = vi.hoisted(() => ({
@@ -232,6 +233,57 @@ describe('TranslationWorkspace', () => {
       'Рё-сан',
       'Рё',
     ])
+  })
+
+  it('подсвечивает формы слова по лемме в переводе', () => {
+    const text = '食べた。食べます。'
+    const tokens: TextToken[] = [
+      {
+        surface: '食べた',
+        base: '食べる',
+        pos: '動詞',
+        start: 0,
+        end: 3,
+        kind: 'word',
+        known: true,
+      },
+      {
+        surface: '食べます',
+        base: '食べる',
+        pos: '動詞',
+        start: 4,
+        end: 8,
+        kind: 'word',
+        known: true,
+      },
+    ]
+    const onSetGloss = vi.fn()
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[{ start: 0, end: 9, text, paragraphStart: true }]}
+        glosses={[
+          {
+            term: '食べた',
+            gloss: 'есть',
+            lemma: '食べる',
+            pos: '動詞',
+          },
+        ]}
+        tokens={tokens}
+        onSetGloss={onSetGloss}
+      />,
+    )
+
+    const highlights = [...document.querySelectorAll('.text-gloss')]
+    expect(highlights.map((element) => element.textContent)).toEqual([
+      '食べた',
+      '食べます',
+    ])
+
+    fireEvent.contextMenu(highlights[1], { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.glossRemove'))
+    expect(onSetGloss).toHaveBeenCalledWith('食べた', null)
   })
 
   it('скрывает пометки по флагу и переключает их видимость', () => {

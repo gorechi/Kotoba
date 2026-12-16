@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TextReader } from './TextReader'
 import { createTextDocument } from '../lib/texts'
+import { tokenizeText } from '../lib/analysis/text-tokens'
 import { makeCard, makeData, makeDeck, makeSettings } from '../test/factories'
 
 const { store } = vi.hoisted(() => ({
@@ -371,6 +372,48 @@ describe('TextReader', () => {
     const glosses = [...document.querySelectorAll('.text-gloss')]
     expect(glosses).toHaveLength(2)
     expect(glosses[0].getAttribute('title')).toBe('Рё')
+  })
+
+  it('подсвечивает все формы пометки по лемме и удаляет их одной', async () => {
+    const body = '食べた。食べます。'
+    await tokenizeText(body)
+    const base = createTextDocument('Текст', body, 1)
+    const text = {
+      ...base,
+      glosses: [
+        {
+          term: '食べた',
+          gloss: 'есть',
+          lemma: '食べる',
+          pos: '動詞',
+        },
+      ],
+    }
+    store.data = makeData({ texts: [text] })
+    store.update.mockClear()
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    expect(
+      [...document.querySelectorAll('.text-gloss')].map(
+        (element) => element.textContent,
+      ),
+    ).toEqual(['食べた', '食べます'])
+
+    fireEvent.click(screen.getByText('texts.translationMode'))
+    const inTranslation = [...document.querySelectorAll('.text-gloss')]
+    expect(inTranslation.map((element) => element.textContent)).toEqual([
+      '食べた',
+      '食べます',
+    ])
+
+    fireEvent.contextMenu(inTranslation[1], { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.glossRemove'))
+
+    const updated = store.update.mock.calls
+      .map(([fn]) => fn(store.data))
+      .find((data: ReturnType<typeof makeData>) => data.texts[0].glosses.length === 0)
+    expect(updated).toBeTruthy()
   })
 
   it('показывает копирование и создание карточки в меню по правому клику', async () => {

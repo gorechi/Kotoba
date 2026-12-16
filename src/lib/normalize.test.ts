@@ -619,6 +619,68 @@ describe('normalizeData: тексты', () => {
 
     expect(data.texts[0].glosses).toEqual([{ term: 'リョ', gloss: 'Рё' }])
   })
+
+  it('сохраняет лемму и статью пометки, не склеивая омонимы', () => {
+    const data = normalizeData({
+      texts: [
+        {
+          id: 'text-1',
+          title: 'Текст',
+          body: 'はし。',
+          glosses: [
+            {
+              term: 'はし',
+              gloss: 'мост',
+              lemma: '橋',
+              pos: '名詞',
+              entryId: 1237410,
+              variantIds: [1237410],
+              kinds: ['noun'],
+            },
+            {
+              term: 'はし',
+              gloss: 'палочки',
+              lemma: '箸',
+              pos: '名詞',
+              entryId: 1476410,
+              variantIds: [1476410],
+              kinds: ['noun'],
+            },
+            {
+              term: 'はし',
+              gloss: 'дубль',
+              lemma: '箸',
+              pos: '名詞',
+              entryId: 1476410,
+              variantIds: [1476410],
+              kinds: ['noun'],
+            },
+          ],
+        },
+      ],
+    })
+
+    expect(data.texts[0].glosses).toEqual([
+      {
+        term: 'はし',
+        gloss: 'мост',
+        lemma: '橋',
+        pos: '名詞',
+        entryId: 1237410,
+        variantIds: [1237410],
+        kinds: ['noun'],
+      },
+      {
+        term: 'はし',
+        gloss: 'палочки',
+        lemma: '箸',
+        pos: '名詞',
+        entryId: 1476410,
+        variantIds: [1476410],
+        kinds: ['noun'],
+      },
+    ])
+  })
 })
 
 describe('normalizeData: шаблоны карточек', () => {

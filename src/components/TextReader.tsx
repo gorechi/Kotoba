@@ -24,7 +24,11 @@ import { writeClipboardText } from '../lib/clipboard'
 import { cardMeaning, deckTitle, isProtectedDeck } from '../lib/content'
 import { splitSentences } from '../lib/sentences'
 import { setSentenceTranslation } from '../lib/texts'
-import { setTextGloss } from '../lib/glosses'
+import {
+  findGlossEntry,
+  setTextGloss,
+  type GlossContext,
+} from '../lib/glosses'
 import { classifyCardText } from '../lib/card-text'
 import {
   furiganaReadingForToken,
@@ -123,6 +127,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const [glossEditor, setGlossEditor] = useState<{
     term: string
     value: string
+    start?: number
+    end?: number
   } | null>(null)
   const [cardTarget, setCardTarget] = useState<CardTarget | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
@@ -327,9 +333,16 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     return { text: selectedText, start, end }
   }, [text.body])
 
-  const setGloss = (term: string, gloss: string | null) => {
+  const setGloss = (
+    term: string,
+    gloss: string | null,
+    context?: GlossContext,
+  ) => {
     update((current) => {
-      const next = setTextGloss(current, text.id, term, gloss)
+      const next = setTextGloss(current, text.id, term, gloss, {
+        ...context,
+        tokens: context?.tokens ?? tokens,
+      })
       if (!gloss) return next
       return {
         ...next,
@@ -373,7 +386,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const editGloss = () => {
     if (!glossMenu) return
     const existing =
-      (text.glosses ?? []).find((entry) => entry.term === glossMenu.term)?.gloss ?? ''
+      findGlossEntry(text.glosses ?? [], glossMenu.term)?.gloss ?? ''
     setGlossEditor({ term: glossMenu.term, value: existing })
     setGlossMenu(null)
   }
@@ -381,8 +394,17 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const openGlossFromSelection = () => {
     if (!selectionMenu || !showGlosses) return
     const existing =
-      (text.glosses ?? []).find((entry) => entry.term === selectionMenu.text)?.gloss ?? ''
-    setGlossEditor({ term: selectionMenu.text, value: existing })
+      findGlossEntry(text.glosses ?? [], selectionMenu.text, {
+        tokens,
+        start: selectionMenu.start,
+        end: selectionMenu.end,
+      })?.gloss ?? ''
+    setGlossEditor({
+      term: selectionMenu.text,
+      value: existing,
+      start: selectionMenu.start,
+      end: selectionMenu.end,
+    })
     setSelectionMenu(null)
   }
 
@@ -1145,15 +1167,25 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         <GlossEditor
           term={glossEditor.term}
           initialValue={glossEditor.value}
-          canRemove={(text.glosses ?? []).some(
-            (entry) => entry.term === glossEditor.term,
+          canRemove={Boolean(
+            findGlossEntry(text.glosses ?? [], glossEditor.term, {
+              tokens,
+              start: glossEditor.start,
+              end: glossEditor.end,
+            }),
           )}
           onSave={(value) => {
-            setGloss(glossEditor.term, value)
+            setGloss(glossEditor.term, value, {
+              start: glossEditor.start,
+              end: glossEditor.end,
+            })
             setGlossEditor(null)
           }}
           onRemove={() => {
-            setGloss(glossEditor.term, null)
+            setGloss(glossEditor.term, null, {
+              start: glossEditor.start,
+              end: glossEditor.end,
+            })
             setGlossEditor(null)
           }}
           onClose={() => setGlossEditor(null)}

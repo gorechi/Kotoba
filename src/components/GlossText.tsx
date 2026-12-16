@@ -21,7 +21,7 @@ export function GlossText({
   offset = 0,
   furigana = false,
 }: GlossTextProps) {
-  const matches = findGlossMatches(text, glosses ?? [])
+  const matches = findGlossMatches(text, glosses ?? [], tokens, offset)
   if (matches.length === 0) {
     return (
       <>

@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Card } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
-import { cardSearchText } from '../lib/card-browser'
+import {
+  cardMetadataSearchText,
+  cardSearchText,
+} from '../lib/card-browser'
 import { cardMeaning, deckTitle } from '../lib/content'
 import { canEditCard } from '../lib/card-ops'
 import { cardTemplateName } from '../lib/card-templates'
@@ -13,11 +16,12 @@ import {
 } from '../lib/text-search'
 import {
   hasJapaneseText,
+  morphologyReasonKey,
   searchLibraryMorphology,
   type MorphologyMatch,
-  type MorphologyReason,
   type MorphologySearchResult,
 } from '../lib/morphology-search'
+import { useCardMorphology } from '../components/useCardMorphology'
 import { Icon } from '../components/Icon'
 import { CardPreview } from '../components/CardPreview'
 import { CardForm } from '../components/CardForm'
@@ -26,12 +30,6 @@ import { useOpenText } from '../components/useOpenText'
 
 const CARD_PAGE = 40
 const TEXT_PAGE = 20
-
-function reasonKey(type: MorphologyReason['type']): string {
-  if (type === 'lemma') return 'search.matchedByLemma'
-  if (type === 'reading') return 'search.matchedByReading'
-  return 'search.matchedByExact'
-}
 
 function HighlightedSnippet({
   body,
@@ -123,11 +121,6 @@ export function SearchResults({ query }: SearchResultsProps) {
     [locale.intl],
   )
 
-  const cards = useMemo(() => {
-    if (!search) return []
-    return data.cards.filter((card) => cardSearchText(card, t).includes(search))
-  }, [data.cards, search, t])
-
   const texts = useMemo(() => {
     if (!search) return []
     const morphological = morphologyResult?.active
@@ -151,6 +144,25 @@ export function SearchResults({ query }: SearchResultsProps) {
   const morphologyMatches = morphologyResult?.active
     ? morphologyResult.matches
     : null
+
+  const cardMorphology = useCardMorphology(data.cards, query)
+  const cardMorphologyMatches = cardMorphology?.active
+    ? cardMorphology.matches
+    : null
+
+  const cards = useMemo(() => {
+    if (!search) return []
+    if (cardMorphologyMatches) {
+      return data.cards.filter(
+        (card) =>
+          cardMorphologyMatches.has(card.id) ||
+          cardMetadataSearchText(card, t).includes(search),
+      )
+    }
+    return data.cards.filter((card) => cardSearchText(card, t).includes(search))
+  }, [cardMorphologyMatches, data.cards, search, t])
+
+  const cardReason = (card: Card) => cardMorphologyMatches?.get(card.id)
 
   if (openText) {
     return <TextReader text={openText} onBack={() => setOpenTextId(null)} />
@@ -189,6 +201,7 @@ export function SearchResults({ query }: SearchResultsProps) {
                 {visibleCards.map((card) => {
                   const deck = deckMap.get(card.deckId)
                   const meaning = cardMeaning(card, t)
+                  const reason = cardReason(card)
                   return (
                     <div className="search-result search-result--card" key={card.id}>
                       <div className="search-result-main">
@@ -203,6 +216,13 @@ export function SearchResults({ query }: SearchResultsProps) {
                             <span className="search-result-deck">
                               <i style={{ background: deck.accent }} />
                               {deckTitle(deck, t)}
+                            </span>
+                          )}
+                          {reason && (
+                            <span className="search-match-reason">
+                              {t(morphologyReasonKey(reason.type), {
+                                term: reason.term,
+                              })}
                             </span>
                           )}
                         </span>
@@ -287,7 +307,7 @@ export function SearchResults({ query }: SearchResultsProps) {
                           {text.source && <span>{text.source}</span>}
                           {reason && (
                             <span className="search-match-reason">
-                              {t(reasonKey(reason.type), {
+                              {t(morphologyReasonKey(reason.type), {
                                 term: reason.term,
                               })}
                             </span>

@@ -113,6 +113,23 @@ describe('SearchResults', () => {
     expect(screen.getByText('search.noTexts')).toBeTruthy()
   })
 
+  it('находит карточку по словоформе и показывает причину совпадения', async () => {
+    store.data = makeData({
+      cards: [
+        makeCard({ id: 'eat', front: '食べる', template: 'verb' }),
+        makeCard({ id: 'food', front: '食べ物', template: 'word' }),
+      ],
+      texts: [],
+    })
+    render(<SearchResults query="食べました" />)
+
+    expect(
+      await screen.findByText('食べる', {}, { timeout: 10000 }),
+    ).toBeTruthy()
+    expect(screen.queryByText('食べ物')).toBeNull()
+    expect(screen.getByText('search.matchedByLemma')).toBeTruthy()
+  })
+
   it('показывает пустые состояния', () => {
     render(<SearchResults query="zzz" />)
 

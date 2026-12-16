@@ -66,9 +66,13 @@ export function pruneSelectionToVisible(
   return changed ? next : selected
 }
 
-export function cardSearchText(card: Card, t: Translate): string {
+export function cardMetadataSearchText(card: Card, t: Translate): string {
   const readings = card.readings
     .map((item) => `${item.kana} ${item.transcription}`)
     .join(' ')
-  return `${card.front} ${card.kanaForm ?? ''} ${card.kanjiForm ?? ''} ${card.reading} ${cardMeaning(card, t)} ${card.note} ${card.mnemonic} ${card.tags.join(' ')} ${readings}`.toLowerCase()
+  return `${card.reading} ${cardMeaning(card, t)} ${card.note} ${card.mnemonic} ${card.tags.join(' ')} ${readings}`.toLowerCase()
+}
+
+export function cardSearchText(card: Card, t: Translate): string {
+  return `${card.front} ${card.kanaForm ?? ''} ${card.kanjiForm ?? ''} ${cardMetadataSearchText(card, t)}`.toLowerCase()
 }

@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { TextDocument } from '../types'
+import { makeCard } from '../test/factories'
 import { preloadPosDictionary } from './analysis/pos-dictionary'
 import {
   hasJapaneseText,
+  searchCardsMorphology,
   searchLibraryMorphology,
 } from './morphology-search'
 
@@ -123,5 +125,61 @@ describe('searchLibraryMorphology', () => {
   it('распознаёт японский запрос', () => {
     expect(hasJapaneseText('食べました')).toBe(true)
     expect(hasJapaneseText('Урок')).toBe(false)
+  })
+})
+
+describe('searchCardsMorphology', () => {
+  it('находит карточку по лемме и не путает её с другим словом', async () => {
+    const cards = [
+      makeCard({ id: 'eat', front: '食べる', template: 'verb' }),
+      makeCard({ id: 'food', front: '食べ物', template: 'word' }),
+    ]
+
+    const result = await searchCardsMorphology(cards, '食べました')
+
+    expect(result.active).toBe(true)
+    expect([...result.matches.keys()]).toEqual(['eat'])
+    expect(result.matches.get('eat')).toEqual({
+      type: 'lemma',
+      term: '食べる',
+    })
+
+    const part = await searchCardsMorphology(cards, '食べ')
+    expect([...part.matches.keys()]).toEqual(['eat'])
+  })
+
+  it('находит карточку по чтению', async () => {
+    const card = makeCard({ id: 'eat', front: '食べる', template: 'verb' })
+
+    const result = await searchCardsMorphology([card], 'たべました')
+
+    expect(result.matches.get('eat')).toEqual({
+      type: 'reading',
+      term: 'たべる',
+    })
+  })
+
+  it('учитывает кану и кандзи-форму карточки', async () => {
+    const card = makeCard({
+      id: 'sick',
+      front: 'びょうき',
+      kanaForm: 'びょうき',
+      kanjiForm: '病気',
+      template: 'word',
+    })
+
+    const result = await searchCardsMorphology([card], '病気')
+
+    expect(result.matches.has('sick')).toBe(true)
+  })
+
+  it('не включает морфологический режим для неизвестного слова', async () => {
+    const result = await searchCardsMorphology(
+      [makeCard({ front: 'ぱぱます' })],
+      'ぱぱます',
+    )
+
+    expect(result.active).toBe(false)
+    expect(result.matches.size).toBe(0)
   })
 })

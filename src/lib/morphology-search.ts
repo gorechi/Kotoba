@@ -1,10 +1,14 @@
-import type { TextDocument } from '../types'
+import type { Card, TextDocument } from '../types'
 import { normalizeReadingKana } from './kanji-readings'
 import {
   TEXT_TOKENIZER_VERSION,
   tokenizeText,
   type TextToken,
 } from './analysis/text-tokens'
+import {
+  lookupDictionaryWord,
+  type DictionaryLookup,
+} from './analysis/pos-dictionary'
 import {
   lookupWordIdentity,
   type WordIdentity,
@@ -27,6 +31,18 @@ export interface MorphologySearchResult {
   /** Запрос разобран словарём и тело текста ищется морфологически. */
   active: boolean
   matches: Map<string, MorphologyMatch[]>
+}
+
+export interface CardMorphologySearchResult {
+  /** Запрос разобран словарём и карточки ищутся морфологически. */
+  active: boolean
+  matches: Map<string, MorphologyReason>
+}
+
+export function morphologyReasonKey(type: MorphologyReasonType): string {
+  if (type === 'lemma') return 'search.matchedByLemma'
+  if (type === 'reading') return 'search.matchedByReading'
+  return 'search.matchedByExact'
 }
 
 interface SearchUnit {
@@ -143,13 +159,18 @@ async function indexText(text: TextDocument): Promise<SearchUnit[]> {
   return units
 }
 
-function articleIds(identity: WordIdentity): number[] {
+function articleIds(
+  identity: Pick<WordIdentity, 'entryId' | 'variantIds'>,
+): number[] {
   return identity.variantIds.length
     ? identity.variantIds
     : [identity.entryId]
 }
 
-function linkedArticle(a: WordIdentity, b: WordIdentity): boolean {
+function linkedArticle(
+  a: Pick<WordIdentity, 'entryId' | 'variantIds'>,
+  b: Pick<WordIdentity, 'entryId' | 'variantIds'>,
+): boolean {
   if (a.entryId === b.entryId) return true
   const left = articleIds(a)
   const right = articleIds(b)
@@ -311,6 +332,117 @@ export async function searchLibraryMorphology(
   for (const { text, units } of indexed) {
     const found = findTextMatches(units, queryUnits)
     if (found.length > 0) matches.set(text.id, found)
+  }
+  return { active: true, matches }
+}
+
+function cardForms(card: Card): string[] {
+  return [
+    ...new Set(
+      [card.kanjiForm, card.front, card.kanaForm]
+        .map((value) => normalize(value))
+        .filter(Boolean),
+    ),
+  ]
+}
+
+function matchCardForm(
+  query: SearchUnit,
+  form: string,
+  entry: DictionaryLookup | null,
+): MorphologyReason | null {
+  if (query.kind !== 'word' || !query.known) return null
+  const value = normalize(form)
+  const queryBase = query.normalizedBase
+  const querySurface = query.normalizedSurface
+
+  if (query.identity && entry) {
+    if (
+      query.identity.kinds.length > 0 &&
+      entry.kinds.length > 0 &&
+      !query.identity.kinds.some((kind) =>
+        entry.kinds.includes(kind as (typeof entry.kinds)[number]),
+      )
+    ) {
+      return null
+    }
+    if (queryBase && queryBase === value) {
+      return { type: 'lemma', term: query.identity.lemma || queryBase }
+    }
+    if (
+      !linkedArticle(query.identity, {
+        entryId: entry.id,
+        variantIds: entry.variantIds,
+      })
+    ) {
+      return null
+    }
+    const reading = normalizeKana(query.identity.reading)
+    if (reading) return { type: 'reading', term: reading }
+    return {
+      type: 'lemma',
+      term: queryBase || query.identity.lemma || value,
+    }
+  }
+
+  if (queryBase && value === queryBase) {
+    return { type: 'lemma', term: queryBase }
+  }
+  if (querySurface && value === querySurface) {
+    return { type: 'lemma', term: queryBase || querySurface }
+  }
+  return null
+}
+
+function cardReasonRank(reason: MorphologyReason): number {
+  if (reason.type === 'lemma') return 0
+  if (reason.type === 'reading') return 1
+  return 2
+}
+
+/**
+ * Ищет карточки по лемме, чтению и части речи без отдельного индекса:
+ * для пары тысяч коротких карточек достаточно проверить их формы на лету.
+ * Фразы с несколькими токенами оставляют обычному текстовому поиску.
+ */
+export async function searchCardsMorphology(
+  cards: Card[],
+  query: string,
+): Promise<CardMorphologySearchResult> {
+  const clean = query.trim()
+  const inactive: CardMorphologySearchResult = {
+    active: false,
+    matches: new Map(),
+  }
+  if (!clean || !hasJapaneseText(clean)) return inactive
+
+  const queryTokens = await tokenizeText(clean)
+  const queryUnits = await buildUnits(queryTokens)
+  const active = queryUnits.some(
+    (unit) => unit.kind === 'word' && unit.known && unit.normalizedBase,
+  )
+  if (!active || queryUnits.length !== 1) return inactive
+
+  const queryUnit = queryUnits[0]
+  const matched = await Promise.all(
+    cards.map(async (card) => {
+      const reasons: MorphologyReason[] = []
+      for (const form of cardForms(card)) {
+        const entry = await lookupDictionaryWord(form)
+        const reason = matchCardForm(queryUnit, form, entry)
+        if (reason) reasons.push(reason)
+      }
+      if (reasons.length === 0) return null
+      const best = [...reasons].sort(
+        (a, b) => cardReasonRank(a) - cardReasonRank(b),
+      )[0]
+      return [card.id, best] as const
+    }),
+  )
+
+  const matches = new Map<string, MorphologyReason>()
+  for (const item of matched) {
+    if (item) matches.set(item[0], item[1])
   }
   return { active: true, matches }
 }

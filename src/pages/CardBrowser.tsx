@@ -31,6 +31,7 @@ import {
   type TypeFilter,
 } from '../lib/card-browser'
 import { useCardBrowserFilters } from './card-browser/useCardBrowserFilters'
+import { morphologyReasonKey } from '../lib/morphology-search'
 
 interface CardBrowserProps {
   focusCardId?: string
@@ -65,6 +66,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
     deckCounts,
     allTags,
     filtered,
+    searchReasons,
     visibleCards,
     visibleTags,
     setVisibleCount,
@@ -659,6 +661,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
                   const status = cardStatus(card, now)
                   const protectedCard = isProtectedCard(card)
                   const canDrag = !protectedCard && !selectionHasProtected
+                  const reason = searchReasons?.get(card.id)
                   return (
                     <div
                       className={`browser-row${selected.has(card.id) ? ' is-selected' : ''}${
@@ -708,6 +711,13 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
                           </span>
                           {card.reading && <span>{card.reading}</span>}
                           {cardMeaning(card, t) && <span>{cardMeaning(card, t)}</span>}
+                          {reason && (
+                            <span className="search-match-reason">
+                              {t(morphologyReasonKey(reason.type), {
+                                term: reason.term,
+                              })}
+                            </span>
+                          )}
                           {deck && (
                             <span className="browser-row-deck">
                               <i style={{ background: deck.accent }} />

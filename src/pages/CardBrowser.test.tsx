@@ -71,6 +71,35 @@ describe('CardBrowser', () => {
     expect(document.querySelector('.browser-bulk')).toBeTruthy()
   })
 
+  it('ищет карточки по словоформе и не смешивает подстроку', async () => {
+    store.data = makeData({
+      decks: [makeDeck({ id: 'deck-1', defaultTemplate: 'word' })],
+      cards: [
+        makeCard({ id: 'eat', deckId: 'deck-1', front: '食べる', template: 'verb' }),
+        makeCard({ id: 'food', deckId: 'deck-1', front: '食べ物', template: 'word' }),
+      ],
+    })
+    render(<CardBrowser />)
+
+    fireEvent.change(screen.getByLabelText('browser.searchAria'), {
+      target: { value: '食べました' },
+    })
+
+    expect(
+      await screen.findByText('食べる', {}, { timeout: 10000 }),
+    ).toBeTruthy()
+    expect(screen.getByText('search.matchedByLemma')).toBeTruthy()
+    expect(screen.queryByText('食べ物')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('browser.searchAria'), {
+      target: { value: '食べ' },
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('食べ物')).toBeNull()
+    })
+    expect(screen.getByText('食べる')).toBeTruthy()
+  })
+
   it('убирает из выделения карточки, выпавшие из фильтра', async () => {
     const { rerender } = render(<CardBrowser />)
 

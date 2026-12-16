@@ -4,11 +4,13 @@ import type { Translate } from '../../lib/i18n'
 import {
   MAX_TAGS_COLLAPSED,
   PAGE_SIZE,
+  cardMetadataSearchText,
   cardSearchText,
   type SortKey,
   type StatusKey,
   type TypeFilter,
 } from '../../lib/card-browser'
+import { useCardMorphology } from '../../components/useCardMorphology'
 
 export function useCardBrowserFilters(
   cards: Card[],
@@ -49,6 +51,9 @@ export function useCardBrowserFilters(
     )
   }, [cards, intl])
 
+  const cardMorphology = useCardMorphology(cards, query)
+  const searchReasons = cardMorphology?.active ? cardMorphology.matches : null
+
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase()
     const current = Date.now()
@@ -74,7 +79,18 @@ export function useCardBrowserFilters(
       }
       if (mnemonicOnly && !card.mnemonic.trim()) return false
       if (activeTags.size > 0 && !card.tags.some((tag) => activeTags.has(tag))) return false
-      if (search && !cardSearchText(card, t).includes(search)) return false
+      if (search) {
+        if (searchReasons) {
+          if (
+            !searchReasons.has(card.id) &&
+            !cardMetadataSearchText(card, t).includes(search)
+          ) {
+            return false
+          }
+        } else if (!cardSearchText(card, t).includes(search)) {
+          return false
+        }
+      }
       return true
     })
 
@@ -114,6 +130,7 @@ export function useCardBrowserFilters(
     sort,
     intl,
     t,
+    searchReasons,
   ])
 
   useEffect(() => {
@@ -141,6 +158,7 @@ export function useCardBrowserFilters(
     deckCounts,
     allTags,
     filtered,
+    searchReasons,
     visibleCards: filtered.slice(0, visibleCount),
     visibleTags: tagsExpanded ? allTags : allTags.slice(0, MAX_TAGS_COLLAPSED),
     visibleCount,

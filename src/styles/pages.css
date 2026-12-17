@@ -493,6 +493,13 @@
   gap: 16px;
 }
 
+/* Производные оттенки акцента колоды считаем от локального --accent,
+   иначе --accent-ink остаётся системным красным. */
+.deck-card,
+.deck-hero {
+  --accent-ink: color-mix(in srgb, var(--accent) 78%, var(--text));
+}
+
 .deck-card {
   position: relative;
   overflow: hidden;

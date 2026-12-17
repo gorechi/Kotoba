@@ -611,6 +611,7 @@ describe('TranslationWorkspace', () => {
       'value',
       'Спасибо за работу.',
     )
+    expect(screen.getByLabelText('cardForm.note')).toHaveProperty('value', '')
     fireEvent.click(screen.getByText('cardForm.add'))
 
     await vi.waitFor(() => expect(store.update).toHaveBeenCalled())
@@ -622,6 +623,7 @@ describe('TranslationWorkspace', () => {
       template: 'phrase',
       front: 'お疲れ様です。',
       meaning: 'Спасибо за работу.',
+      note: '',
       origin: {
         textId: 'text-1',
         textTitle: 'Урок',

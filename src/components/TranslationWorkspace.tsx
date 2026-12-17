@@ -149,7 +149,6 @@ function TranslationRow({
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
-    note?: string
     meaning?: string
     origin?: CardOrigin
   } | null>(null)
@@ -161,7 +160,6 @@ function TranslationRow({
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
-    note?: string
     meaning?: string
     origin?: CardOrigin
   } | null>(null)
@@ -480,7 +478,6 @@ function TranslationRow({
       surface: menu.text,
       front: menu.text,
       template: 'phrase',
-      note: sentence.text,
       meaning,
       origin,
     })
@@ -496,7 +493,6 @@ function TranslationRow({
       kanaForm: cardTarget.kanaForm,
       reading: cardTarget.reading,
       readings: cardTarget.readings,
-      note: cardTarget.note,
       meaning: cardTarget.meaning,
       origin: cardTarget.origin,
     })
@@ -868,7 +864,6 @@ function TranslationRow({
         <CardForm
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
-          initialNote={cardForm.note}
           initialMeaning={cardForm.meaning}
           initialOrigin={cardForm.origin}
           initialKanaForm={cardForm.kanaForm}

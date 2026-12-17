@@ -97,7 +97,6 @@ interface CardTarget {
   kanaForm?: string
   reading?: string
   readings?: CardReading[]
-  note?: string
   meaning?: string
   origin?: CardOrigin
 }
@@ -146,7 +145,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
-    note?: string
     meaning?: string
     origin?: CardOrigin
   } | null>(null)
@@ -503,7 +501,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       surface: selectionMenu.text,
       front: selectionMenu.text,
       template,
-      note: sourceSentence,
       meaning,
       origin,
     })
@@ -520,7 +517,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       kanaForm: cardTarget.kanaForm,
       reading: cardTarget.reading,
       readings: cardTarget.readings,
-      note: cardTarget.note,
       meaning: cardTarget.meaning,
       origin: cardTarget.origin,
     })
@@ -1326,7 +1322,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         <CardForm
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
-          initialNote={cardForm.note}
           initialMeaning={cardForm.meaning}
           initialOrigin={cardForm.origin}
           initialKanaForm={cardForm.kanaForm}

@@ -535,7 +535,7 @@ describe('TextReader', () => {
       template: 'phrase',
       front: 'お疲れ様です。',
       meaning: 'Спасибо за работу',
-      note: 'お疲れ様です。',
+      note: '',
       origin: {
         textId: text.id,
         textTitle: 'Текст',

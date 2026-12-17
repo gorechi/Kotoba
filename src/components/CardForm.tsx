@@ -104,7 +104,6 @@ interface CardFormProps {
   deckId: string
   card?: Card | null
   initialFront?: string
-  initialNote?: string
   /** Естественный перевод новой карточки, если он уже известен. */
   initialMeaning?: string
   /** Источник новой карточки-фразы из текста. */
@@ -184,7 +183,6 @@ export function CardForm({
   deckId,
   card,
   initialFront,
-  initialNote,
   initialMeaning,
   initialOrigin,
   initialKanaForm,
@@ -243,7 +241,7 @@ export function CardForm({
   const [meaning, setMeaning] = useState(() =>
     card ? cardMeaning(card, t) : (initialMeaning ?? ''),
   )
-  const [note, setNote] = useState(card?.note ?? initialNote ?? '')
+  const [note, setNote] = useState(card?.note ?? '')
   const [literal, setLiteral] = useState(card?.literal ?? '')
   const [situation, setSituation] = useState(card?.situation ?? '')
   const [expectedResponse, setExpectedResponse] = useState(

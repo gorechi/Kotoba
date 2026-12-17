@@ -1041,6 +1041,55 @@ describe('normalizeData: карточки-фразы', () => {
     expect(card?.kanjiForm).toBeUndefined()
   })
 
+  it('сохраняет источник фразы из текста и отбрасывает неполный', () => {
+    const data = normalizeData({
+      decks: [makeDeck({ id: 'custom', name: 'Custom' })],
+      cards: [
+        {
+          id: 'phrase-origin',
+          deckId: 'custom',
+          template: 'phrase',
+          front: 'お疲れ様です。',
+          origin: {
+            textId: 'text-1',
+            textTitle: 'Урок',
+            textSource: 'https://example.com',
+            quote: 'お疲れ様です。',
+            start: 10,
+            end: 17,
+            sentence: 'お疲れ様です。',
+            sentenceStart: 10,
+            sentenceEnd: 17,
+          },
+        },
+        {
+          id: 'phrase-broken-origin',
+          deckId: 'custom',
+          template: 'phrase',
+          front: 'やあ',
+          origin: { textTitle: 'Без текста', quote: 'やあ' },
+        },
+      ],
+    })
+
+    expect(
+      data.cards.find((item) => item.id === 'phrase-origin')?.origin,
+    ).toEqual({
+      textId: 'text-1',
+      textTitle: 'Урок',
+      textSource: 'https://example.com',
+      quote: 'お疲れ様です。',
+      start: 10,
+      end: 17,
+      sentence: 'お疲れ様です。',
+      sentenceStart: 10,
+      sentenceEnd: 17,
+    })
+    expect(
+      data.cards.find((item) => item.id === 'phrase-broken-origin')?.origin,
+    ).toBeUndefined()
+  })
+
   it('игнорирует неизвестную вежливость фразы', () => {
     const data = normalizeData({
       decks: [makeDeck({ id: 'custom', name: 'Custom' })],

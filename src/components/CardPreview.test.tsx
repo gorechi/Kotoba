@@ -191,12 +191,25 @@ describe('CardPreview', () => {
       situation: 'Когда коллега уходит домой',
       expectedResponse: 'こちらこそ',
       politeness: 'polite',
+      origin: {
+        textId: 'text-1',
+        textTitle: 'Урок',
+        textSource: 'https://example.com',
+        quote: 'お疲れ様です。',
+        start: 0,
+        end: 7,
+        sentence: 'お疲れ様です。',
+        sentenceStart: 0,
+        sentenceEnd: 7,
+      },
     })
 
     render(<CardPreview card={card} onClose={() => {}} />)
 
     const front = document.querySelector('.phrase-card-front')
     expect(front?.textContent).toBe('お疲れ様です')
+    expect(screen.getByText('browser.origin')).toBeTruthy()
+    expect(screen.getByText('Урок — https://example.com')).toBeTruthy()
     expect(screen.getByText('phraseForm.literal')).toBeTruthy()
     expect(screen.getByText('Вы, должно быть, устали')).toBeTruthy()
     expect(screen.getByText('phraseForm.politeness')).toBeTruthy()

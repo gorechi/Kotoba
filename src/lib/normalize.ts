@@ -5,6 +5,7 @@ import type {
   AutoBackupFrequency,
   Card,
   CardGroup,
+  CardOrigin,
   CardReading,
   CustomStudyKind,
   CustomStudyOptions,
@@ -268,6 +269,25 @@ function normalizeObservedForms(raw: unknown): string[] | undefined {
   return values.length ? values : undefined
 }
 
+function normalizeCardOrigin(raw: unknown): CardOrigin | undefined {
+  if (!isObj(raw)) return undefined
+  const textId = str(raw.textId).trim()
+  const quote = str(raw.quote).trim()
+  if (!textId || !quote) return undefined
+  const textSource = str(raw.textSource).trim()
+  return {
+    textId,
+    textTitle: str(raw.textTitle).trim(),
+    ...(textSource ? { textSource } : {}),
+    quote,
+    start: Math.max(0, Math.round(num(raw.start, 0))),
+    end: Math.max(0, Math.round(num(raw.end, 0))),
+    sentence: str(raw.sentence).trim() || quote,
+    sentenceStart: Math.max(0, Math.round(num(raw.sentenceStart, 0))),
+    sentenceEnd: Math.max(0, Math.round(num(raw.sentenceEnd, 0))),
+  }
+}
+
 function normalizeCard(
   raw: unknown,
   templateByDeck?: Map<string, CardTemplate>,
@@ -315,6 +335,7 @@ function normalizeCard(
     else kanjiForm = front
   }
 
+  const origin = normalizeCardOrigin(raw.origin)
   const literal = str(raw.literal).trim()
   const situation = str(raw.situation).trim()
   const expectedResponse = str(raw.expectedResponse).trim()
@@ -338,6 +359,7 @@ function normalizeCard(
     reading: str(raw.reading),
     meaning: str(raw.meaning),
     note: str(raw.note),
+    ...(origin ? { origin } : {}),
     ...(literal ? { literal } : {}),
     ...(situation ? { situation } : {}),
     ...(expectedResponse ? { expectedResponse } : {}),

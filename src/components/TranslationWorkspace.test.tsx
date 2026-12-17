@@ -5,6 +5,7 @@ import { TranslationWorkspace } from './TranslationWorkspace'
 import type { TextSentence } from '../lib/sentences'
 import type { TextToken } from '../lib/analysis/text-tokens'
 import { makeCard, makeData, makeDeck } from '../test/factories'
+import type { Card } from '../types'
 
 const { store } = vi.hoisted(() => ({
   store: {
@@ -562,5 +563,81 @@ describe('TranslationWorkspace', () => {
     expect(
       screen.getByLabelText('cardForm.template').textContent,
     ).toContain('kanji')
+  })
+
+  it('создаёт фразу из предложения с переводом и сохраняет источник', async () => {
+    const deck = makeDeck({
+      id: 'phrase-deck',
+      name: 'Фразы',
+      defaultTemplate: 'phrase',
+    })
+    const onCardMarked = vi.fn()
+    store.data = makeData({ decks: [deck], cards: [] })
+    store.update.mockClear()
+
+    render(
+      <TranslationWorkspace
+        {...baseProps}
+        sentences={[
+          { start: 10, end: 17, text: 'お疲れ様です。', paragraphStart: true },
+        ]}
+        translationFor={() => 'Спасибо за работу.'}
+        searchCards={[]}
+        availableDecks={[deck]}
+        decksById={new Map([[deck.id, deck]])}
+        textId="text-1"
+        textTitle="Урок"
+        textSource="https://example.com"
+        onCardMarked={onCardMarked}
+      />,
+    )
+
+    const container = document.querySelector(
+      '.translation-workspace-text',
+    ) as HTMLElement
+    selectText(container, 'お疲れ様です。')
+    fireEvent.contextMenu(container, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createPhrase'))
+
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    fireEvent.click(screen.getByRole('option', { name: 'Фразы' }))
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    expect(screen.getByLabelText('phraseForm.front')).toHaveProperty(
+      'value',
+      'お疲れ様です。',
+    )
+    expect(screen.getByLabelText('phraseForm.natural')).toHaveProperty(
+      'value',
+      'Спасибо за работу.',
+    )
+    fireEvent.click(screen.getByText('cardForm.add'))
+
+    await vi.waitFor(() => expect(store.update).toHaveBeenCalled())
+    const update = store.update.mock.calls[0][0] as (current: unknown) => {
+      cards: Card[]
+    }
+    const created = update(store.data).cards[0]
+    expect(created).toMatchObject({
+      template: 'phrase',
+      front: 'お疲れ様です。',
+      meaning: 'Спасибо за работу.',
+      origin: {
+        textId: 'text-1',
+        textTitle: 'Урок',
+        textSource: 'https://example.com',
+        quote: 'お疲れ様です。',
+        start: 10,
+        end: 17,
+        sentence: 'お疲れ様です。',
+        sentenceStart: 10,
+        sentenceEnd: 17,
+      },
+    })
+    expect(onCardMarked).toHaveBeenCalledWith(
+      expect.objectContaining({ id: created.id }),
+      10,
+      17,
+    )
   })
 })

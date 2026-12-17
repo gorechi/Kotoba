@@ -536,7 +536,72 @@ describe('TextReader', () => {
       front: 'お疲れ様です。',
       meaning: 'Спасибо за работу',
       note: 'お疲れ様です。',
+      origin: {
+        textId: text.id,
+        textTitle: 'Текст',
+        quote: 'お疲れ様です。',
+        start: 0,
+        end: 7,
+        sentence: 'お疲れ様です。',
+        sentenceStart: 0,
+        sentenceEnd: 7,
+      },
     })
+  })
+
+  it('открывает существующую карточку-фразу вместо создания дубля', () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Фразы', defaultTemplate: 'phrase' })
+    const existing = makeCard({
+      id: 'phrase-existing',
+      deckId: 'deck-1',
+      template: 'phrase',
+      front: 'お疲れ様です',
+      meaning: 'Спасибо за работу',
+    })
+    const text = createTextDocument('Текст', 'お疲れ様です。', 1)
+    store.data = makeData({ texts: [text], decks: [deck], cards: [existing] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const range = document.createRange()
+    range.selectNodeContents(article)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createPhrase'))
+
+    expect(screen.getByText('browser.previewTitle')).toBeTruthy()
+    expect(screen.queryByText('texts.createCardDeck')).toBeNull()
+  })
+
+  it('подставляет перевод предложения в новую карточку-фразу', async () => {
+    const deck = makeDeck({ id: 'deck-1', name: 'Фразы', defaultTemplate: 'phrase' })
+    const text = createTextDocument('Текст', 'お疲れ様です。', 1, [], [
+      { start: 0, end: 7, text: 'Спасибо за работу.' },
+    ])
+    store.data = makeData({ texts: [text], decks: [deck] })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+
+    const article = document.querySelector('.text-reader') as HTMLElement
+    const range = document.createRange()
+    range.selectNodeContents(article)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    fireEvent.contextMenu(article, { clientX: 20, clientY: 20 })
+    fireEvent.click(screen.getByText('texts.createPhrase'))
+
+    fireEvent.click(screen.getByLabelText('texts.createCardDeck'))
+    fireEvent.click(screen.getByRole('option', { name: 'Фразы' }))
+    fireEvent.click(screen.getByText('texts.createCardContinue'))
+
+    expect(screen.getByLabelText('phraseForm.natural')).toHaveProperty(
+      'value',
+      'Спасибо за работу.',
+    )
   })
 
   it('не предлагает карточку для смеси кандзи и каны', () => {

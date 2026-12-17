@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom'
 import type {
   Card,
+  CardOrigin,
   CardReading,
   CardTemplate,
   TextDocument,
@@ -30,6 +31,7 @@ import {
   type GlossContext,
 } from '../lib/glosses'
 import { classifyCardText } from '../lib/card-text'
+import { findPhraseCardDuplicates } from '../lib/phrase-card'
 import {
   furiganaReadingForToken,
   furiganaVisible,
@@ -52,6 +54,7 @@ import {
   sameMarks,
 } from '../lib/text-marks'
 import { CardForm } from './CardForm'
+import { CardPreview } from './CardPreview'
 import { FuriganaText, renderTokenizedText } from './FuriganaText'
 import { GlossEditor } from './GlossEditor'
 import { GlossText } from './GlossText'
@@ -95,6 +98,8 @@ interface CardTarget {
   reading?: string
   readings?: CardReading[]
   note?: string
+  meaning?: string
+  origin?: CardOrigin
 }
 
 interface PopoverState {
@@ -133,6 +138,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   } | null>(null)
   const [cardTarget, setCardTarget] = useState<CardTarget | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
+  const [previewCard, setPreviewCard] = useState<Card | null>(null)
   const [cardForm, setCardForm] = useState<{
     deckId: string
     front: string
@@ -141,6 +147,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     reading?: string
     readings?: CardReading[]
     note?: string
+    meaning?: string
+    origin?: CardOrigin
   } | null>(null)
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
@@ -447,6 +455,16 @@ export function TextReader({ text, onBack }: TextReaderProps) {
 
   const openPhrasePicker = () => {
     if (!selectionMenu) return
+    const duplicates = findPhraseCardDuplicates(
+      searchCards,
+      selectionMenu.text,
+    )
+    if (duplicates.length > 0) {
+      setError(null)
+      setPreviewCard(duplicates[0])
+      setSelectionMenu(null)
+      return
+    }
     const template: CardTemplate = 'phrase'
     const groups = deckGroupsForCard(template, availableDecks)
     if (groups.length === 0) {
@@ -454,12 +472,29 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       setSelectionMenu(null)
       return
     }
-    const sourceSentence =
-      sentences.find(
-        (sentence) =>
-          sentence.start <= selectionMenu.start &&
-          selectionMenu.end <= sentence.end,
-      )?.text ?? selectionMenu.text
+    const sentence = sentences.find(
+      (item) =>
+        item.start <= selectionMenu.start &&
+        selectionMenu.end <= item.end,
+    )
+    const sourceSentence = sentence?.text ?? selectionMenu.text
+    const sentenceTranslation = sentence ? translationFor(sentence).trim() : ''
+    const fullSentence =
+      Boolean(sentence) &&
+      selectionMenu.text.trim() === sentence?.text.trim()
+    const meaning =
+      fullSentence && sentenceTranslation ? sentenceTranslation : undefined
+    const origin: CardOrigin = {
+      textId: text.id,
+      textTitle: text.title,
+      ...(text.source ? { textSource: text.source } : {}),
+      quote: selectionMenu.text,
+      start: selectionMenu.start,
+      end: selectionMenu.end,
+      sentence: sourceSentence,
+      sentenceStart: sentence?.start ?? selectionMenu.start,
+      sentenceEnd: sentence?.end ?? selectionMenu.end,
+    }
     setError(null)
     setTargetDeckId('')
     setCardTarget({
@@ -469,6 +504,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       front: selectionMenu.text,
       template,
       note: sourceSentence,
+      meaning,
+      origin,
     })
     setSelectionMenu(null)
   }
@@ -484,6 +521,8 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       reading: cardTarget.reading,
       readings: cardTarget.readings,
       note: cardTarget.note,
+      meaning: cardTarget.meaning,
+      origin: cardTarget.origin,
     })
     setCardTarget(null)
     window.getSelection()?.removeAllRanges()
@@ -562,25 +601,28 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     window.getSelection()?.removeAllRanges()
   }
 
-  const handleCardSaved = (card: Card) => {
-    const range = manualRange
-    if (!range) return
+  const addManualMark = (cardId: string, start: number, end: number) => {
     update((current) => ({
       ...current,
       texts: current.texts.map((item) => {
         if (item.id !== text.id) return item
         const manual = item.marks.filter(
-          (mark) => mark.manual && (mark.end <= range.start || range.end <= mark.start),
+          (mark) => mark.manual && (mark.end <= start || end <= mark.start),
         )
         return {
           ...item,
           marks: [
             ...manual,
-            { start: range.start, end: range.end, cardIds: [card.id], manual: true },
+            { start, end, cardIds: [cardId], manual: true },
           ],
         }
       }),
     }))
+  }
+
+  const handleCardSaved = (card: Card) => {
+    const range = manualRange
+    if (range) addManualMark(card.id, range.start, range.end)
     setManualRange(null)
   }
 
@@ -844,8 +886,14 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       tokens={tokens}
       furigana={furiganaActive}
       transcription={data.settings.defaultTranscription}
+      textId={text.id}
+      textTitle={text.title}
+      textSource={text.source}
       onToggleGlosses={toggleGlosses}
       onSetGloss={setGloss}
+      onCardMarked={(card, start, end) =>
+        addManualMark(card.id, start, end)
+      }
     />
   )
 
@@ -1279,12 +1327,21 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
           initialNote={cardForm.note}
+          initialMeaning={cardForm.meaning}
+          initialOrigin={cardForm.origin}
           initialKanaForm={cardForm.kanaForm}
           initialReading={cardForm.reading}
           initialReadings={cardForm.readings}
           initialTemplate={cardForm.template}
           onSaved={handleCardSaved}
           onClose={closeCardForm}
+        />
+      )}
+      {previewCard && (
+        <CardPreview
+          card={previewCard}
+          deck={decksById.get(previewCard.deckId)}
+          onClose={() => setPreviewCard(null)}
         />
       )}
     </div>

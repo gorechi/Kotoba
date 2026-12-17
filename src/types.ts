@@ -164,6 +164,24 @@ export interface SrsState {
   lastMistakeAt?: number
 }
 
+export interface CardOrigin {
+  /** ID текста в Библиотеке, из которого создана фраза. */
+  textId: string
+  /** Заголовок текста на момент создания карточки. */
+  textTitle: string
+  /** Источник текста (URL, книга или пометка пользователя). */
+  textSource?: string
+  /** Выделенная фраза. */
+  quote: string
+  /** Позиция выделенной фразы в теле текста. */
+  start: number
+  end: number
+  /** Предложение, из которого выделена фраза. */
+  sentence: string
+  sentenceStart: number
+  sentenceEnd: number
+}
+
 export interface Card {
   id: string
   deckId: string
@@ -189,6 +207,8 @@ export interface Card {
   meaning: string
   /** Пример, подсказка, заметка. */
   note: string
+  /** Источник фразы из текста Библиотеки. */
+  origin?: CardOrigin
   /** Дословный перевод для карточки-фразы. */
   literal?: string
   /** Ситуация употребления фразы. */

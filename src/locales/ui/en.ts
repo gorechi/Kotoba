@@ -336,6 +336,7 @@ export const messages: Record<string, string> = {
   "browser.reading": "Reading",
   "browser.meaning": "Meaning",
   "browser.note": "Note",
+  "browser.origin": "Source",
   "browser.mnemonic": "Mnemonic",
   "browser.readings": "Readings",
   "browser.interval": "Interval",

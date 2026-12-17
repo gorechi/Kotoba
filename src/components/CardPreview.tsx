@@ -232,6 +232,18 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
             <p>{card.expectedResponse}</p>
           </div>
         )}
+        {card.origin && (
+          <div className="browser-preview-section">
+            <span>{t('browser.origin')}</span>
+            <p>
+              {card.origin.textTitle}
+              {card.origin.textSource &&
+              card.origin.textSource !== card.origin.textTitle
+                ? ` — ${card.origin.textSource}`
+                : ''}
+            </p>
+          </div>
+        )}
         {card.note && (
           <div className="browser-preview-section">
             <span>{t('browser.note')}</span>

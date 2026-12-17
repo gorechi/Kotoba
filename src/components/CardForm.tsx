@@ -11,6 +11,7 @@ import type {
   AdjectiveClass,
   AdjectiveFormKey,
   Card,
+  CardOrigin,
   CardReading,
   CardTemplate,
   KanjiReadingType,
@@ -104,6 +105,10 @@ interface CardFormProps {
   card?: Card | null
   initialFront?: string
   initialNote?: string
+  /** Естественный перевод новой карточки, если он уже известен. */
+  initialMeaning?: string
+  /** Источник новой карточки-фразы из текста. */
+  initialOrigin?: CardOrigin
   /** Написание каной для слово-подобного шаблона. */
   initialKanaForm?: string
   /** Чтение (транскрипция) новой карточки. */
@@ -180,6 +185,8 @@ export function CardForm({
   card,
   initialFront,
   initialNote,
+  initialMeaning,
+  initialOrigin,
   initialKanaForm,
   initialReading,
   initialReadings,
@@ -233,7 +240,9 @@ export function CardForm({
   const [reading, setReading] = useState(
     card?.reading ?? initialReading ?? '',
   )
-  const [meaning, setMeaning] = useState(() => (card ? cardMeaning(card, t) : ''))
+  const [meaning, setMeaning] = useState(() =>
+    card ? cardMeaning(card, t) : (initialMeaning ?? ''),
+  )
   const [note, setNote] = useState(card?.note ?? initialNote ?? '')
   const [literal, setLiteral] = useState(card?.literal ?? '')
   const [situation, setSituation] = useState(card?.situation ?? '')
@@ -937,6 +946,7 @@ export function CardForm({
 
     const phraseFields = isPhrase
       ? {
+          ...(initialOrigin ? { origin: initialOrigin } : {}),
           literal: literal.trim() || undefined,
           situation: situation.trim() || undefined,
           expectedResponse: expectedResponse.trim() || undefined,
@@ -998,6 +1008,7 @@ export function CardForm({
             if (phraseFields) {
               Object.assign(updated, phraseFields)
             } else {
+              delete updated.origin
               delete updated.literal
               delete updated.situation
               delete updated.expectedResponse

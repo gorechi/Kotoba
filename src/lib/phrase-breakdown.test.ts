@@ -59,6 +59,27 @@ describe('analyzePhraseBreakdown', () => {
     })
   })
 
+  it('склеивает существительное с する и окончаниями в один глагол', async () => {
+    const tokens = await analyzePhraseBreakdown('勉強します')
+
+    expect(tokens).toHaveLength(1)
+    expect(tokens[0]).toMatchObject({
+      surface: '勉強します',
+      lemma: '勉強する',
+      readingKana: 'べんきょうします',
+      readingTranscription: 'benkyoushimasu',
+      posKey: 'pos.verb',
+      canCreate: true,
+    })
+    expect(tokens[0].proposal).toMatchObject({
+      surface: '勉強します',
+      front: '勉強する',
+      template: 'verb',
+      kanaForm: 'べんきょうする',
+      reading: 'benkyousuru',
+    })
+  })
+
   it('не засоряет список частицами в длинной фразе', async () => {
     const tokens = await analyzePhraseBreakdown(
       'すみません、もう一度お願いできますか。',

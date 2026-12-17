@@ -59,26 +59,44 @@ function mainTokenFor(tokens: AnalyzedToken[]): AnalyzedToken {
   return tokens.find((token) => !isJoiningPart(token)) ?? tokens[0]
 }
 
+function isSuruVerb(token: AnalyzedToken): boolean {
+  return (
+    token.known &&
+    token.pos === '動詞' &&
+    token.posDetail1 === '自立' &&
+    token.base === 'する'
+  )
+}
+
 /**
  * Приклеивает окончания и служебные части к предыдущему слову, чтобы
- * «飲みます» было одним словом, а «です» после существительного или
- * междометия осталось отдельным токеном.
+ * «飲みます» было одним словом, «勉強します» — одним глаголом, а «です»
+ * после существительного или междометия осталось отдельным токеном.
  */
-function joinsPrevious(
-  previous: AnalyzedToken,
-  token: AnalyzedToken,
-): boolean {
+function joinsGroup(group: AnalyzedToken[], token: AnalyzedToken): boolean {
+  const previous = mainTokenFor(group)
+  const hasSuruVerb = group.some(isSuruVerb)
+  if (isSuruVerb(token)) {
+    return (
+      !hasSuruVerb &&
+      previous.pos === '名詞' &&
+      previous.posDetail1 === 'サ変接続'
+    )
+  }
   if (token.pos === '助動詞') {
     return (
       previous.pos === '動詞' ||
       previous.pos === '形容詞' ||
-      previous.pos === '助動詞'
+      previous.pos === '助動詞' ||
+      hasSuruVerb
     )
   }
   if (token.pos === '助詞') {
     return (
       token.posDetail1 === '接続助詞' &&
-      (previous.pos === '動詞' || previous.pos === '形容詞')
+      (previous.pos === '動詞' ||
+        previous.pos === '形容詞' ||
+        hasSuruVerb)
     )
   }
   if (token.posDetail1 === '接尾') return true
@@ -86,7 +104,11 @@ function joinsPrevious(
     (token.pos === '動詞' || token.pos === '形容詞') &&
     token.posDetail1 === '非自立'
   ) {
-    return previous.pos === '動詞' || previous.pos === '形容詞'
+    return (
+      previous.pos === '動詞' ||
+      previous.pos === '形容詞' ||
+      hasSuruVerb
+    )
   }
   return false
 }
@@ -155,8 +177,7 @@ export async function analyzePhraseBreakdown(
   for (const token of rawTokens) {
     if (token.pos === '記号') continue
     const previous = groups.at(-1)
-    const previousMain = previous ? mainTokenFor(previous) : null
-    if (previous && previousMain && joinsPrevious(previousMain, token)) {
+    if (previous && joinsGroup(previous, token)) {
       previous.push(token)
       continue
     }
@@ -206,12 +227,34 @@ export async function analyzePhraseBreakdown(
       posKey = rawPosKey(main, false)
     }
 
-    const lemma =
-      hint.status === 'found' ? hint.lemma : main.base || surface
+    const foundLemma = hint.status === 'found' ? hint.lemma : ''
+    const isSuruVerbGroup =
+      group.some(isSuruVerb) &&
+      hint.status === 'found' &&
+      hint.likelyKind === 'verb'
+    const suruLemma = `${main.base || main.surface}する`
+    const lemma = isSuruVerbGroup
+      ? foundLemma.endsWith('する')
+        ? foundLemma
+        : suruLemma
+      : hint.status === 'found'
+        ? foundLemma
+        : main.base || surface
     const canCreate = !isFunctionWord
     let proposal: TextCardProposal | undefined
     if (canCreate) {
-      if (hint.status === 'found' || hint.status === 'kanji') {
+      if (isSuruVerbGroup) {
+        const suruKana = `${normalizeReadingKana(
+          main.reading || main.surface,
+        )}する`
+        proposal = {
+          surface,
+          front: lemma,
+          template: 'verb',
+          kanaForm: suruKana,
+          reading: transcribeKana(suruKana, transcription),
+        }
+      } else if (hint.status === 'found' || hint.status === 'kanji') {
         proposal = proposalFromHint(hint)
       } else {
         const singleKanji = isSingleKanji(surface)

@@ -11,7 +11,6 @@ import type {
   AdjectiveClass,
   AdjectiveFormKey,
   Card,
-  CardOrigin,
   CardReading,
   CardTemplate,
   KanjiReadingType,
@@ -106,8 +105,6 @@ interface CardFormProps {
   initialFront?: string
   /** Естественный перевод новой карточки, если он уже известен. */
   initialMeaning?: string
-  /** Источник новой карточки-фразы из текста. */
-  initialOrigin?: CardOrigin
   /** Написание каной для слово-подобного шаблона. */
   initialKanaForm?: string
   /** Чтение (транскрипция) новой карточки. */
@@ -184,7 +181,6 @@ export function CardForm({
   card,
   initialFront,
   initialMeaning,
-  initialOrigin,
   initialKanaForm,
   initialReading,
   initialReadings,
@@ -944,7 +940,6 @@ export function CardForm({
 
     const phraseFields = isPhrase
       ? {
-          ...(initialOrigin ? { origin: initialOrigin } : {}),
           literal: literal.trim() || undefined,
           situation: situation.trim() || undefined,
           expectedResponse: expectedResponse.trim() || undefined,
@@ -1006,7 +1001,6 @@ export function CardForm({
             if (phraseFields) {
               Object.assign(updated, phraseFields)
             } else {
-              delete updated.origin
               delete updated.literal
               delete updated.situation
               delete updated.expectedResponse

@@ -7,7 +7,6 @@ import {
 import { createPortal } from 'react-dom'
 import type {
   Card,
-  CardOrigin,
   CardReading,
   CardTemplate,
   Deck,
@@ -47,9 +46,6 @@ interface TranslationWorkspaceProps {
   tokens?: TextToken[]
   furigana?: boolean
   transcription?: 'romaji' | 'cyrillic'
-  textId?: string
-  textTitle?: string
-  textSource?: string
   onToggleGlosses: () => void
   onSetGloss: (
     term: string,
@@ -73,9 +69,6 @@ interface TranslationRowProps {
   tokens?: TextToken[]
   furigana: boolean
   transcription: 'romaji' | 'cyrillic'
-  textId?: string
-  textTitle?: string
-  textSource?: string
   onSetGloss: (
     term: string,
     gloss: string | null,
@@ -131,9 +124,6 @@ function TranslationRow({
   tokens,
   furigana,
   transcription,
-  textId,
-  textTitle,
-  textSource,
   onSetGloss,
   onCardMarked,
 }: TranslationRowProps) {
@@ -146,22 +136,24 @@ function TranslationRow({
     surface: string
     front: string
     template: CardTemplate
+    start?: number
+    end?: number
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
     meaning?: string
-    origin?: CardOrigin
   } | null>(null)
   const [targetDeckId, setTargetDeckId] = useState('')
   const [cardForm, setCardForm] = useState<{
     deckId: string
     front: string
     template: CardTemplate
+    start?: number
+    end?: number
     kanaForm?: string
     reading?: string
     readings?: CardReading[]
     meaning?: string
-    origin?: CardOrigin
   } | null>(null)
   const [cardError, setCardError] = useState<string | null>(null)
   const [createdCard, setCreatedCard] = useState<string | null>(null)
@@ -456,20 +448,6 @@ function TranslationRow({
       fullSentence && sentenceTranslation ? sentenceTranslation : undefined
     const start = sentence.start + (menu.start ?? 0)
     const end = sentence.start + (menu.end ?? menu.text.length)
-    const origin: CardOrigin | undefined =
-      textId && textTitle
-        ? {
-            textId,
-            textTitle,
-            ...(textSource ? { textSource } : {}),
-            quote: menu.text,
-            start,
-            end,
-            sentence: sentence.text,
-            sentenceStart: sentence.start,
-            sentenceEnd: sentence.end,
-          }
-        : undefined
     setCardError(null)
     setCreatedCard(null)
     setWordHint(null)
@@ -478,8 +456,9 @@ function TranslationRow({
       surface: menu.text,
       front: menu.text,
       template: 'phrase',
+      start,
+      end,
       meaning,
-      origin,
     })
     setMenu(null)
   }
@@ -490,21 +469,25 @@ function TranslationRow({
       deckId: targetDeckId,
       front: cardTarget.front,
       template: cardTarget.template,
+      start: cardTarget.start,
+      end: cardTarget.end,
       kanaForm: cardTarget.kanaForm,
       reading: cardTarget.reading,
       readings: cardTarget.readings,
       meaning: cardTarget.meaning,
-      origin: cardTarget.origin,
     })
     setCardTarget(null)
   }
 
   const handleCardSaved = (card: Card) => {
-    const origin = cardForm?.origin
+    const start = cardForm?.start
+    const end = cardForm?.end
     setCardForm(null)
     setCreatedCard(card.front)
     setLookup({ query: card.front, cards: [card] })
-    if (origin) onCardMarked?.(card, origin.start, origin.end)
+    if (start !== undefined && end !== undefined) {
+      onCardMarked?.(card, start, end)
+    }
     focusTranslation()
   }
 
@@ -865,7 +848,6 @@ function TranslationRow({
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
           initialMeaning={cardForm.meaning}
-          initialOrigin={cardForm.origin}
           initialKanaForm={cardForm.kanaForm}
           initialReading={cardForm.reading}
           initialReadings={cardForm.readings}
@@ -890,9 +872,6 @@ export function TranslationWorkspace({
   tokens,
   furigana = false,
   transcription = 'romaji',
-  textId,
-  textTitle,
-  textSource,
   onToggleGlosses,
   onSetGloss,
   onCardMarked,
@@ -983,9 +962,6 @@ export function TranslationWorkspace({
               tokens={tokens}
               furigana={furigana}
               transcription={transcription}
-              textId={textId}
-              textTitle={textTitle}
-              textSource={textSource}
               onSetGloss={onSetGloss}
               onCardMarked={onCardMarked}
             />

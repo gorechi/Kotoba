@@ -585,9 +585,6 @@ describe('TranslationWorkspace', () => {
         searchCards={[]}
         availableDecks={[deck]}
         decksById={new Map([[deck.id, deck]])}
-        textId="text-1"
-        textTitle="Урок"
-        textSource="https://example.com"
         onCardMarked={onCardMarked}
       />,
     )
@@ -624,18 +621,8 @@ describe('TranslationWorkspace', () => {
       front: 'お疲れ様です。',
       meaning: 'Спасибо за работу.',
       note: '',
-      origin: {
-        textId: 'text-1',
-        textTitle: 'Урок',
-        textSource: 'https://example.com',
-        quote: 'お疲れ様です。',
-        start: 10,
-        end: 17,
-        sentence: 'お疲れ様です。',
-        sentenceStart: 10,
-        sentenceEnd: 17,
-      },
     })
+    expect(created).not.toHaveProperty('origin')
     expect(onCardMarked).toHaveBeenCalledWith(
       expect.objectContaining({ id: created.id }),
       10,

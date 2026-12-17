@@ -12,7 +12,6 @@ import {
 import { createPortal } from 'react-dom'
 import type {
   Card,
-  CardOrigin,
   CardReading,
   CardTemplate,
   TextDocument,
@@ -98,7 +97,6 @@ interface CardTarget {
   reading?: string
   readings?: CardReading[]
   meaning?: string
-  origin?: CardOrigin
 }
 
 interface PopoverState {
@@ -146,7 +144,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
     reading?: string
     readings?: CardReading[]
     meaning?: string
-    origin?: CardOrigin
   } | null>(null)
   const [manualRange, setManualRange] = useState<{ start: number; end: number } | null>(
     null,
@@ -475,24 +472,12 @@ export function TextReader({ text, onBack }: TextReaderProps) {
         item.start <= selectionMenu.start &&
         selectionMenu.end <= item.end,
     )
-    const sourceSentence = sentence?.text ?? selectionMenu.text
     const sentenceTranslation = sentence ? translationFor(sentence).trim() : ''
     const fullSentence =
       Boolean(sentence) &&
       selectionMenu.text.trim() === sentence?.text.trim()
     const meaning =
       fullSentence && sentenceTranslation ? sentenceTranslation : undefined
-    const origin: CardOrigin = {
-      textId: text.id,
-      textTitle: text.title,
-      ...(text.source ? { textSource: text.source } : {}),
-      quote: selectionMenu.text,
-      start: selectionMenu.start,
-      end: selectionMenu.end,
-      sentence: sourceSentence,
-      sentenceStart: sentence?.start ?? selectionMenu.start,
-      sentenceEnd: sentence?.end ?? selectionMenu.end,
-    }
     setError(null)
     setTargetDeckId('')
     setCardTarget({
@@ -502,7 +487,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       front: selectionMenu.text,
       template,
       meaning,
-      origin,
     })
     setSelectionMenu(null)
   }
@@ -518,7 +502,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       reading: cardTarget.reading,
       readings: cardTarget.readings,
       meaning: cardTarget.meaning,
-      origin: cardTarget.origin,
     })
     setCardTarget(null)
     window.getSelection()?.removeAllRanges()
@@ -882,9 +865,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       tokens={tokens}
       furigana={furiganaActive}
       transcription={data.settings.defaultTranscription}
-      textId={text.id}
-      textTitle={text.title}
-      textSource={text.source}
       onToggleGlosses={toggleGlosses}
       onSetGloss={setGloss}
       onCardMarked={(card, start, end) =>
@@ -1323,7 +1303,6 @@ export function TextReader({ text, onBack }: TextReaderProps) {
           deckId={cardForm.deckId}
           initialFront={cardForm.front}
           initialMeaning={cardForm.meaning}
-          initialOrigin={cardForm.origin}
           initialKanaForm={cardForm.kanaForm}
           initialReading={cardForm.reading}
           initialReadings={cardForm.readings}

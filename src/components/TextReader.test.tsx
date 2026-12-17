@@ -536,17 +536,8 @@ describe('TextReader', () => {
       front: 'お疲れ様です。',
       meaning: 'Спасибо за работу',
       note: '',
-      origin: {
-        textId: text.id,
-        textTitle: 'Текст',
-        quote: 'お疲れ様です。',
-        start: 0,
-        end: 7,
-        sentence: 'お疲れ様です。',
-        sentenceStart: 0,
-        sentenceEnd: 7,
-      },
     })
+    expect(created).not.toHaveProperty('origin')
   })
 
   it('открывает существующую карточку-фразу вместо создания дубля', () => {

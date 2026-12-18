@@ -12,9 +12,15 @@ interface HomeProps {
   onNavigate: (route: Route) => void
   onStudy: (deckId: string) => void
   onCustomStudy: (options: CustomStudyOptions, title: string) => boolean
+  onBrowseCustom: (options: CustomStudyOptions, title: string) => boolean
 }
 
-export function Home({ onNavigate, onStudy, onCustomStudy }: HomeProps) {
+export function Home({
+  onNavigate,
+  onStudy,
+  onCustomStudy,
+  onBrowseCustom,
+}: HomeProps) {
   const { data } = useStore()
   const { t } = useI18n()
   const now = Date.now()
@@ -134,7 +140,7 @@ export function Home({ onNavigate, onStudy, onCustomStudy }: HomeProps) {
         </div>
       </section>
 
-      <CustomStudy onStart={onCustomStudy} />
+      <CustomStudy onStart={onCustomStudy} onBrowse={onBrowseCustom} />
     </div>
   )
 }

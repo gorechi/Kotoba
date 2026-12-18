@@ -63,9 +63,11 @@ afterEach(() => {
 })
 
 describe('CustomStudy', () => {
+  const noopBrowse = vi.fn(() => true)
+
   it('запускает готовый набор из изученных знаков', () => {
     const onStart = vi.fn(() => true)
-    render(<CustomStudy onStart={onStart} />)
+    render(<CustomStudy onStart={onStart} onBrowse={noopBrowse} />)
 
     fireEvent.click(screen.getByText('customStudy.knownCharacters'))
 
@@ -77,7 +79,7 @@ describe('CustomStudy', () => {
 
   it('передаёт фильтр изученных знаков из конструктора', () => {
     const onStart = vi.fn(() => true)
-    render(<CustomStudy onStart={onStart} />)
+    render(<CustomStudy onStart={onStart} onBrowse={noopBrowse} />)
 
     fireEvent.click(screen.getByText('customStudy.create'))
     fireEvent.click(screen.getByLabelText('customStudy.knownCharsOnly'))
@@ -89,8 +91,54 @@ describe('CustomStudy', () => {
     )
   })
 
+  it('открывает свободный просмотр готового набора', () => {
+    const onStart = vi.fn(() => true)
+    const onBrowse = vi.fn(() => true)
+    render(<CustomStudy onStart={onStart} onBrowse={onBrowse} />)
+
+    fireEvent.click(
+      screen.getByLabelText('customStudy.browse: customStudy.knownCharacters'),
+    )
+
+    expect(onBrowse).toHaveBeenCalledWith(
+      expect.objectContaining({ knownCharsOnly: true }),
+      'customStudy.knownCharacters',
+    )
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it('открывает свободный просмотр своего набора', () => {
+    const onStart = vi.fn(() => true)
+    const onBrowse = vi.fn(() => true)
+    render(<CustomStudy onStart={onStart} onBrowse={onBrowse} />)
+
+    fireEvent.click(screen.getByLabelText('customStudy.browse: Мой набор'))
+
+    expect(onBrowse).toHaveBeenCalledWith(
+      expect.objectContaining({ deckId: 'all', limit: 50 }),
+      'Мой набор',
+    )
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it('открывает свободный просмотр из конструктора', () => {
+    const onStart = vi.fn(() => true)
+    const onBrowse = vi.fn(() => true)
+    render(<CustomStudy onStart={onStart} onBrowse={onBrowse} />)
+
+    fireEvent.click(screen.getByText('customStudy.create'))
+    fireEvent.click(screen.getByLabelText('customStudy.knownCharsOnly'))
+    fireEvent.click(screen.getByRole('button', { name: 'customStudy.browse' }))
+
+    expect(onBrowse).toHaveBeenCalledWith(
+      expect.objectContaining({ knownCharsOnly: true }),
+      'customStudy.knownCharacters',
+    )
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
   it('не вставляет статус между заголовком и наборами после обновления', () => {
-    render(<CustomStudy onStart={vi.fn(() => true)} />)
+    render(<CustomStudy onStart={vi.fn(() => true)} onBrowse={noopBrowse} />)
 
     fireEvent.click(screen.getByLabelText('customStudy.editSet'))
     fireEvent.click(screen.getByText('common.save'))

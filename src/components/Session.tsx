@@ -13,6 +13,7 @@ import { isKanjiTemplate, isPhraseTemplate } from '../lib/card-templates'
 import { phrasePolitenessLabelKey } from '../lib/phrase-card'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
+import { useBrowseShortcuts } from './session/useBrowseShortcuts'
 import { requeueAgain } from '../lib/session-queue'
 import { formatDuration } from '../lib/utils'
 import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
@@ -48,6 +49,8 @@ interface SessionProps {
   items: QueueItem[]
   mode: StudyMode
   title?: string
+  /** Свободный просмотр: без оценок, SRS, истории и экрана итогов. */
+  browse?: boolean
   restartItems?: () => QueueItem[]
   /** Вызывается после запуска следующего подхода. */
   onRestart?: () => void
@@ -94,6 +97,7 @@ export function Session({
   items,
   mode,
   title,
+  browse = false,
   restartItems,
   onRestart,
   onClose,
@@ -128,11 +132,11 @@ export function Session({
   const [suspendedNotice, setSuspendedNotice] = useState<string | null>(null)
   const shownAt = useRef(Date.now())
 
-  const current = finished ? undefined : queue[pos]
+  const current = finished && !browse ? undefined : queue[pos]
   const card = current ? data.cards.find((item) => item.id === current.cardId) : undefined
   const meaningText = card ? cardMeaning(card, t) : ''
   const studyScript = data.settings.studyScript
-  const readingInputOn = mode === 'reading' && data.settings.readingInput
+  const readingInputOn = !browse && mode === 'reading' && data.settings.readingInput
   const answerTargets = useMemo(
     () => (card && readingInputOn ? buildAnswerTargets(card) : []),
     [card, readingInputOn],
@@ -159,7 +163,8 @@ export function Session({
   }, [answerChecked, answerStatus, answerValue, card?.reading])
   const cardShowsForms = card ? showsFormsOnStudyCard(card, data.settings) : false
   // Поле мнемоники есть у всех карточек, не только у встроенной каны.
-  const canUseMnemonic = Boolean(card)
+  // В свободном просмотре карточку не редактируем.
+  const canUseMnemonic = Boolean(card) && !browse
   const mnemonic = card?.mnemonic?.trim() ?? ''
   const deck =
     deckId === 'all' ? undefined : data.decks.find((item) => item.id === deckId)
@@ -173,7 +178,7 @@ export function Session({
   const total = Math.max(1, queue.length)
   const isKanji = card ? isKanjiTemplate(card.template) : false
   const isPhrase = card ? isPhraseTemplate(card.template) : false
-  const isWriting = mode === 'writing'
+  const isWriting = !browse && mode === 'writing'
   const furiganaMode = data.settings.furigana ?? 'off'
   const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
   const frontFuriganaReading =
@@ -508,6 +513,25 @@ export function Session({
     revealAnswer()
   }, [answerInputAvailable, revealed, revealAnswer])
 
+  const goToCard = useCallback(
+    (next: number) => {
+      if (next < 0 || next >= queue.length) return
+      setPos(next)
+      setRevealed(false)
+      setReadingRevealed(false)
+      setAnswerValue('')
+      setAnswerStatus(null)
+      setMnemonicOpen(false)
+      setMnemonicEditing(false)
+      setMnemonicDraft('')
+      shownAt.current = Date.now()
+    },
+    [queue.length],
+  )
+
+  const previousCard = useCallback(() => goToCard(pos - 1), [goToCard, pos])
+  const nextCard = useCallback(() => goToCard(pos + 1), [goToCard, pos])
+
   useSessionShortcuts({
     finished,
     revealed,
@@ -515,7 +539,7 @@ export function Session({
     mnemonicEditing,
     mnemonicOpen,
     canUndo: Boolean(lastRating),
-    disabled: editingCard,
+    disabled: editingCard || browse,
     onClose,
     onUndo: undoLastRating,
     onToggleAnswer: toggleAnswer,
@@ -524,6 +548,15 @@ export function Session({
     onCloseMnemonic: () => setMnemonicOpen(false),
     onSpeak: () => speakJa(speakText),
     onRate: rate,
+  })
+
+  useBrowseShortcuts({
+    enabled: browse,
+    onClose,
+    onToggleAnswer: toggleAnswer,
+    onPrevious: previousCard,
+    onNext: nextCard,
+    onSpeak: () => speakJa(speakText),
   })
 
   const restartQueue = finished
@@ -709,7 +742,7 @@ export function Session({
   }
 
   return (
-    <div className="session">
+    <div className={`session${browse ? ' session-browse' : ''}`}>
       <header className="session-head">
         <button
           className="icon-btn"
@@ -721,14 +754,22 @@ export function Session({
         </button>
         <div className="session-title">
           <span>{deckName}</span>
-          <span className={`mode-badge ${mode}`}>
-            {isWriting ? t('session.modeWriting') : t('session.modeReading')}
-          </span>
+          {browse ? (
+            <span className="mode-badge browse">{t('session.modeBrowse')}</span>
+          ) : (
+            <span className={`mode-badge ${mode}`}>
+              {isWriting ? t('session.modeWriting') : t('session.modeReading')}
+            </span>
+          )}
           <span className="session-count">
-            {finished ? queue.length : `${pos + 1} / ${queue.length}`}
+            {browse
+              ? `${queue.length ? pos + 1 : 0} / ${queue.length}`
+              : finished
+                ? queue.length
+                : `${pos + 1} / ${queue.length}`}
           </span>
         </div>
-        {!finished && !isWriting && (
+        {!browse && !finished && !isWriting && (
           <button
             type="button"
             className={`keyboard-toggle${readingInputOn ? ' active' : ''}`}
@@ -740,7 +781,7 @@ export function Session({
             <Icon name="keyboard" size={22} />
           </button>
         )}
-        {!finished && card && (
+        {!browse && !finished && card && (
           <div className="session-tools">
             <button
               type="button"
@@ -762,12 +803,14 @@ export function Session({
             </button>
           </div>
         )}
-        <div className="session-progress">
-          <span style={{ width: `${finished ? 100 : Math.round((pos / total) * 100)}%` }} />
-        </div>
+        {!browse && (
+          <div className="session-progress">
+            <span style={{ width: `${finished ? 100 : Math.round((pos / total) * 100)}%` }} />
+          </div>
+        )}
       </header>
 
-      {finished ? (
+      {finished && !browse ? (
         <div className="session-done">
           <div className="done-jp" aria-hidden="true">
             できました
@@ -883,7 +926,7 @@ export function Session({
           </div>
         </div>
       ) : card ? (
-        <div className="session-body">
+        <div className={`session-body${browse ? ' session-body-browse' : ''}`}>
           <div className="flashcard-wrap">
             <div
               className={`flashcard${revealed ? ' flipped' : ''}${
@@ -895,7 +938,9 @@ export function Session({
                 <div className="face-top">
                   <span className="face-deck">{deckName}</span>
                   <div className="face-top-right">
-                    {current?.isNew && <span className="badge badge-soft">{t('session.newBadge')}</span>}
+                    {!browse && current?.isNew && (
+                      <span className="badge badge-soft">{t('session.newBadge')}</span>
+                    )}
                     {!isWriting && furiganaMode === 'button' && (
                       <button
                         type="button"
@@ -1201,6 +1246,40 @@ export function Session({
             </div>
           )}
 
+          {browse ? (
+            <div className="browse-nav-wrap">
+              <div className="browse-nav">
+                <button
+                  type="button"
+                  className="btn btn-ghost browse-prev"
+                  onClick={previousCard}
+                  disabled={pos <= 0}
+                  aria-label={t('session.browsePrev')}
+                >
+                  <Icon name="chevron-left" size={18} />
+                  <span>{t('session.browsePrev')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary browse-flip"
+                  onClick={toggleAnswer}
+                >
+                  {revealed ? t('session.browseHide') : t('session.browseFlip')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost browse-next"
+                  onClick={nextCard}
+                  disabled={pos >= queue.length - 1}
+                  aria-label={t('session.browseNext')}
+                >
+                  <span>{t('session.browseNext')}</span>
+                  <Icon name="chevron-right" size={18} />
+                </button>
+              </div>
+              <div className="browse-hint">{t('session.browseHint')}</div>
+            </div>
+          ) : (
           <div className={`session-actions${answerInputAvailable ? ' input-mode' : ''}`}>
             <div className="session-actions-main">
               {answerChecked ? (
@@ -1266,6 +1345,7 @@ export function Session({
               )}
             </div>
           </div>
+          )}
         </div>
       ) : (
         <div className="session-done">
@@ -1276,7 +1356,7 @@ export function Session({
         </div>
       )}
 
-      {editingCard && card && (
+      {!browse && editingCard && card && (
         <CardForm
           deckId={card.deckId}
           card={card}

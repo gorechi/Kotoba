@@ -43,7 +43,12 @@ const ProblemCards = lazy(() =>
 )
 const Texts = lazy(() => import('./pages/Texts').then((module) => ({ default: module.Texts })))
 import { effectiveStudyMode, sessionSizeForDeck } from './lib/deck-settings'
-import { practiceQueue, buildStudyQueue, limitStudySession } from './lib/study'
+import {
+  practiceQueue,
+  buildBrowseQueue,
+  buildStudyQueue,
+  limitStudySession,
+} from './lib/study'
 import {
   buildCustomStudyQueue,
   type CustomStudyOptions,
@@ -87,6 +92,7 @@ interface ActiveSession {
   mode: StudyMode
   title?: string
   custom?: CustomStudyOptions
+  browse?: boolean
 }
 
 function Shell() {
@@ -323,6 +329,35 @@ function Shell() {
     return true
   }
 
+  const startBrowse = (deckId: string) => {
+    const items = buildBrowseQueue(data.cards, deckId)
+    if (!items.length) return
+    customChunkRef.current = null
+    setSession({
+      deckId,
+      items,
+      mode: 'reading',
+      browse: true,
+    })
+  }
+
+  const startBrowseCustom = (
+    options: CustomStudyOptions,
+    title: string,
+  ): boolean => {
+    const items = buildCustomStudyQueue(data.cards, data.decks, options, Date.now())
+    if (!items.length) return false
+    customChunkRef.current = null
+    setSession({
+      deckId: options.deckId,
+      items,
+      mode: 'reading',
+      title,
+      browse: true,
+    })
+    return true
+  }
+
   const partsLabel = (kinds: string[]) => {
     const seen = new Set<string>()
     return loadIssues
@@ -390,11 +425,12 @@ function Shell() {
         <TitleBar />
       {session ? (
         <Session
-          key={`${session.deckId}-${session.mode}-${session.items[0]?.cardId ?? 'empty'}`}
+          key={`${session.browse ? 'browse-' : ''}${session.deckId}-${session.mode}-${session.items[0]?.cardId ?? 'empty'}`}
           deckId={session.deckId}
           items={session.items}
           mode={session.mode}
           title={session.title}
+          browse={session.browse}
           restartItems={() => {
             if (session.custom) {
               const chunk = customChunkRef.current
@@ -451,6 +487,7 @@ function Shell() {
                 onNavigate={navigate}
                 onStudy={startStudy}
                 onCustomStudy={startCustomStudy}
+                onBrowseCustom={startBrowseCustom}
               />
             )}
             {route.name === 'decks' && (
@@ -490,7 +527,12 @@ function Shell() {
               />
             )}
             {route.name === 'deck' && (
-              <DeckDetail deckId={route.deckId} onNavigate={navigate} onStudy={startStudy} />
+              <DeckDetail
+                deckId={route.deckId}
+                onNavigate={navigate}
+                onStudy={startStudy}
+                onBrowse={startBrowse}
+              />
             )}
             {route.name === 'stats' && <Stats />}
             {route.name === 'data' && <Data />}

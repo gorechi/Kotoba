@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { Decks } from './Decks'
-import { makeData, makeDeck } from '../test/factories'
+import { DeckDetail, Decks } from './Decks'
+import { makeCard, makeData, makeDeck } from '../test/factories'
 import type { AppData, Deck } from '../types'
 
 const { store } = vi.hoisted(() => ({
@@ -46,6 +46,10 @@ vi.mock('../components/DeckForm', () => ({
 
 vi.mock('../components/ModeSwitch', () => ({
   ModeSwitch: () => <div data-testid="mode-switch" />,
+}))
+
+vi.mock('../components/FitText', () => ({
+  FitText: ({ text }: { text: string }) => <span>{text}</span>,
 }))
 
 const noop = () => {}
@@ -123,5 +127,49 @@ describe('Decks', () => {
     expect(screen.getByText('Хирагана')).toBeTruthy()
     expect(screen.queryByText('decks.new')).toBeNull()
     expect(screen.queryByText('home.newDeckTitle')).toBeNull()
+  })
+})
+
+describe('DeckDetail: свободный просмотр', () => {
+  it('открывает просмотр колоды даже с приостановленной карточкой', () => {
+    store.data = makeData({
+      cards: [
+        makeCard({ id: 'card-1', deckId: 'word', suspended: true }),
+      ],
+      decks: [makeDeck({ id: 'word', name: 'Слова', defaultTemplate: 'word' })],
+    })
+    const onBrowse = vi.fn()
+    render(
+      <DeckDetail
+        deckId="word"
+        onNavigate={noop}
+        onStudy={noop}
+        onBrowse={onBrowse}
+      />,
+    )
+
+    const button = screen.getByText('deckDetail.browse').closest('button') as HTMLButtonElement
+    expect(button.disabled).toBe(false)
+    fireEvent.click(button)
+
+    expect(onBrowse).toHaveBeenCalledWith('word')
+  })
+
+  it('не даёт открыть просмотр пустой колоды', () => {
+    store.data = makeData({
+      cards: [],
+      decks: [makeDeck({ id: 'word', name: 'Слова', defaultTemplate: 'word' })],
+    })
+    render(
+      <DeckDetail
+        deckId="word"
+        onNavigate={noop}
+        onStudy={noop}
+        onBrowse={noop}
+      />,
+    )
+
+    const button = screen.getByText('deckDetail.browse').closest('button') as HTMLButtonElement
+    expect(button.disabled).toBe(true)
   })
 })

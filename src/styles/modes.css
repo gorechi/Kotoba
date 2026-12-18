@@ -90,6 +90,12 @@
   background: color-mix(in srgb, var(--blue) 10%, transparent);
 }
 
+.mode-badge.browse {
+  color: var(--muted);
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
 /* Лицевая сторона карточки в режиме письма */
 .writing-prompt {
   flex: 1;

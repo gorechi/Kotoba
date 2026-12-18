@@ -71,8 +71,10 @@ const KIND_LABEL_KEYS: Record<Exclude<CustomStudyKind, 'all'>, string> = {
 
 export function CustomStudy({
   onStart,
+  onBrowse,
 }: {
   onStart: (options: CustomStudyOptions, title: string) => boolean
+  onBrowse: (options: CustomStudyOptions, title: string) => boolean
 }) {
   const { data, update } = useStore()
   const { t } = useI18n()
@@ -109,6 +111,14 @@ export function CustomStudy({
       return
     }
     onStart(presetOptions(preset), t(`customStudy.${preset}`))
+  }
+
+  const browsePreset = (preset: HomePreset) => {
+    if (preset === 'tag') {
+      openBuilder()
+      return
+    }
+    onBrowse(presetOptions(preset), t(`customStudy.${preset}`))
   }
 
   const openBuilder = (set?: StudySet) => {
@@ -218,8 +228,15 @@ export function CustomStudy({
     if (onStart(form, title)) setBuilderOpen(false)
   }
 
+  const browseCustom = () => {
+    if (!available) return
+    const title = setName.trim() || titleForOptions(form)
+    if (onBrowse(form, title)) setBuilderOpen(false)
+  }
+
   const presetCards = PRESETS.map((preset) => {
     const count = countForPreset(preset.id)
+    const canBrowse = preset.id !== 'tag'
     return (
       <div className="custom-study-card-wrap" key={preset.id}>
         <button
@@ -229,9 +246,6 @@ export function CustomStudy({
           }`}
           onClick={() => startPreset(preset.id)}
         >
-          <span className="custom-study-lock" title={t('customStudy.locked')}>
-            <Icon name="lock" size={12} />
-          </span>
           <span className="custom-study-icon">
             <Icon name={preset.icon} size={18} />
           </span>
@@ -243,6 +257,20 @@ export function CustomStudy({
               : t('customStudy.cardsCount', { n: count ?? 0 })}
           </span>
         </button>
+        {canBrowse && (
+          <div className="custom-study-actions">
+            <button
+              type="button"
+              className="custom-study-action"
+              title={t('customStudy.browse')}
+              aria-label={`${t('customStudy.browse')}: ${t(preset.labelKey)}`}
+              disabled={count === 0}
+              onClick={() => browsePreset(preset.id)}
+            >
+              <Icon name="eye" size={13} />
+            </button>
+          </div>
+        )}
       </div>
     )
   })
@@ -304,6 +332,16 @@ export function CustomStudy({
                     <button
                       type="button"
                       className="custom-study-action"
+                      title={t('customStudy.browse')}
+                      aria-label={`${t('customStudy.browse')}: ${set.name}`}
+                      disabled={count === 0}
+                      onClick={() => onBrowse(set.options, set.name)}
+                    >
+                      <Icon name="eye" size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="custom-study-action"
                       title={t('customStudy.editSet')}
                       aria-label={t('customStudy.editSet')}
                       onClick={() => openBuilder(set)}
@@ -360,6 +398,15 @@ export function CustomStudy({
                 onClick={saveSet}
               >
                 {t('common.save')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={!available}
+                onClick={browseCustom}
+              >
+                <Icon name="eye" size={15} />
+                {t('customStudy.browse')}
               </button>
               <button
                 type="button"

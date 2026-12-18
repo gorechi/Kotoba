@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildStudyQueue, limitStudySession, practiceQueue, showsFormsOnStudyCard } from './study'
+import {
+  buildBrowseQueue,
+  buildStudyQueue,
+  limitStudySession,
+  practiceQueue,
+  showsFormsOnStudyCard,
+} from './study'
 import { makeCard, makeDayStat, makeDeck, makeDeckSettings, makeSettings, makeSrs } from '../test/factories'
 
 const NOW = new Date(2026, 0, 15, 12, 0, 0).getTime()
@@ -61,6 +67,34 @@ function ids(
     (item) => item.cardId,
   )
 }
+
+describe('buildBrowseQueue', () => {
+  it('берёт все карточки колоды в порядке колоды, включая приостановленные', () => {
+    const result = buildBrowseQueue(
+      cards,
+      'deck-a',
+    ).map((item) => item.cardId)
+
+    expect(result).toHaveLength(6)
+    expect(result).toContain('suspended')
+    expect(result).toContain('later')
+    expect(result).not.toContain('due-b')
+    expect(result).toEqual([
+      'suspended',
+      'later',
+      'due-a2',
+      'new-a1',
+      'due-a1',
+      'new-a2',
+    ])
+  })
+
+  it('не меняет исходный порядок карточек', () => {
+    const before = cards.map((card) => card.id)
+    buildBrowseQueue(cards, 'deck-a')
+    expect(cards.map((card) => card.id)).toEqual(before)
+  })
+})
 
 describe('buildStudyQueue', () => {
   it('ставит повторения перед новыми по умолчанию', () => {

@@ -94,6 +94,17 @@ export function buildStudyQueue(
 }
 
 /** Ограничивает подход первыми карточками очереди. 0 — без ограничения. */
+/**
+ * Очередь свободного просмотра колоды: все карточки в порядке колоды,
+ * включая приостановленные и ещё не назначенные. SRS не меняется.
+ */
+export function buildBrowseQueue(cards: Card[], deckId: string): QueueItem[] {
+  return cards
+    .filter((card) => card.deckId === deckId)
+    .sort((a, b) => a.order - b.order || a.createdAt - b.createdAt)
+    .map((card) => ({ cardId: card.id, isNew: !card.srs.introduced }))
+}
+
 export function limitStudySession(queue: QueueItem[], size: number): QueueItem[] {
   if (!Number.isFinite(size) || size <= 0 || queue.length <= size) return queue
   return queue.slice(0, size)

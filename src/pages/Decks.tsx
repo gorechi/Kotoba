@@ -142,9 +142,10 @@ interface DeckDetailProps {
   deckId: string
   onNavigate: (route: Route) => void
   onStudy: (deckId: string) => void
+  onBrowse: (deckId: string) => void
 }
 
-export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
+export function DeckDetail({ deckId, onNavigate, onStudy, onBrowse }: DeckDetailProps) {
   const { data, update, resetDeckProgress } = useStore()
   const { t } = useI18n()
   const [adding, setAdding] = useState(false)
@@ -280,6 +281,15 @@ export function DeckDetail({ deckId, onNavigate, onStudy }: DeckDetailProps) {
             <button className="btn btn-primary" onClick={() => onStudy(deck.id)} disabled={!canStudy}>
               {studyLabel}
               <Icon name="arrow-right" size={17} />
+            </button>
+            <button
+              className="btn btn-ghost"
+              onClick={() => onBrowse(deck.id)}
+              disabled={cards.length === 0}
+              title={t('deckDetail.browseTitle')}
+            >
+              <Icon name="eye" size={17} />
+              {t('deckDetail.browse')}
             </button>
             {!protectedDeck && (
               <button className="btn btn-ghost" onClick={() => setAdding(true)}>

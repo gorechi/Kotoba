@@ -241,15 +241,7 @@
 }
 
 .custom-study-card--user {
-  padding-right: 66px;
-}
-
-.custom-study-lock {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  color: var(--muted);
-  pointer-events: none;
+  padding-right: 94px;
 }
 
 .custom-study-actions {
@@ -282,6 +274,17 @@
 
 .custom-study-action.danger:hover {
   color: var(--red);
+}
+
+.custom-study-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.custom-study-action:disabled:hover {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border-color: transparent;
+  color: var(--muted);
 }
 
 .custom-study-group + .custom-study-group {

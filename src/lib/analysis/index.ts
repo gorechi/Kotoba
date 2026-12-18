@@ -29,4 +29,5 @@ export {
   type WordBaseIdentity,
   type WordIdentity,
 } from './word-identity'
+export { lookupDerivedReading } from './reading-fallback'
 export { type TextToken } from './text-tokens'

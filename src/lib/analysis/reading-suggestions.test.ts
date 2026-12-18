@@ -4,6 +4,7 @@ import {
   lookupDictionaryReadingsSync,
   preloadPosDictionary,
 } from './pos-dictionary'
+import { lookupDerivedReading } from './reading-fallback'
 
 describe('lookupDictionaryReadings', () => {
   it('предлагает частотное чтение первым', async () => {
@@ -58,6 +59,17 @@ describe('lookupDictionaryReadings', () => {
 
   it('возвращает пустой список для неизвестного слова', async () => {
     expect(await lookupDictionaryReadings('ぱぱます')).toEqual([])
+  })
+
+  it('подбирает чтение производной формы без отдельной статьи', async () => {
+    expect(await lookupDerivedReading('優しさ')).toEqual([
+      { kana: 'やさしさ', common: false, usuallyKana: false },
+    ])
+  })
+
+  it('не подбирает чтение для слова, совпадающего с леммой', async () => {
+    expect(await lookupDerivedReading('未知語')).toEqual([])
+    expect(await lookupDerivedReading('   ')).toEqual([])
   })
 
   it('после загрузки доступен синхронный поиск', async () => {

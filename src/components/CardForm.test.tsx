@@ -1829,6 +1829,46 @@ describe('CardForm', () => {
     ).toBe(toCyrillic('あか'))
   })
 
+  it(
+    'подбирает чтение по разбору, если точной статьи в словаре нет',
+    async () => {
+      render(
+        <CardForm
+          deckId="deck-1"
+          initialTemplate="word"
+          onClose={() => {}}
+        />,
+      )
+
+      fireEvent.change(screen.getByLabelText('cardForm.kanjiForm'), {
+        target: { value: '優しさ' },
+      })
+
+      await waitFor(
+        () => {
+          expect(document.querySelector('.reading-hint-trigger')).toBeTruthy()
+        },
+        { timeout: 10000 },
+      )
+      fireEvent.click(
+        document.querySelector('.reading-hint-trigger') as HTMLElement,
+      )
+      expect(document.querySelector('.reading-hint')?.textContent).toContain(
+        'やさしさ',
+      )
+      fireEvent.click(
+        document.querySelector('.reading-hint-option') as HTMLElement,
+      )
+      expect(
+        (screen.getByLabelText('cardForm.reading') as HTMLInputElement).value,
+      ).toBe('yasashisa')
+      expect(
+        (screen.getByLabelText('cardForm.kanjiForm') as HTMLInputElement).value,
+      ).toBe('優しさ')
+    },
+    15000,
+  )
+
   it('не показывает иконку чтений для неизвестного слова и чистого кана-ввода', async () => {
     render(
       <CardForm

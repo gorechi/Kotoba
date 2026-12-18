@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  lookupDerivedReading,
   lookupDictionaryReadings,
   type DictionaryReading,
 } from '../lib/analysis'
@@ -24,13 +25,23 @@ export function useReadingSuggestions(word: string): DictionaryReading[] {
       return
     }
     let cancelled = false
-    void lookupDictionaryReadings(value)
-      .then((items) => {
-        if (!cancelled) setState({ word: value, items })
-      })
-      .catch(() => {
-        if (!cancelled) setState({ word: value, items: [] })
-      })
+    void (async () => {
+      let items: DictionaryReading[] = []
+      try {
+        items = await lookupDictionaryReadings(value)
+      } catch {
+        items = []
+      }
+      if (cancelled) return
+      if (items.length === 0) {
+        try {
+          items = await lookupDerivedReading(value)
+        } catch {
+          items = []
+        }
+      }
+      if (!cancelled) setState({ word: value, items })
+    })()
     return () => {
       cancelled = true
     }

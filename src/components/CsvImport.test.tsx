@@ -105,6 +105,7 @@ describe('CsvImport: шаблонные поля', () => {
     const word = await uploadCsv('front,meaning\n水,вода\n', 'word')
     expect(screen.getByLabelText('data.fieldKanaForm')).toBeTruthy()
     expect(screen.getByLabelText('data.fieldKanjiForm')).toBeTruthy()
+    expect(screen.queryByLabelText('data.fieldFrontWord')).toBeNull()
     expect(screen.getByLabelText('data.fieldMnemonic')).toBeTruthy()
     expect(screen.queryByLabelText('data.fieldLiteral')).toBeNull()
     word.unmount()
@@ -196,10 +197,9 @@ describe('CsvImport: шаблонные поля', () => {
       'front,reading,meaning,kanaForm,kanjiForm,mnemonic\n食べる,taberu,есть,たべる,食べる,мнемоника\n',
       'word',
     )
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'kanaForm')
     mapField('data.fieldReading', 'reading')
     mapField('data.fieldMeaning', 'meaning')
-    mapField('data.fieldKanaForm', 'kanaForm')
     mapField('data.fieldKanjiForm', 'kanjiForm')
     mapField('data.fieldMnemonic', 'mnemonic')
 
@@ -225,7 +225,7 @@ describe('CsvImport: шаблонные поля', () => {
       'front,reading,meaning,verbClass,verbForms,observedForms\n書く,kaku,писать,godan,"te=書いて;masu=書きます","書いた;書いて"\n',
       'verb',
     )
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldReading', 'reading')
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldVerbClass', 'verbClass')
@@ -246,7 +246,7 @@ describe('CsvImport: шаблонные поля', () => {
       'front,reading,meaning,note,tags\nねこ,neko,кошка,заметка,"тег1;тег2"\n',
       'word',
     )
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldReading', 'reading')
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldNote', 'note')
@@ -288,7 +288,7 @@ describe('CsvImport: шаблонные поля', () => {
       cards: [existing],
     })
     await uploadCsv('front,meaning,mnemonic\n食べる,кушать,новая мнемоника\n', 'word')
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldMnemonic', 'mnemonic')
     fireEvent.click(screen.getByText('data.existingDeck'))
@@ -575,7 +575,7 @@ describe('CsvImport: дубли', () => {
       cards: [existing],
     })
     await uploadCsv('front,meaning\n食べた,съел\n', 'verb')
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldMeaning', 'meaning')
     await waitForDuplicate()
 
@@ -611,7 +611,7 @@ describe('CsvImport: дубли', () => {
       cards: [existing],
     })
     await uploadCsv('front,meaning\nはし,палочки\n', 'word')
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldMeaning', 'meaning')
 
     await waitFor(
@@ -631,7 +631,7 @@ describe('CsvImport: дубли', () => {
       'front,meaning\nぬへへふ,первый\nぬへへふ,второй\n',
       'word',
     )
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldMeaning', 'meaning')
     await waitForDuplicate()
 
@@ -673,7 +673,7 @@ describe('CsvImport: безопасное обновление', () => {
       cards: [existing],
     })
     await uploadCsv('front,meaning\n食べる,кушать\n', 'word')
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldMeaning', 'meaning')
     fireEvent.click(screen.getByText('data.existingDeck'))
     await waitForDuplicate()
@@ -729,7 +729,7 @@ describe('CsvImport: безопасное обновление', () => {
       'front,meaning,note,mnemonic,tags\n食べる,новый перевод,,,\n',
       'word',
     )
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldNote', 'note')
     mapField('data.fieldMnemonic', 'mnemonic')
@@ -817,7 +817,7 @@ describe('CsvImport: безопасное обновление', () => {
       'front,meaning,tags,observedForms\n書く,писать,"новый","書いて"\n',
       'verb',
     )
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldTags', 'tags')
     mapField('data.fieldObservedForms', 'observedForms')
@@ -844,7 +844,7 @@ describe('CsvImport: безопасное обновление', () => {
       'front,meaning,tags,observedForms\n書く,писать,"только","только форма"\n',
       'verb',
     )
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldTags', 'tags')
     mapField('data.fieldObservedForms', 'observedForms')
@@ -875,7 +875,7 @@ describe('CsvImport: кодировки', () => {
         document.querySelector('.data-encoding-sample')?.textContent,
       ).toContain('単語')
     })
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
     mapField('data.fieldReading', 'reading')
     mapField('data.fieldMeaning', 'meaning')
 
@@ -894,7 +894,7 @@ describe('CsvImport: кодировки', () => {
         document.querySelector('.data-encoding-sample')?.textContent,
       ).toContain('単語')
     })
-    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldKanaForm', 'front')
 
     chooseSelect(screen.getByLabelText('data.encoding'), 'data.encodingWindows1251')
     await waitFor(() => {
@@ -902,7 +902,7 @@ describe('CsvImport: кодировки', () => {
         document.querySelector('.data-encoding-sample')?.textContent,
       ).not.toContain('単語')
     })
-    expect(screen.getByLabelText('data.fieldFrontWord').textContent).toContain(
+    expect(screen.getByLabelText('data.fieldKanaForm').textContent).toContain(
       'data.selectColumn',
     )
 

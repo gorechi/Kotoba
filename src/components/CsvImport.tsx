@@ -18,6 +18,7 @@ import {
   cardTemplateName,
 } from '../lib/card-templates'
 import { freshSrs } from '../lib/srs'
+import { isKanaOnly } from '../lib/card-forms'
 import { detectKanaScript } from '../lib/kana-script'
 import { uid } from '../lib/utils'
 import { toCyrillic } from '../lib/cyrillic'
@@ -51,7 +52,6 @@ type ImportField =
   | 'note'
   | 'tags'
   | 'mnemonic'
-  | 'kanaForm'
   | 'kanjiForm'
   | 'literal'
   | 'situation'
@@ -90,7 +90,7 @@ function fieldsForTemplate(template: CardTemplate): FieldDef[] {
             ? 'data.fieldFrontKanji'
             : capabilities.script === 'phrase'
               ? 'data.fieldFrontPhrase'
-              : 'data.fieldFrontWord',
+              : 'data.fieldKanaForm',
       required: true,
     },
   ]
@@ -107,9 +107,6 @@ function fieldsForTemplate(template: CardTemplate): FieldDef[] {
 
   fields.push({ key: 'meaning', labelKey: 'data.fieldMeaning', required: true })
 
-  if (capabilities.kanaForm) {
-    fields.push({ key: 'kanaForm', labelKey: 'data.fieldKanaForm' })
-  }
   if (capabilities.kanjiForm) {
     fields.push({ key: 'kanjiForm', labelKey: 'data.fieldKanjiForm' })
   }
@@ -210,7 +207,7 @@ type ChangeFieldKey =
 
 const CHANGE_FIELDS: Array<{ key: ChangeFieldKey; labelKey: string }> = [
   { key: 'template', labelKey: 'data.fieldTemplate' },
-  { key: 'front', labelKey: 'data.fieldFrontWord' },
+  { key: 'front', labelKey: 'data.fieldKanaForm' },
   { key: 'meaning', labelKey: 'data.fieldMeaning' },
   { key: 'reading', labelKey: 'data.fieldReading' },
   { key: 'readings', labelKey: 'data.fieldReadings' },
@@ -673,11 +670,26 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
           : undefined
       const observedForms = parseTags(cell(row, 'observedForms'))
 
+      const kanjiWriting = capabilities.kanjiForm ? cell(row, 'kanjiForm') : ''
+      let cardFront = front
+      let kanaWriting = ''
+      let kanjiReading = ''
+      if (capabilities.kanaForm && capabilities.kanjiForm) {
+        if (isKanaOnly(front) && kanjiWriting) {
+          cardFront = kanjiWriting
+          kanaWriting = front
+          kanjiReading = kanjiWriting
+        } else if (!isKanaOnly(front) && kanjiWriting) {
+          cardFront = kanjiWriting
+          kanjiReading = kanjiWriting
+        }
+      }
+
       const card: Card = {
         id: uid('card'),
         deckId,
         template,
-        front,
+        front: cardFront,
         reading: cell(row, 'reading') || suggestReading(front),
         meaning: cell(row, 'meaning'),
         note: cell(row, 'note'),
@@ -685,20 +697,14 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         tags: parseTags(cell(row, 'tags')),
         readings: [],
         group: 'custom',
-        script: detectKanaScript(front) ?? undefined,
+        script: detectKanaScript(cardFront) ?? undefined,
         order,
         srs: freshSrs(),
         createdAt,
       }
 
-      if (capabilities.kanaForm) {
-        const kanaForm = cell(row, 'kanaForm')
-        if (kanaForm) card.kanaForm = kanaForm
-      }
-      if (capabilities.kanjiForm) {
-        const kanjiForm = cell(row, 'kanjiForm')
-        if (kanjiForm) card.kanjiForm = kanjiForm
-      }
+      if (kanaWriting) card.kanaForm = kanaWriting
+      if (kanjiReading) card.kanjiForm = kanjiReading
       if (capabilities.script === 'phrase') {
         const literal = cell(row, 'literal')
         const situation = cell(row, 'situation')
@@ -935,8 +941,8 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
           ? mergeUniqueValues(existing.tags, draft.tags)
           : draft.tags
     }
-    if (mapped('kanaForm') && draft.kanaForm?.trim()) next.kanaForm = draft.kanaForm
-    if (mapped('kanjiForm') && draft.kanjiForm?.trim()) {
+    if (draft.kanaForm?.trim()) next.kanaForm = draft.kanaForm
+    if (draft.kanjiForm?.trim()) {
       next.kanjiForm = draft.kanjiForm
     }
     if (mapped('literal') && draft.literal?.trim()) {
@@ -1058,7 +1064,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     )
     const frontLabelKey =
       fields.find((field) => field.key === 'front')?.labelKey ??
-      'data.fieldFrontWord'
+      'data.fieldKanaForm'
     const changes: FieldChange[] = []
     for (const field of CHANGE_FIELDS) {
       const before = formatCardField(field.key, target)
@@ -1071,6 +1077,13 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
           after,
         })
       }
+    }
+    if (
+      changes.some(
+        (change) => change.key === 'kanaForm' || change.key === 'kanjiForm',
+      )
+    ) {
+      return changes.filter((change) => change.key !== 'front')
     }
     return changes
   }

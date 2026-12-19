@@ -1,16 +1,37 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import type { Card, CardReading, CardTemplate, Deck } from '../types'
+import type {
+  AdjectiveClass,
+  Card,
+  CardReading,
+  CardTemplate,
+  Deck,
+  KanjiReadingType,
+  PhrasePoliteness,
+  VerbClass,
+} from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { deckTitle, isProtectedDeck } from '../lib/content'
-import { cardTemplateName } from '../lib/card-templates'
-import { CARD_TEMPLATES } from '../lib/card-templates'
+import {
+  CARD_TEMPLATES,
+  cardTemplateCapabilities,
+  cardTemplateName,
+} from '../lib/card-templates'
 import { freshSrs } from '../lib/srs'
 import { detectKanaScript } from '../lib/kana-script'
 import { uid } from '../lib/utils'
 import { toCyrillic } from '../lib/cyrillic'
 import { suggestReading } from '../lib/romaji'
 import { toRomaji } from 'wanakana'
+import {
+  kanjiReadingsFor,
+  normalizeReadingKana,
+  readingTypeFor,
+  READING_TYPE_LABEL_KEY,
+} from '../lib/kanji-readings'
+import { VERB_CLASSES, VERB_FORMS } from '../lib/verb-forms'
+import { ADJECTIVE_CLASSES, ADJECTIVE_FORMS } from '../lib/adjective-forms'
+import { phrasePolitenessLabelKey } from '../lib/phrase-card'
 import {
   detectDelimiter,
   parseDelimited,
@@ -26,8 +47,21 @@ type ImportField =
   | 'meaning'
   | 'note'
   | 'tags'
+  | 'mnemonic'
+  | 'kanaForm'
+  | 'kanjiForm'
+  | 'literal'
+  | 'situation'
+  | 'expectedResponse'
+  | 'politeness'
   | 'readingKana'
   | 'readingTranscription'
+  | 'readings'
+  | 'verbClass'
+  | 'verbForms'
+  | 'adjectiveClass'
+  | 'adjectiveForms'
+  | 'observedForms'
 
 interface FieldDef {
   key: ImportField
@@ -35,30 +69,80 @@ interface FieldDef {
   required?: boolean
 }
 
-const KANA_FIELDS: FieldDef[] = [
-  { key: 'front', labelKey: 'data.fieldFrontKana', required: true },
-  { key: 'reading', labelKey: 'data.fieldReading' },
-  { key: 'meaning', labelKey: 'data.fieldMeaning', required: true },
-  { key: 'note', labelKey: 'data.fieldNote' },
-  { key: 'tags', labelKey: 'data.fieldTags' },
-]
+const PHRASE_POLITENESS_VALUES: PhrasePoliteness[] = ['neutral', 'polite', 'rough']
+const READING_TYPE_VALUES: KanjiReadingType[] = ['on', 'kun', 'nanori']
+const VERB_FORM_KEYS = VERB_FORMS.map((item) => item.key)
+const ADJECTIVE_FORM_KEYS = ADJECTIVE_FORMS.map((item) => item.key)
 
-const KANJI_FIELDS: FieldDef[] = [
-  { key: 'front', labelKey: 'data.fieldFrontKanji', required: true },
-  { key: 'meaning', labelKey: 'data.fieldMeaning', required: true },
-  { key: 'readingKana', labelKey: 'data.fieldReadingKana' },
-  { key: 'readingTranscription', labelKey: 'data.fieldReadingTranscription' },
-  { key: 'note', labelKey: 'data.fieldNote' },
-  { key: 'tags', labelKey: 'data.fieldTags' },
-]
+/** Список полей импорта зависит от возможностей шаблона. */
+function fieldsForTemplate(template: CardTemplate): FieldDef[] {
+  const capabilities = cardTemplateCapabilities(template)
+  const fields: FieldDef[] = [
+    {
+      key: 'front',
+      labelKey:
+        capabilities.script === 'kana'
+          ? 'data.fieldFrontKana'
+          : capabilities.script === 'kanji'
+            ? 'data.fieldFrontKanji'
+            : capabilities.script === 'phrase'
+              ? 'data.fieldFrontPhrase'
+              : 'data.fieldFrontWord',
+      required: true,
+    },
+  ]
 
-const WORD_FIELDS: FieldDef[] = [
-  { key: 'front', labelKey: 'data.fieldFrontWord', required: true },
-  { key: 'reading', labelKey: 'data.fieldReading' },
-  { key: 'meaning', labelKey: 'data.fieldMeaning', required: true },
-  { key: 'note', labelKey: 'data.fieldNote' },
-  { key: 'tags', labelKey: 'data.fieldTags' },
-]
+  if (capabilities.readings) {
+    fields.push(
+      { key: 'readings', labelKey: 'data.fieldReadings' },
+      { key: 'readingKana', labelKey: 'data.fieldReadingKana' },
+      { key: 'readingTranscription', labelKey: 'data.fieldReadingTranscription' },
+    )
+  } else {
+    fields.push({ key: 'reading', labelKey: 'data.fieldReading' })
+  }
+
+  fields.push({ key: 'meaning', labelKey: 'data.fieldMeaning', required: true })
+
+  if (capabilities.kanaForm) {
+    fields.push({ key: 'kanaForm', labelKey: 'data.fieldKanaForm' })
+  }
+  if (capabilities.kanjiForm) {
+    fields.push({ key: 'kanjiForm', labelKey: 'data.fieldKanjiForm' })
+  }
+
+  if (capabilities.script === 'phrase') {
+    fields.push(
+      { key: 'literal', labelKey: 'data.fieldLiteral' },
+      { key: 'situation', labelKey: 'data.fieldSituation' },
+      { key: 'expectedResponse', labelKey: 'data.fieldExpectedResponse' },
+      { key: 'politeness', labelKey: 'data.fieldPoliteness' },
+    )
+  }
+
+  if (capabilities.forms === 'verb') {
+    fields.push(
+      { key: 'verbClass', labelKey: 'data.fieldVerbClass' },
+      { key: 'verbForms', labelKey: 'data.fieldVerbForms' },
+    )
+  }
+  if (capabilities.forms === 'adjective') {
+    fields.push(
+      { key: 'adjectiveClass', labelKey: 'data.fieldAdjectiveClass' },
+      { key: 'adjectiveForms', labelKey: 'data.fieldAdjectiveForms' },
+    )
+  }
+  if (capabilities.forms !== null) {
+    fields.push({ key: 'observedForms', labelKey: 'data.fieldObservedForms' })
+  }
+
+  fields.push(
+    { key: 'note', labelKey: 'data.fieldNote' },
+    { key: 'mnemonic', labelKey: 'data.fieldMnemonic' },
+    { key: 'tags', labelKey: 'data.fieldTags' },
+  )
+  return fields
+}
 
 const ACCENTS: Record<CardTemplate, string> = {
   kana: '#E1523D',
@@ -81,7 +165,89 @@ interface PreviewRow {
 const PREVIEW_ROWS = 8
 
 function parseTags(value: string): string[] {
-  return [...new Set(value.split(/[,;|]/).map((item) => item.trim()).filter(Boolean))]
+  return [
+    ...new Set(
+      value
+        .split(/[,;|\n]/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ]
+}
+
+function parseEnum<T extends string>(
+  value: string,
+  allowed: readonly T[],
+): { value?: T; invalid: boolean } {
+  const text = value.trim().toLowerCase()
+  if (!text) return { invalid: false }
+  if (!allowed.includes(text as T)) return { invalid: true }
+  return { value: text as T, invalid: false }
+}
+
+function parseFormOverrides<K extends string>(
+  value: string,
+  allowed: readonly K[],
+): Partial<Record<K, string>> | undefined {
+  const forms: Partial<Record<K, string>> = {}
+  for (const entry of value.split(/[,;|\n]/)) {
+    const part = entry.trim()
+    if (!part) continue
+    const separator = part.search(/[=:]/)
+    if (separator <= 0) continue
+    const key = part.slice(0, separator).trim() as K
+    const formValue = part.slice(separator + 1).trim()
+    if (!allowed.includes(key) || !formValue) continue
+    forms[key] = formValue
+  }
+  return Object.keys(forms).length ? forms : undefined
+}
+
+function parseReadingsList(value: string): {
+  entries: Array<{ kana: string; type?: KanjiReadingType }>
+  invalid: boolean
+} {
+  const entries: Array<{ kana: string; type?: KanjiReadingType }> = []
+  for (const part of value.split(/[,;|\n]/)) {
+    const item = part.trim()
+    if (!item) continue
+    const [rawKana, ...rest] = item.split(/[:：]/)
+    const kana = rawKana.trim()
+    if (!kana) return { entries: [], invalid: true }
+    const rawType = rest.join(':').trim().toLowerCase()
+    if (rawType && !READING_TYPE_VALUES.includes(rawType as KanjiReadingType)) {
+      return { entries: [], invalid: true }
+    }
+    entries.push({
+      kana,
+      ...(rawType ? { type: rawType as KanjiReadingType } : {}),
+    })
+  }
+  return { entries, invalid: false }
+}
+
+function mergeReadings(
+  existing: CardReading[],
+  imported: CardReading[],
+): CardReading[] {
+  const result = existing.map((item) => ({ ...item }))
+  for (const item of imported) {
+    const match = result.find((entry) => {
+      const existingKana = normalizeReadingKana(entry.kana)
+      const importedKana = normalizeReadingKana(item.kana)
+      if (existingKana || importedKana) return existingKana === importedKana
+      return entry.transcription === item.transcription
+    })
+    if (!match) {
+      result.push({ ...item })
+      continue
+    }
+    if (!match.transcription.trim() && item.transcription.trim()) {
+      match.transcription = item.transcription
+    }
+    if (!match.type && item.type) match.type = item.type
+  }
+  return result
 }
 
 function truncate(value: string, max: number): string {
@@ -107,13 +273,11 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   const [busy, setBusy] = useState(false)
   const [duplicateMode, setDuplicateMode] = useState<DuplicateAction>('skip')
   const [rowActions, setRowActions] = useState<Record<number, DuplicateAction>>({})
+  const [readingUpdateMode, setReadingUpdateMode] = useState<'merge' | 'replace'>(
+    'merge',
+  )
 
-  const fields =
-    template === 'kanji'
-      ? KANJI_FIELDS
-      : template === 'kana'
-        ? KANA_FIELDS
-        : WORD_FIELDS
+  const fields = fieldsForTemplate(template)
   const existingDecks = useMemo(
     () =>
       data.decks
@@ -221,6 +385,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       setMapping({})
       setTargetMode('new')
       setTargetDeckId('')
+      setReadingUpdateMode('merge')
       setNewDeckName(
         selected.name.replace(/\.[^.]+$/, '').trim() || t('data.untitledDeck'),
       )
@@ -233,6 +398,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   const reset = () => {
     setFile(null)
     setMapping({})
+    setReadingUpdateMode('merge')
     setError(null)
     scrollToTop()
   }
@@ -265,6 +431,83 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     return index === undefined ? '' : (row[index] ?? '').trim()
   }
 
+  const transcriptionFor = (kana: string) =>
+    data.settings.defaultTranscription === 'cyrillic'
+      ? toCyrillic(kana)
+      : toRomaji(kana).toLowerCase()
+
+  const buildKanjiReadings = (
+    row: string[],
+    front: string,
+    autoFill: boolean,
+  ): { readings: CardReading[]; invalid: boolean } => {
+    const readings: CardReading[] = []
+    const seenKana = new Set<string>()
+
+    const addReading = (
+      kanaValue: string,
+      transcriptionValue: string,
+      type?: KanjiReadingType,
+    ) => {
+      const kana = kanaValue.trim()
+      const transcription = transcriptionValue.trim()
+      if (!kana && !transcription) return
+      if (kana) {
+        const key = normalizeReadingKana(kana)
+        if (seenKana.has(key)) return
+        seenKana.add(key)
+      }
+      const resolvedType =
+        type ?? (kana ? readingTypeFor(front, kana) : undefined)
+      readings.push({
+        id: uid('reading'),
+        kana,
+        transcription,
+        ...(resolvedType ? { type: resolvedType } : {}),
+      })
+    }
+
+    const parsedList = parseReadingsList(cell(row, 'readings'))
+    if (parsedList.invalid) return { readings: [], invalid: true }
+    for (const entry of parsedList.entries) {
+      addReading(
+        entry.kana,
+        transcriptionFor(entry.kana),
+        entry.type,
+      )
+    }
+
+    const readingKana = cell(row, 'readingKana')
+    const transcriptionCell = cell(row, 'readingTranscription')
+    if (readingKana) {
+      addReading(
+        readingKana,
+        transcriptionCell || transcriptionFor(readingKana),
+      )
+    } else if (transcriptionCell) {
+      addReading('', transcriptionCell)
+    }
+
+    if (autoFill && readings.length === 0) {
+      const source = kanjiReadingsFor(front)
+      const autoEntries: Array<{ kana: string; type: KanjiReadingType }> = [
+        ...(source.on ?? []).map((kana) => ({ kana, type: 'on' as const })),
+        ...(source.kun ?? []).map((kana) => ({ kana, type: 'kun' as const })),
+        ...(source.nanori ?? []).map((kana) => ({
+          kana,
+          type: 'nanori' as const,
+        })),
+      ]
+      for (const entry of autoEntries) {
+        const kana = normalizeReadingKana(entry.kana)
+        if (!kana) continue
+        addReading(kana, transcriptionFor(kana), entry.type)
+      }
+    }
+
+    return { readings, invalid: false }
+  }
+
   /** Превращает строку таблицы в карточку; null — строку нельзя импортировать. */
   const buildCard = (
     row: string[],
@@ -274,9 +517,35 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   ): Card | null => {
     const front = cell(row, 'front')
     if (!front) return null
+    const capabilities = cardTemplateCapabilities(template)
 
     if (template !== 'kanji') {
-      return {
+      const politeness = parseEnum(
+        capabilities.script === 'phrase' ? cell(row, 'politeness') : '',
+        PHRASE_POLITENESS_VALUES,
+      )
+      const verbClass = parseEnum(
+        capabilities.forms === 'verb' ? cell(row, 'verbClass') : '',
+        VERB_CLASSES,
+      )
+      const adjectiveClass = parseEnum(
+        capabilities.forms === 'adjective' ? cell(row, 'adjectiveClass') : '',
+        ADJECTIVE_CLASSES,
+      )
+      if (politeness.invalid || verbClass.invalid || adjectiveClass.invalid) {
+        return null
+      }
+      const verbForms =
+        capabilities.forms === 'verb'
+          ? parseFormOverrides(cell(row, 'verbForms'), VERB_FORM_KEYS)
+          : undefined
+      const adjectiveForms =
+        capabilities.forms === 'adjective'
+          ? parseFormOverrides(cell(row, 'adjectiveForms'), ADJECTIVE_FORM_KEYS)
+          : undefined
+      const observedForms = parseTags(cell(row, 'observedForms'))
+
+      const card: Card = {
         id: uid('card'),
         deckId,
         template,
@@ -284,7 +553,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         reading: cell(row, 'reading') || suggestReading(front),
         meaning: cell(row, 'meaning'),
         note: cell(row, 'note'),
-        mnemonic: '',
+        mnemonic: cell(row, 'mnemonic'),
         tags: parseTags(cell(row, 'tags')),
         readings: [],
         group: 'custom',
@@ -293,22 +562,41 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         srs: freshSrs(),
         createdAt,
       }
+
+      if (capabilities.kanaForm) {
+        const kanaForm = cell(row, 'kanaForm')
+        if (kanaForm) card.kanaForm = kanaForm
+      }
+      if (capabilities.kanjiForm) {
+        const kanjiForm = cell(row, 'kanjiForm')
+        if (kanjiForm) card.kanjiForm = kanjiForm
+      }
+      if (capabilities.script === 'phrase') {
+        const literal = cell(row, 'literal')
+        const situation = cell(row, 'situation')
+        const expectedResponse = cell(row, 'expectedResponse')
+        if (literal) card.literal = literal
+        if (situation) card.situation = situation
+        if (expectedResponse) card.expectedResponse = expectedResponse
+        card.politeness = politeness.value ?? 'neutral'
+      }
+      if (capabilities.forms === 'verb') {
+        if (verbClass.value) card.verbClass = verbClass.value as VerbClass
+        if (verbForms) card.verbForms = verbForms
+      }
+      if (capabilities.forms === 'adjective') {
+        if (adjectiveClass.value) {
+          card.adjectiveClass = adjectiveClass.value as AdjectiveClass
+        }
+        if (adjectiveForms) card.adjectiveForms = adjectiveForms
+      }
+      if (observedForms.length) card.observedForms = observedForms
+      return card
     }
 
-    const readingKana = cell(row, 'readingKana')
-    const transcriptionCell = cell(row, 'readingTranscription')
-    const transcription =
-      transcriptionCell ||
-      (readingKana
-        ? data.settings.defaultTranscription === 'cyrillic'
-          ? toCyrillic(readingKana)
-          : toRomaji(readingKana).toLowerCase()
-        : '')
-    const readings: CardReading[] =
-      readingKana || transcription
-        ? [{ id: uid('reading'), kana: readingKana, transcription }]
-        : []
-
+    const readingResult = buildKanjiReadings(row, front, true)
+    if (readingResult.invalid) return null
+    const readings = readingResult.readings
     const meaning = cell(row, 'meaning')
     if (!meaning && !readings.length) return null
 
@@ -320,7 +608,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       reading: '',
       meaning,
       note: cell(row, 'note'),
-      mnemonic: '',
+      mnemonic: cell(row, 'mnemonic'),
       tags: parseTags(cell(row, 'tags')),
       readings,
       group: 'custom',
@@ -391,9 +679,67 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     template !== 'kanji'
       ? card.reading
       : card.readings
-          .map((item) => item.kana)
+          .map((item) => {
+            const type = item.type ?? readingTypeFor(card.front, item.kana)
+            const kana = item.kana || item.transcription
+            if (!kana) return ''
+            return type ? `${kana} (${t(READING_TYPE_LABEL_KEY[type])})` : kana
+          })
           .filter(Boolean)
           .join('、')
+
+  const previewExtra = (card: Card): string[] => {
+    const parts: string[] = []
+    if (card.kanaForm) {
+      parts.push(`${t('data.fieldKanaForm')}: ${card.kanaForm}`)
+    }
+    if (card.kanjiForm) {
+      parts.push(`${t('data.fieldKanjiForm')}: ${card.kanjiForm}`)
+    }
+    if (card.literal) {
+      parts.push(`${t('data.fieldLiteral')}: ${card.literal}`)
+    }
+    if (card.situation) {
+      parts.push(`${t('data.fieldSituation')}: ${card.situation}`)
+    }
+    if (card.expectedResponse) {
+      parts.push(`${t('data.fieldExpectedResponse')}: ${card.expectedResponse}`)
+    }
+    if (card.politeness) {
+      parts.push(
+        `${t('data.fieldPoliteness')}: ${t(phrasePolitenessLabelKey(card.politeness))}`,
+      )
+    }
+    if (card.verbClass) {
+      parts.push(`${t('data.fieldVerbClass')}: ${card.verbClass}`)
+    }
+    if (card.verbForms && Object.keys(card.verbForms).length) {
+      parts.push(
+        `${t('data.fieldVerbForms')}: ${Object.entries(card.verbForms)
+          .map(([key, value]) => `${key}=${value}`)
+          .join('; ')}`,
+      )
+    }
+    if (card.adjectiveClass) {
+      parts.push(`${t('data.fieldAdjectiveClass')}: ${card.adjectiveClass}`)
+    }
+    if (card.adjectiveForms && Object.keys(card.adjectiveForms).length) {
+      parts.push(
+        `${t('data.fieldAdjectiveForms')}: ${Object.entries(card.adjectiveForms)
+          .map(([key, value]) => `${key}=${value}`)
+          .join('; ')}`,
+      )
+    }
+    if (card.observedForms?.length) {
+      parts.push(
+        `${t('data.fieldObservedForms')}: ${card.observedForms.join(', ')}`,
+      )
+    }
+    if (card.mnemonic) {
+      parts.push(`${t('data.fieldMnemonic')}: ${card.mnemonic}`)
+    }
+    return parts
+  }
 
   /**
    * Применяет предпросмотр: добавляет новые карточки, обновляет выбранные
@@ -462,6 +808,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
 
       if (action === 'update' && info.duplicate) {
         const existing = info.duplicate
+        const row = table.rows[info.index]
         const next: Card = {
           ...existing,
           template: draft.template,
@@ -480,12 +827,69 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         if (template !== 'kanji') {
           if (mapped('reading')) next.reading = draft.reading
         } else {
-          if (mapped('readingKana') || mapped('readingTranscription')) {
-            next.readings = draft.readings
+          const readingFieldsMapped =
+            mapped('readings') ||
+            mapped('readingKana') ||
+            mapped('readingTranscription')
+          const hasReadingInput = Boolean(
+            cell(row, 'readings') ||
+              cell(row, 'readingKana') ||
+              cell(row, 'readingTranscription'),
+          )
+          if (readingFieldsMapped && hasReadingInput) {
+            next.readings =
+              readingUpdateMode === 'merge'
+                ? mergeReadings(existing.readings, draft.readings)
+                : draft.readings
           }
         }
         if (mapped('note')) next.note = draft.note
+        if (mapped('mnemonic')) next.mnemonic = draft.mnemonic
         if (mapped('tags')) next.tags = draft.tags
+        if (mapped('kanaForm')) {
+          if (draft.kanaForm) next.kanaForm = draft.kanaForm
+          else delete next.kanaForm
+        }
+        if (mapped('kanjiForm')) {
+          if (draft.kanjiForm) next.kanjiForm = draft.kanjiForm
+          else delete next.kanjiForm
+        }
+        if (mapped('literal')) {
+          if (draft.literal) next.literal = draft.literal
+          else delete next.literal
+        }
+        if (mapped('situation')) {
+          if (draft.situation) next.situation = draft.situation
+          else delete next.situation
+        }
+        if (mapped('expectedResponse')) {
+          if (draft.expectedResponse) next.expectedResponse = draft.expectedResponse
+          else delete next.expectedResponse
+        }
+        if (mapped('politeness')) {
+          if (draft.politeness) next.politeness = draft.politeness
+          else delete next.politeness
+        }
+        if (mapped('observedForms')) {
+          if (draft.observedForms?.length) next.observedForms = draft.observedForms
+          else delete next.observedForms
+        }
+        if (mapped('verbClass')) {
+          if (draft.verbClass) next.verbClass = draft.verbClass
+          else delete next.verbClass
+        }
+        if (mapped('verbForms')) {
+          if (draft.verbForms) next.verbForms = draft.verbForms
+          else delete next.verbForms
+        }
+        if (mapped('adjectiveClass')) {
+          if (draft.adjectiveClass) next.adjectiveClass = draft.adjectiveClass
+          else delete next.adjectiveClass
+        }
+        if (mapped('adjectiveForms')) {
+          if (draft.adjectiveForms) next.adjectiveForms = draft.adjectiveForms
+          else delete next.adjectiveForms
+        }
         updates.set(existing.id, next)
         return
       }
@@ -608,6 +1012,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
               onChange={(event) => {
                 setTemplate(event.target.value as CardTemplate)
                 setMapping({})
+                setReadingUpdateMode('merge')
               }}
             >
               {CARD_TEMPLATES.map((item) => (
@@ -645,6 +1050,26 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             />
             <span>{t('data.headerRow')}</span>
           </label>
+
+          {template === 'kanji' && targetMode === 'existing' && (
+            <label className="data-option">
+              <span>{t('data.readingUpdate')}</span>
+              <Select
+                aria-label={t('data.readingUpdate')}
+                value={readingUpdateMode}
+                onChange={(event) =>
+                  setReadingUpdateMode(
+                    event.target.value as 'merge' | 'replace',
+                  )
+                }
+              >
+                <option value="merge">{t('data.readingUpdateMerge')}</option>
+                <option value="replace">
+                  {t('data.readingUpdateReplace')}
+                </option>
+              </Select>
+            </label>
+          )}
         </div>
 
         <div className="data-target">
@@ -781,6 +1206,11 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                        {previewExtra(info.card).length > 0 && (
+                          <span className="import-preview-extra">
+                            {previewExtra(info.card).join(' · ')}
+                          </span>
+                        )}
                       </div>
                     ) : (
                       <span className="import-preview-invalid">

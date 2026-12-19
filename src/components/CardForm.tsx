@@ -391,6 +391,9 @@ export function CardForm({
   const wordKanjiPanel = (
     <WordKanjiPanel
       links={wordKanjiLinks}
+      emptyLabel={
+        wordFront.trim() ? t('kanjiLinks.noKanji') : t('kanjiLinks.empty')
+      }
       onPreview={setKanjiPreview}
       onCreate={setCreateKanji}
     />
@@ -405,7 +408,7 @@ export function CardForm({
     Boolean(breakdownText.trim()),
   )
   const usesBreakdown = isPhrase
-    ? Boolean(breakdownText.trim())
+    ? true
     : isWordLike &&
       template === 'word' &&
       breakdown.tokens.length > 1
@@ -419,9 +422,11 @@ export function CardForm({
   ) : null
   const sideWordPanel = usesBreakdown
     ? breakdownPanel
-    : wordKanjiLinks.length > 0
+    : isWordLike && template === 'word'
       ? wordKanjiPanel
-      : null
+      : wordKanjiLinks.length > 0
+        ? wordKanjiPanel
+        : null
   const [duplicateDialog, setDuplicateDialog] = useState<{
     mode: 'ask' | 'deny'
     cards: Card[]
@@ -1233,7 +1238,10 @@ export function CardForm({
       />
     ) : null
 
+  // У новой карточки правая колонка открыта с самого начала, чтобы форма
+  // не перестраивалась, когда в ней появляется первый блок.
   const hasSidePanel =
+    !card ||
     templateUsesGeneratedForms(template) ||
     isKanji ||
     Boolean(sideWordPanel)

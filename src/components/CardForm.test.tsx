@@ -617,7 +617,7 @@ describe('CardForm', () => {
     })
   })
 
-  it('не показывает кандзи для слова без иероглифов', () => {
+  it('оставляет правую колонку открытой для слова без иероглифов', () => {
     render(
       <CardForm
         deckId="deck-1"
@@ -627,7 +627,10 @@ describe('CardForm', () => {
       />,
     )
 
-    expect(document.querySelector('.modal-side')).toBeNull()
+    const side = document.querySelector('.modal-side')
+    expect(side).toBeTruthy()
+    expect(side?.textContent).toContain('kanjiLinks.noKanji')
+    expect(document.querySelector('.word-kanji')).toBeNull()
   })
 
   it('показывает кандзи выше форм глагола', () => {
@@ -1204,7 +1207,10 @@ describe('CardForm', () => {
 
     fireEvent.click(screen.getByText('cardForm.templateMismatchAction'))
 
-    expect(document.querySelector('.modal-side')).toBeNull()
+    expect(document.querySelector('.modal-side')).toBeTruthy()
+    expect(
+      document.querySelector('.modal')?.classList.contains('modal-split'),
+    ).toBe(true)
     expect(
       document.querySelector('#card-template .select-value')?.textContent,
     ).toBe('kana')
@@ -1610,13 +1616,70 @@ describe('CardForm', () => {
     ).toBe('きれいな')
   })
 
-  it('не показывает боковую колонку для других шаблонов', () => {
+  it('держит правую колонку открытой у новой карточки любого шаблона', () => {
+    const templates = ['word', 'phrase', 'verb', 'adjective', 'kanji'] as const
+    for (const template of templates) {
+      const view = render(
+        <CardForm
+          deckId="deck-1"
+          initialTemplate={template}
+          onClose={() => {}}
+        />,
+      )
+      expect(document.querySelector('.modal-side')).toBeTruthy()
+      expect(
+        document.querySelector('.modal')?.classList.contains('modal-split'),
+      ).toBe(true)
+      view.unmount()
+    }
+  })
+
+  it('не пересоздаёт правую колонку, когда в слове появляются кандзи', () => {
     render(
       <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
     )
 
-    expect(document.querySelector('.modal-side')).toBeNull()
+    const side = document.querySelector('.modal-side')
+    expect(side?.textContent).toContain('kanjiLinks.empty')
+
+    fireEvent.change(screen.getByLabelText('cardForm.front'), {
+      target: { value: '水' },
+    })
+
+    expect(document.querySelector('.modal-side')).toBe(side)
+    expect(side?.textContent).toContain('kanjiLinks.title')
+    expect(side?.textContent).toContain('kanjiLinks.create')
   })
+
+  it(
+    'не пересоздаёт правую колонку, когда у фразы появляются слова',
+    async () => {
+      render(
+        <CardForm
+          deckId="deck-1"
+          initialTemplate="phrase"
+          onClose={() => {}}
+        />,
+      )
+
+      const side = document.querySelector('.modal-side')
+      expect(side?.textContent).toContain('phraseBreakdown.title')
+      expect(side?.textContent).toContain('phraseBreakdown.empty')
+
+      fireEvent.change(screen.getByLabelText('phraseForm.front'), {
+        target: { value: 'コーヒーを飲みます' },
+      })
+
+      await waitFor(
+        () => {
+          expect(side?.querySelector('.phrase-breakdown-item')).toBeTruthy()
+        },
+        { timeout: 10000 },
+      )
+      expect(document.querySelector('.modal-side')).toBe(side)
+    },
+    15000,
+  )
 
   it('предзаполняет кану, кандзи и чтение из текста', () => {
     render(

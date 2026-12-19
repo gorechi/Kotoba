@@ -7,6 +7,7 @@ import { Icon } from './Icon'
 
 interface WordKanjiPanelProps {
   links: WordKanjiLink[]
+  emptyLabel?: string
   onPreview: (card: Card) => void
   onCreate: (kanji: string) => void
 }
@@ -14,12 +15,25 @@ interface WordKanjiPanelProps {
 /** Правая колонка со словами: кандзи, которые встречаются в слове. */
 export function WordKanjiPanel({
   links,
+  emptyLabel,
   onPreview,
   onCreate,
 }: WordKanjiPanelProps) {
   const { t } = useI18n()
 
-  if (links.length === 0) return null
+  if (links.length === 0) {
+    return (
+      <section className="forms-panel word-kanji-panel">
+        <div className="forms-panel-head">
+          <div>
+            <h3>{t('kanjiLinks.title')}</h3>
+            <p className="field-hint">{t('kanjiLinks.hint')}</p>
+          </div>
+        </div>
+        <p className="empty-note">{emptyLabel ?? t('kanjiLinks.empty')}</p>
+      </section>
+    )
+  }
 
   return (
     <section className="forms-panel word-kanji-panel">

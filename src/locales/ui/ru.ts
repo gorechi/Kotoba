@@ -1052,6 +1052,8 @@ export const messages: Record<string, string> = {
   "phraseForm.expectedResponse": "Ожидаемый ответ",
   "kanjiLinks.title": "Кандзи в этом слове",
   "kanjiLinks.hint": "Карточки иероглифов, которые встречаются в слове.",
+  "kanjiLinks.empty": "Введи слово — здесь появятся кандзи из него.",
+  "kanjiLinks.noKanji": "В этом слове нет кандзи.",
   "kanjiLinks.missing": "Карточки пока нет",
   "kanjiLinks.create": "Создать карточку",
   "kanjiLinks.open": "Открыть карточку",

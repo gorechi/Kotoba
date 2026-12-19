@@ -1044,6 +1044,8 @@ export const messages: Record<string, string> = {
   "phraseForm.expectedResponse": "Respuesta esperada",
   "kanjiLinks.title": "Kanji en esta palabra",
   "kanjiLinks.hint": "Tarjetas de los caracteres que aparecen en la palabra.",
+  "kanjiLinks.empty": "Escribe una palabra y aquí aparecerán sus kanji.",
+  "kanjiLinks.noKanji": "Esta palabra no tiene kanji.",
   "kanjiLinks.missing": "Aún no hay tarjeta",
   "kanjiLinks.create": "Crear tarjeta",
   "kanjiLinks.open": "Abrir tarjeta",

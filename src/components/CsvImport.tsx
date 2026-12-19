@@ -32,11 +32,14 @@ import {
 import { VERB_CLASSES, VERB_FORMS } from '../lib/verb-forms'
 import { ADJECTIVE_CLASSES, ADJECTIVE_FORMS } from '../lib/adjective-forms'
 import { phrasePolitenessLabelKey } from '../lib/phrase-card'
+import { findDuplicateMatches, type DuplicateReason } from '../lib/duplicates'
 import {
+  decodeDelimitedBytes,
   detectDelimiter,
   parseDelimited,
-  readDelimitedFile,
+  type DelimitedEncoding,
   type Delimiter,
+  type TextEncoding,
 } from '../lib/delimited'
 import { Icon } from './Icon'
 import { Select } from './Select'
@@ -154,12 +157,86 @@ const ACCENTS: Record<CardTemplate, string> = {
 }
 
 type DuplicateAction = 'skip' | 'update' | 'add'
+type MergeMode = 'merge' | 'replace'
+
+interface PreviewDuplicate {
+  kind: 'existing' | 'row'
+  card: Card
+  reason: DuplicateReason
+  /** Номер строки этого же файла, с которой совпала текущая. */
+  rowIndex?: number
+}
 
 interface PreviewRow {
   index: number
   card: Card | null
-  duplicate?: Card
-  duplicateBy?: 'front' | 'reading'
+  duplicate?: PreviewDuplicate
+}
+
+interface UpdateOptions {
+  readingMode: MergeMode
+  tagMode: MergeMode
+  observedFormsMode: MergeMode
+  updateTemplate: boolean
+}
+
+interface FieldChange {
+  key: ChangeFieldKey
+  labelKey: string
+  before: string
+  after: string
+}
+
+type ChangeFieldKey =
+  | 'template'
+  | 'front'
+  | 'meaning'
+  | 'reading'
+  | 'readings'
+  | 'note'
+  | 'tags'
+  | 'mnemonic'
+  | 'kanaForm'
+  | 'kanjiForm'
+  | 'literal'
+  | 'situation'
+  | 'expectedResponse'
+  | 'politeness'
+  | 'observedForms'
+  | 'verbClass'
+  | 'verbForms'
+  | 'adjectiveClass'
+  | 'adjectiveForms'
+
+const CHANGE_FIELDS: Array<{ key: ChangeFieldKey; labelKey: string }> = [
+  { key: 'template', labelKey: 'data.fieldTemplate' },
+  { key: 'front', labelKey: 'data.fieldFrontWord' },
+  { key: 'meaning', labelKey: 'data.fieldMeaning' },
+  { key: 'reading', labelKey: 'data.fieldReading' },
+  { key: 'readings', labelKey: 'data.fieldReadings' },
+  { key: 'note', labelKey: 'data.fieldNote' },
+  { key: 'tags', labelKey: 'data.fieldTags' },
+  { key: 'mnemonic', labelKey: 'data.fieldMnemonic' },
+  { key: 'kanaForm', labelKey: 'data.fieldKanaForm' },
+  { key: 'kanjiForm', labelKey: 'data.fieldKanjiForm' },
+  { key: 'literal', labelKey: 'data.fieldLiteral' },
+  { key: 'situation', labelKey: 'data.fieldSituation' },
+  { key: 'expectedResponse', labelKey: 'data.fieldExpectedResponse' },
+  { key: 'politeness', labelKey: 'data.fieldPoliteness' },
+  { key: 'observedForms', labelKey: 'data.fieldObservedForms' },
+  { key: 'verbClass', labelKey: 'data.fieldVerbClass' },
+  { key: 'verbForms', labelKey: 'data.fieldVerbForms' },
+  { key: 'adjectiveClass', labelKey: 'data.fieldAdjectiveClass' },
+  { key: 'adjectiveForms', labelKey: 'data.fieldAdjectiveForms' },
+]
+
+const ENCODING_LABEL_KEYS: Record<TextEncoding, string> = {
+  'utf-8': 'data.encodingUtf8',
+  'utf-16le': 'data.encodingUtf16le',
+  'utf-16be': 'data.encodingUtf16be',
+  'windows-1251': 'data.encodingWindows1251',
+  shift_jis: 'data.encodingShiftJis',
+  'euc-jp': 'data.encodingEucJp',
 }
 
 const PREVIEW_ROWS = 8
@@ -250,6 +327,18 @@ function mergeReadings(
   return result
 }
 
+function mergeUniqueValues(existing: string[], incoming: string[]): string[] {
+  return [...new Set([...existing, ...incoming])]
+}
+
+function hashString(value: string): string {
+  let hash = 5381
+  for (let index = 0; index < value.length; index += 1) {
+    hash = ((hash << 5) + hash + value.charCodeAt(index)) | 0
+  }
+  return `${value.length}:${hash}`
+}
+
 function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value
 }
@@ -261,7 +350,8 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   const newDeckRef = useRef<HTMLInputElement>(null)
 
   const [template, setTemplate] = useState<CardTemplate>(initialTemplate)
-  const [file, setFile] = useState<{ name: string; text: string } | null>(null)
+  const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null)
+  const [encodingMode, setEncodingMode] = useState<DelimitedEncoding>('auto')
   const [delimiterMode, setDelimiterMode] = useState<'auto' | Delimiter>('auto')
   const [hasHeader, setHasHeader] = useState(true)
   const [mapping, setMapping] = useState<Partial<Record<ImportField, number>>>({})
@@ -273,9 +363,20 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   const [busy, setBusy] = useState(false)
   const [duplicateMode, setDuplicateMode] = useState<DuplicateAction>('skip')
   const [rowActions, setRowActions] = useState<Record<number, DuplicateAction>>({})
-  const [readingUpdateMode, setReadingUpdateMode] = useState<'merge' | 'replace'>(
-    'merge',
+  const [readingUpdateMode, setReadingUpdateMode] = useState<MergeMode>('merge')
+  const [tagUpdateMode, setTagUpdateMode] = useState<MergeMode>('merge')
+  const [observedFormsUpdateMode, setObservedFormsUpdateMode] =
+    useState<MergeMode>('merge')
+  const [updateTemplate, setUpdateTemplate] = useState(false)
+  const [duplicateState, setDuplicateState] = useState<{
+    key: string
+    rows: Array<PreviewDuplicate | undefined>
+    loading: boolean
+  }>({ key: '', rows: [], loading: false })
+  const duplicateCacheRef = useRef(
+    new WeakMap<Card[], Map<string, Array<PreviewDuplicate | undefined>>>(),
   )
+  const duplicateRequestRef = useRef(0)
 
   const fields = fieldsForTemplate(template)
   const existingDecks = useMemo(
@@ -290,15 +391,32 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     [data.decks, template],
   )
 
+  const decoded = useMemo(() => {
+    if (!file) return null
+    try {
+      return decodeDelimitedBytes(file.bytes, encodingMode)
+    } catch {
+      return { text: '', encoding: 'utf-8' as TextEncoding }
+    }
+  }, [file, encodingMode])
+  const fileText = decoded?.text ?? ''
+  const sampleLine = useMemo(() => {
+    const lines = fileText.split(/\r?\n/).filter((line) => line.trim())
+    return (hasHeader ? (lines[1] ?? lines[0]) : lines[0]) ?? ''
+  }, [fileText, hasHeader])
+
   const delimiter = useMemo<Delimiter>(() => {
     if (!file) return ','
-    return delimiterMode === 'auto' ? detectDelimiter(file.text) : delimiterMode
-  }, [file, delimiterMode])
+    return delimiterMode === 'auto' ? detectDelimiter(fileText) : delimiterMode
+  }, [file, fileText, delimiterMode])
+
+  const translateRef = useRef(t)
+  translateRef.current = t
 
   const table = useMemo(() => {
     if (!file) return { rows: [] as string[][], columns: [] as { index: number; label: string; sample: string }[] }
 
-    const rows = parseDelimited(file.text, delimiter).filter((row) =>
+    const rows = parseDelimited(fileText, delimiter).filter((row) =>
       row.some((cell) => cell.trim() !== ''),
     )
     if (!rows.length) return { rows: [] as string[][], columns: [] as { index: number; label: string; sample: string }[] }
@@ -308,13 +426,14 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     const dataRows = hasHeader ? rows.slice(1) : rows
     const columns = Array.from({ length: width }, (_, index) => {
       const label =
-        (hasHeader ? header[index]?.trim() : '') || t('data.column', { n: index + 1 })
+        (hasHeader ? header[index]?.trim() : '') ||
+        translateRef.current('data.column', { n: index + 1 })
       const sample = dataRows[0]?.[index]?.trim() ?? ''
       return { index, label: truncate(label, 42), sample: truncate(sample, 42) }
     })
 
     return { rows: dataRows, columns }
-  }, [file, delimiter, hasHeader, t])
+  }, [file, fileText, delimiter, hasHeader])
 
   useEffect(() => {
     if (targetMode !== 'existing') return
@@ -337,7 +456,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   useEffect(() => {
     setDuplicateMode('skip')
     setRowActions({})
-  }, [file, delimiterMode, hasHeader, mapping, targetMode, targetDeckId])
+  }, [file, encodingMode, delimiterMode, hasHeader, mapping, targetMode, targetDeckId])
 
   const title =
     template === 'kana'
@@ -373,19 +492,24 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     }
 
     try {
-      const text = await readDelimitedFile(selected)
-      if (!text.trim()) {
+      const bytes = new Uint8Array(await selected.arrayBuffer())
+      const decodedFile = decodeDelimitedBytes(bytes)
+      if (!decodedFile.text.trim()) {
         setError(t('data.fileEmpty'))
         return
       }
 
-      setFile({ name: selected.name, text })
+      setFile({ name: selected.name, bytes })
+      setEncodingMode('auto')
       setDelimiterMode('auto')
       setHasHeader(true)
       setMapping({})
       setTargetMode('new')
       setTargetDeckId('')
       setReadingUpdateMode('merge')
+      setTagUpdateMode('merge')
+      setObservedFormsUpdateMode('merge')
+      setUpdateTemplate(false)
       setNewDeckName(
         selected.name.replace(/\.[^.]+$/, '').trim() || t('data.untitledDeck'),
       )
@@ -397,8 +521,12 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
 
   const reset = () => {
     setFile(null)
+    setEncodingMode('auto')
     setMapping({})
     setReadingUpdateMode('merge')
+    setTagUpdateMode('merge')
+    setObservedFormsUpdateMode('merge')
+    setUpdateTemplate(false)
     setError(null)
     scrollToTop()
   }
@@ -619,53 +747,135 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     }
   }
 
-  /** Все варианты чтения карточки для поиска возможных дублей. */
-  const readingValues = (card: Card): string[] =>
-    [card.reading, ...card.readings.flatMap((item) => [item.kana, item.transcription])]
-      .map((value) => value.trim().toLowerCase())
-      .filter(Boolean)
-
-  /** Карточки выбранной колоды, с которыми сравниваем импорт. */
-  const existingCards = useMemo(() => {
-    if (targetMode !== 'existing') return []
-    return data.cards.filter((card) => card.deckId === targetDeckId)
-  }, [data.cards, targetDeckId, targetMode])
-
-  /**
-   * Предпросмотр строк и поиск дублей.
-   * Совпадение по слову надёжнее, по чтению — возможный дубль (омофоны),
-   * поэтому пользователь всегда может выбрать «Добавить».
-   */
-  const rowInfos = useMemo<PreviewRow[]>(() => {
-    const stamp = Date.now()
-    return table.rows.map((row, index) => {
-      const card = buildCard(row, 'preview', index + 1, stamp + index)
-      if (!card) return { index, card: null }
-
-      let duplicate: Card | undefined
-      let duplicateBy: 'front' | 'reading' | undefined
-      const front = card.front.trim().toLowerCase()
-      for (const existing of existingCards) {
-        if (existing.front.trim().toLowerCase() === front) {
-          duplicate = existing
-          duplicateBy = 'front'
-          break
-        }
-      }
-      if (!duplicate) {
-        const values = new Set(readingValues(card))
-        if (values.size) {
-          duplicate = existingCards.find((existing) =>
-            readingValues(existing).some((value) => values.has(value)),
-          )
-          if (duplicate) duplicateBy = 'reading'
-        }
-      }
-
-      return { index, card, duplicate, duplicateBy }
-    })
+  const drafts = useMemo(
+    () => {
+      const stamp = Date.now()
+      return table.rows.map((row, index) => ({
+        index,
+        row,
+        card: buildCard(row, 'preview', index + 1, stamp + index),
+      }))
+    },
     // buildCard uses the current mapping and settings; keep them in the deps.
-  }, [existingCards, mapping, template, table.rows, data.settings.defaultTranscription])
+    [mapping, template, table.rows, data.settings.defaultTranscription],
+  )
+
+  const duplicateSignature = useMemo(() => {
+    if (!file) return ''
+    const mappingKey = Object.entries(mapping)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, value]) => `${key}:${value}`)
+      .join(',')
+    return `${template}|${data.settings.defaultTranscription}|${mappingKey}|${delimiter}|${hasHeader ? 'h' : 'n'}|${hashString(fileText)}`
+  }, [
+    file,
+    template,
+    mapping,
+    data.settings.defaultTranscription,
+    delimiter,
+    hasHeader,
+    fileText,
+  ])
+
+  useEffect(() => {
+    const request = duplicateRequestRef.current + 1
+    duplicateRequestRef.current = request
+    if (!file || drafts.length === 0) {
+      setDuplicateState({ key: duplicateSignature, rows: [], loading: false })
+      return
+    }
+    const cards = data.cards
+    const cached = duplicateCacheRef.current
+      .get(cards)
+      ?.get(duplicateSignature)
+    if (cached) {
+      setDuplicateState({ key: duplicateSignature, rows: cached, loading: false })
+      return
+    }
+
+    setDuplicateState({ key: duplicateSignature, rows: [], loading: true })
+    let cancelled = false
+    void (async () => {
+      const results: Array<PreviewDuplicate | undefined> = []
+      const prior: Array<{ index: number; card: Card }> = []
+      for (const draft of drafts) {
+        if (!draft.card) {
+          results.push(undefined)
+          continue
+        }
+        const forms = {
+          kanaForm: draft.card.kanaForm,
+          kanjiForm: draft.card.kanjiForm,
+          meaning: draft.card.meaning,
+          template: draft.card.template,
+        }
+        let duplicate: PreviewDuplicate | undefined
+        const matches = cards.length
+          ? await findDuplicateMatches(cards, draft.card.front, forms)
+          : []
+        if (matches.length) {
+          duplicate = {
+            kind: 'existing',
+            card: matches[0].card,
+            reason: matches[0].reason,
+          }
+        } else if (prior.length) {
+          const rowMatches = await findDuplicateMatches(
+            prior.map((item) => item.card),
+            draft.card.front,
+            forms,
+          )
+          if (rowMatches.length) {
+            const match = rowMatches[0]
+            const target = prior.find((item) => item.card.id === match.card.id)
+            duplicate = {
+              kind: 'row',
+              card: match.card,
+              reason: match.reason,
+              rowIndex: target?.index,
+            }
+          }
+        }
+        results.push(duplicate)
+        prior.push({ index: draft.index, card: draft.card })
+      }
+      if (cancelled || request !== duplicateRequestRef.current) return
+      let cache = duplicateCacheRef.current.get(cards)
+      if (!cache) {
+        cache = new Map()
+        duplicateCacheRef.current.set(cards, cache)
+      }
+      cache.set(duplicateSignature, results)
+      setDuplicateState({ key: duplicateSignature, rows: results, loading: false })
+    })().catch(() => {
+      if (cancelled || request !== duplicateRequestRef.current) return
+      setDuplicateState({
+        key: duplicateSignature,
+        rows: drafts.map(() => undefined),
+        loading: false,
+      })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [drafts, data.cards, duplicateSignature, file])
+
+  const duplicateRows =
+    duplicateState.key === duplicateSignature ? duplicateState.rows : []
+  const duplicatesLoading =
+    Boolean(file) &&
+    drafts.length > 0 &&
+    (duplicateState.key !== duplicateSignature || duplicateState.loading)
+
+  const rowInfos = useMemo<PreviewRow[]>(
+    () =>
+      drafts.map((draft) => ({
+        index: draft.index,
+        card: draft.card,
+        duplicate: duplicateRows[draft.index],
+      })),
+    [drafts, duplicateRows],
+  )
 
   const actionFor = (info: PreviewRow): DuplicateAction => {
     if (!info.card) return 'skip'
@@ -673,20 +883,223 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     return rowActions[info.index] ?? duplicateMode
   }
 
+  const updateOptions: UpdateOptions = {
+    readingMode: readingUpdateMode,
+    tagMode: tagUpdateMode,
+    observedFormsMode: observedFormsUpdateMode,
+    updateTemplate,
+  }
+
+  /** Безопасно применяет размеченные непустые поля строки к существующей карточке. */
+  const applyUpdate = (
+    existing: Card,
+    draft: Card,
+    row: string[],
+    options: UpdateOptions,
+  ): Card => {
+    const next: Card = { ...existing }
+    const mapped = (key: ImportField) => mapping[key] !== undefined
+
+    if (options.updateTemplate) next.template = draft.template
+    if (mapped('front') && draft.front.trim()) {
+      next.front = draft.front
+      next.script = draft.script
+    }
+    if (mapped('meaning') && draft.meaning.trim()) next.meaning = draft.meaning
+
+    if (template !== 'kanji') {
+      if (mapped('reading') && cell(row, 'reading')) next.reading = draft.reading
+    } else {
+      const readingFieldsMapped =
+        mapped('readings') ||
+        mapped('readingKana') ||
+        mapped('readingTranscription')
+      const hasReadingInput = Boolean(
+        cell(row, 'readings') ||
+          cell(row, 'readingKana') ||
+          cell(row, 'readingTranscription'),
+      )
+      if (readingFieldsMapped && hasReadingInput) {
+        next.readings =
+          options.readingMode === 'merge'
+            ? mergeReadings(existing.readings, draft.readings)
+            : draft.readings
+      }
+    }
+
+    if (mapped('note') && draft.note.trim()) next.note = draft.note
+    if (mapped('mnemonic') && draft.mnemonic.trim()) next.mnemonic = draft.mnemonic
+    if (mapped('tags') && draft.tags.length) {
+      next.tags =
+        options.tagMode === 'merge'
+          ? mergeUniqueValues(existing.tags, draft.tags)
+          : draft.tags
+    }
+    if (mapped('kanaForm') && draft.kanaForm?.trim()) next.kanaForm = draft.kanaForm
+    if (mapped('kanjiForm') && draft.kanjiForm?.trim()) {
+      next.kanjiForm = draft.kanjiForm
+    }
+    if (mapped('literal') && draft.literal?.trim()) {
+      next.literal = draft.literal
+    }
+    if (mapped('situation') && draft.situation?.trim()) {
+      next.situation = draft.situation
+    }
+    if (mapped('expectedResponse') && draft.expectedResponse?.trim()) {
+      next.expectedResponse = draft.expectedResponse
+    }
+    if (
+      mapped('politeness') &&
+      cell(row, 'politeness') &&
+      draft.politeness
+    ) {
+      next.politeness = draft.politeness
+    }
+    if (mapped('observedForms') && draft.observedForms?.length) {
+      next.observedForms =
+        options.observedFormsMode === 'merge'
+          ? mergeUniqueValues(existing.observedForms ?? [], draft.observedForms)
+          : draft.observedForms
+    }
+    if (mapped('verbClass') && draft.verbClass) next.verbClass = draft.verbClass
+    if (mapped('verbForms') && draft.verbForms) next.verbForms = draft.verbForms
+    if (mapped('adjectiveClass') && draft.adjectiveClass) {
+      next.adjectiveClass = draft.adjectiveClass
+    }
+    if (mapped('adjectiveForms') && draft.adjectiveForms) {
+      next.adjectiveForms = draft.adjectiveForms
+    }
+    return next
+  }
+
+  const formatReadings = (card: Card) =>
+    card.readings
+      .map((item) => {
+        const type = item.type ?? readingTypeFor(card.front, item.kana)
+        const kana = item.kana || item.transcription
+        if (!kana) return ''
+        return type ? `${kana} (${t(READING_TYPE_LABEL_KEY[type])})` : kana
+      })
+      .filter(Boolean)
+      .join('、')
+
   const previewRows = rowInfos.slice(0, PREVIEW_ROWS)
   const duplicateCount = rowInfos.filter((info) => info.duplicate).length
   const previewReading = (card: Card) =>
-    template !== 'kanji'
-      ? card.reading
-      : card.readings
-          .map((item) => {
-            const type = item.type ?? readingTypeFor(card.front, item.kana)
-            const kana = item.kana || item.transcription
-            if (!kana) return ''
-            return type ? `${kana} (${t(READING_TYPE_LABEL_KEY[type])})` : kana
-          })
-          .filter(Boolean)
-          .join('、')
+    template !== 'kanji' ? card.reading : formatReadings(card)
+
+  const formatCardField = (key: ChangeFieldKey, card: Card): string => {
+    switch (key) {
+      case 'template':
+        return cardTemplateName(t, card.template)
+      case 'front':
+        return card.front
+      case 'meaning':
+        return card.meaning
+      case 'reading':
+        return card.reading
+      case 'readings':
+        return formatReadings(card)
+      case 'note':
+        return card.note
+      case 'tags':
+        return card.tags.join(', ')
+      case 'mnemonic':
+        return card.mnemonic
+      case 'kanaForm':
+        return card.kanaForm ?? ''
+      case 'kanjiForm':
+        return card.kanjiForm ?? ''
+      case 'literal':
+        return card.literal ?? ''
+      case 'situation':
+        return card.situation ?? ''
+      case 'expectedResponse':
+        return card.expectedResponse ?? ''
+      case 'politeness':
+        return card.politeness
+          ? t(phrasePolitenessLabelKey(card.politeness))
+          : ''
+      case 'observedForms':
+        return (card.observedForms ?? []).join(', ')
+      case 'verbClass':
+        return card.verbClass ?? ''
+      case 'verbForms':
+        return card.verbForms
+          ? Object.entries(card.verbForms)
+              .map(([formKey, value]) => `${formKey}=${value}`)
+              .join('; ')
+          : ''
+      case 'adjectiveClass':
+        return card.adjectiveClass ?? ''
+      case 'adjectiveForms':
+        return card.adjectiveForms
+          ? Object.entries(card.adjectiveForms)
+              .map(([formKey, value]) => `${formKey}=${value}`)
+              .join('; ')
+          : ''
+    }
+  }
+
+  const previewChanges = (info: PreviewRow): FieldChange[] => {
+    if (!info.card || !info.duplicate || actionFor(info) !== 'update') return []
+    const target =
+      info.duplicate.kind === 'row' && info.duplicate.rowIndex !== undefined
+        ? drafts[info.duplicate.rowIndex]?.card
+        : info.duplicate.kind === 'existing'
+          ? info.duplicate.card
+          : undefined
+    if (!target) return []
+    const next = applyUpdate(
+      target,
+      info.card,
+      table.rows[info.index],
+      updateOptions,
+    )
+    const frontLabelKey =
+      fields.find((field) => field.key === 'front')?.labelKey ??
+      'data.fieldFrontWord'
+    const changes: FieldChange[] = []
+    for (const field of CHANGE_FIELDS) {
+      const before = formatCardField(field.key, target)
+      const after = formatCardField(field.key, next)
+      if (before !== after) {
+        changes.push({
+          key: field.key,
+          labelKey: field.key === 'front' ? frontLabelKey : field.labelKey,
+          before,
+          after,
+        })
+      }
+    }
+    return changes
+  }
+
+  const duplicateLabel = (duplicate: PreviewDuplicate): string => {
+    if (duplicate.kind === 'row' && duplicate.rowIndex !== undefined) {
+      return t('data.duplicateRow', {
+        n: duplicate.rowIndex + 1,
+        front: duplicate.card.front,
+      })
+    }
+    const deck = data.decks.find((item) => item.id === duplicate.card.deckId)
+    const deckName = deck ? deckTitle(deck, t) : ''
+    return deckName
+      ? t('data.duplicateOfDeck', {
+          front: duplicate.card.front,
+          deck: deckName,
+        })
+      : t('data.duplicateOf', { front: duplicate.card.front })
+  }
+
+  const duplicateReasonLabel = (reason: DuplicateReason): string =>
+    t(
+      reason === 'exact'
+        ? 'data.duplicateReasonExact'
+        : reason === 'lemma'
+          ? 'data.duplicateReasonLemma'
+          : 'data.duplicateReasonArticle',
+    )
 
   const previewExtra = (card: Card): string[] => {
     const parts: string[] = []
@@ -746,7 +1159,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
    * дубли и пропускает остальные. При обновлении сохраняются SRS и ID.
    */
   const importCards = () => {
-    if (!canContinue || !file) return
+    if (!canContinue || duplicatesLoading || !file) return
 
     setBusy(true)
     setError(null)
@@ -780,9 +1193,8 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       ) + 1
     let order = startOrder
     let skipped = 0
-    const added: Card[] = []
+    const added: Array<{ rowIndex: number; card: Card }> = []
     const updates = new Map<string, Card>()
-    const mapped = (key: ImportField) => mapping[key] !== undefined
 
     rowInfos.forEach((info) => {
       if (!info.card) {
@@ -795,112 +1207,48 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         return
       }
 
-      const draft = buildCard(
-        table.rows[info.index],
-        deckId,
-        order,
-        now + info.index,
-      )
+      const row = table.rows[info.index]
+      const draft = buildCard(row, deckId, order, now + info.index)
       if (!draft) {
         skipped += 1
         return
       }
 
       if (action === 'update' && info.duplicate) {
-        const existing = info.duplicate
-        const row = table.rows[info.index]
-        const next: Card = {
-          ...existing,
-          template: draft.template,
-          front: draft.front,
-          meaning: draft.meaning,
-          script: draft.script,
-          id: existing.id,
-          deckId: existing.deckId,
-          order: existing.order,
-          createdAt: existing.createdAt,
-          srs: existing.srs,
-          suspended: existing.suspended,
-          group: existing.group,
-          mnemonic: existing.mnemonic,
-        }
-        if (template !== 'kanji') {
-          if (mapped('reading')) next.reading = draft.reading
-        } else {
-          const readingFieldsMapped =
-            mapped('readings') ||
-            mapped('readingKana') ||
-            mapped('readingTranscription')
-          const hasReadingInput = Boolean(
-            cell(row, 'readings') ||
-              cell(row, 'readingKana') ||
-              cell(row, 'readingTranscription'),
+        const duplicate = info.duplicate
+        if (duplicate.kind === 'row' && duplicate.rowIndex !== undefined) {
+          const earlier = added.find(
+            (item) => item.rowIndex === duplicate.rowIndex,
           )
-          if (readingFieldsMapped && hasReadingInput) {
-            next.readings =
-              readingUpdateMode === 'merge'
-                ? mergeReadings(existing.readings, draft.readings)
-                : draft.readings
+          if (earlier) {
+            earlier.card = applyUpdate(
+              earlier.card,
+              draft,
+              row,
+              updateOptions,
+            )
+            return
           }
+        } else if (duplicate.kind === 'existing') {
+          const existing = duplicate.card
+          updates.set(
+            existing.id,
+            applyUpdate(existing, draft, row, updateOptions),
+          )
+          return
         }
-        if (mapped('note')) next.note = draft.note
-        if (mapped('mnemonic')) next.mnemonic = draft.mnemonic
-        if (mapped('tags')) next.tags = draft.tags
-        if (mapped('kanaForm')) {
-          if (draft.kanaForm) next.kanaForm = draft.kanaForm
-          else delete next.kanaForm
-        }
-        if (mapped('kanjiForm')) {
-          if (draft.kanjiForm) next.kanjiForm = draft.kanjiForm
-          else delete next.kanjiForm
-        }
-        if (mapped('literal')) {
-          if (draft.literal) next.literal = draft.literal
-          else delete next.literal
-        }
-        if (mapped('situation')) {
-          if (draft.situation) next.situation = draft.situation
-          else delete next.situation
-        }
-        if (mapped('expectedResponse')) {
-          if (draft.expectedResponse) next.expectedResponse = draft.expectedResponse
-          else delete next.expectedResponse
-        }
-        if (mapped('politeness')) {
-          if (draft.politeness) next.politeness = draft.politeness
-          else delete next.politeness
-        }
-        if (mapped('observedForms')) {
-          if (draft.observedForms?.length) next.observedForms = draft.observedForms
-          else delete next.observedForms
-        }
-        if (mapped('verbClass')) {
-          if (draft.verbClass) next.verbClass = draft.verbClass
-          else delete next.verbClass
-        }
-        if (mapped('verbForms')) {
-          if (draft.verbForms) next.verbForms = draft.verbForms
-          else delete next.verbForms
-        }
-        if (mapped('adjectiveClass')) {
-          if (draft.adjectiveClass) next.adjectiveClass = draft.adjectiveClass
-          else delete next.adjectiveClass
-        }
-        if (mapped('adjectiveForms')) {
-          if (draft.adjectiveForms) next.adjectiveForms = draft.adjectiveForms
-          else delete next.adjectiveForms
-        }
-        updates.set(existing.id, next)
-        return
       }
 
       added.push({
-        ...draft,
-        id: uid('card'),
-        deckId,
-        order: order++,
-        createdAt: now + info.index,
-        srs: freshSrs(),
+        rowIndex: info.index,
+        card: {
+          ...draft,
+          id: uid('card'),
+          deckId,
+          order: order++,
+          createdAt: now + info.index,
+          srs: freshSrs(),
+        },
       })
     })
 
@@ -916,7 +1264,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         newDeck && added.length ? [...current.decks, newDeck] : current.decks,
       cards: [
         ...current.cards.map((card) => updates.get(card.id) ?? card),
-        ...added,
+        ...added.map((item) => item.card),
       ],
     }))
     trackWork()
@@ -1013,6 +1361,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
                 setTemplate(event.target.value as CardTemplate)
                 setMapping({})
                 setReadingUpdateMode('merge')
+                setTagUpdateMode('merge')
+                setObservedFormsUpdateMode('merge')
+                setUpdateTemplate(false)
               }}
             >
               {CARD_TEMPLATES.map((item) => (
@@ -1039,6 +1390,27 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             </Select>
           </label>
 
+          <label className="data-option">
+            <span>{t('data.encoding')}</span>
+            <Select
+              aria-label={t('data.encoding')}
+              value={encodingMode}
+              onChange={(event) => {
+                setEncodingMode(event.target.value as DelimitedEncoding)
+                setMapping({})
+              }}
+            >
+              <option value="auto">{t('data.encodingAuto')}</option>
+              {(Object.keys(ENCODING_LABEL_KEYS) as TextEncoding[]).map(
+                (encoding) => (
+                  <option key={encoding} value={encoding}>
+                    {t(ENCODING_LABEL_KEYS[encoding])}
+                  </option>
+                ),
+              )}
+            </Select>
+          </label>
+
           <label className="data-check">
             <input
               type="checkbox"
@@ -1051,26 +1423,89 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             <span>{t('data.headerRow')}</span>
           </label>
 
-          {template === 'kanji' && targetMode === 'existing' && (
-            <label className="data-option">
-              <span>{t('data.readingUpdate')}</span>
-              <Select
-                aria-label={t('data.readingUpdate')}
-                value={readingUpdateMode}
-                onChange={(event) =>
-                  setReadingUpdateMode(
-                    event.target.value as 'merge' | 'replace',
-                  )
-                }
-              >
-                <option value="merge">{t('data.readingUpdateMerge')}</option>
-                <option value="replace">
-                  {t('data.readingUpdateReplace')}
-                </option>
-              </Select>
-            </label>
+          {targetMode === 'existing' && (
+            <>
+              <label className="data-option">
+                <span>{t('data.tagUpdate')}</span>
+                <Select
+                  aria-label={t('data.tagUpdate')}
+                  value={tagUpdateMode}
+                  onChange={(event) =>
+                    setTagUpdateMode(event.target.value as MergeMode)
+                  }
+                >
+                  <option value="merge">{t('data.readingUpdateMerge')}</option>
+                  <option value="replace">
+                    {t('data.readingUpdateReplace')}
+                  </option>
+                </Select>
+              </label>
+
+              {cardTemplateCapabilities(template).forms !== null && (
+                <label className="data-option">
+                  <span>{t('data.observedFormsUpdate')}</span>
+                  <Select
+                    aria-label={t('data.observedFormsUpdate')}
+                    value={observedFormsUpdateMode}
+                    onChange={(event) =>
+                      setObservedFormsUpdateMode(event.target.value as MergeMode)
+                    }
+                  >
+                    <option value="merge">
+                      {t('data.readingUpdateMerge')}
+                    </option>
+                    <option value="replace">
+                      {t('data.readingUpdateReplace')}
+                    </option>
+                  </Select>
+                </label>
+              )}
+
+              {template === 'kanji' && (
+                <label className="data-option">
+                  <span>{t('data.readingUpdate')}</span>
+                  <Select
+                    aria-label={t('data.readingUpdate')}
+                    value={readingUpdateMode}
+                    onChange={(event) =>
+                      setReadingUpdateMode(event.target.value as MergeMode)
+                    }
+                  >
+                    <option value="merge">
+                      {t('data.readingUpdateMerge')}
+                    </option>
+                    <option value="replace">
+                      {t('data.readingUpdateReplace')}
+                    </option>
+                  </Select>
+                </label>
+              )}
+
+              <label className="data-check">
+                <input
+                  type="checkbox"
+                  checked={updateTemplate}
+                  onChange={(event) => setUpdateTemplate(event.target.checked)}
+                />
+                <span>{t('data.updateTemplate')}</span>
+              </label>
+            </>
           )}
         </div>
+
+        {decoded && (
+          <div className="data-encoding-info">
+            <span>
+              {t('data.encodingDetected', {
+                encoding: t(ENCODING_LABEL_KEYS[decoded.encoding]),
+              })}
+            </span>
+            <span>{t('data.encodingSample')}</span>
+            <code className="data-encoding-sample" title={sampleLine}>
+              {truncate(sampleLine, 100)}
+            </code>
+          </div>
+        )}
 
         <div className="data-target">
           {existingDecks.length > 0 && (
@@ -1167,7 +1602,11 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
                   })}
                 </span>
               </div>
-              {duplicateCount > 0 ? (
+              {duplicatesLoading ? (
+                <span className="import-preview-clean">
+                  {t('data.duplicatesChecking')}
+                </span>
+              ) : duplicateCount > 0 ? (
                 <div className="import-preview-default">
                   <span>{t('data.duplicateAction')}</span>
                   <Select
@@ -1195,6 +1634,8 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
               </div>
               {previewRows.map((info) => {
                 const action = actionFor(info)
+                const extra = info.card ? previewExtra(info.card) : []
+                const changes = previewChanges(info)
                 return (
                   <div className="import-preview-row" key={info.index}>
                     <span className="import-preview-index">{info.index + 1}</span>
@@ -1206,9 +1647,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
-                        {previewExtra(info.card).length > 0 && (
+                        {extra.length > 0 && (
                           <span className="import-preview-extra">
-                            {previewExtra(info.card).join(' · ')}
+                            {extra.join(' · ')}
                           </span>
                         )}
                       </div>
@@ -1218,28 +1659,42 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
                       </span>
                     )}
                     {info.duplicate ? (
-                      <div className="import-preview-duplicate">
-                        <span>
-                          {info.duplicateBy === 'reading'
-                            ? t('data.duplicateByReading')
-                            : t('data.duplicateOf', {
-                                front: info.duplicate.front,
-                              })}
-                        </span>
-                        <Select
-                          value={action}
-                          aria-label={t('data.duplicateAction')}
-                          onChange={(event) =>
-                            setRowActions((current) => ({
-                              ...current,
-                              [info.index]: event.target.value as DuplicateAction,
-                            }))
-                          }
-                        >
-                          <option value="skip">{t('data.duplicateSkip')}</option>
-                          <option value="update">{t('data.duplicateUpdate')}</option>
-                          <option value="add">{t('data.duplicateAdd')}</option>
-                        </Select>
+                      <div className="import-preview-duplicate-wrap">
+                        <div className="import-preview-duplicate">
+                          <span className="import-preview-duplicate-meta">
+                            <span>{duplicateLabel(info.duplicate)}</span>
+                            <span className="import-preview-reason">
+                              {duplicateReasonLabel(info.duplicate.reason)}
+                            </span>
+                          </span>
+                          <Select
+                            value={action}
+                            aria-label={t('data.duplicateAction')}
+                            onChange={(event) =>
+                              setRowActions((current) => ({
+                                ...current,
+                                [info.index]: event.target.value as DuplicateAction,
+                              }))
+                            }
+                          >
+                            <option value="skip">{t('data.duplicateSkip')}</option>
+                            <option value="update">{t('data.duplicateUpdate')}</option>
+                            <option value="add">{t('data.duplicateAdd')}</option>
+                          </Select>
+                        </div>
+                        {changes.length > 0 && (
+                          <div className="import-preview-changes">
+                            {changes.map((change) => (
+                              <span
+                                className="import-preview-change"
+                                key={change.key}
+                              >
+                                <strong>{t(change.labelKey)}</strong>:{' '}
+                                {change.before || '—'} → {change.after || '—'}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <span className="import-preview-clean">
@@ -1268,7 +1723,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
           <button
             type="button"
             className="btn btn-primary"
-            disabled={!canContinue}
+            disabled={!canContinue || duplicatesLoading}
             onClick={importCards}
           >
             {t('data.continue')}

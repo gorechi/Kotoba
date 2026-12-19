@@ -101,25 +101,32 @@ function sameArticle(
   return true
 }
 
+export type DuplicateReason = 'exact' | 'lemma' | 'article'
+
+export interface DuplicateMatch {
+  card: Card
+  reason: DuplicateReason
+}
+
 /**
  * Карточки с тем же написанием или той же каной/кандзи-формой.
  * Для известных словарю слов дополнительно сравниваются словарная статья,
  * часть речи и чтение: формы одного глагола считаются дубликатом, а
  * омонимы с разными значениями — нет. Неизвестные слова сравниваются как раньше.
  */
-export async function findDuplicateCards(
+export async function findDuplicateMatches(
   cards: Card[],
   front: string,
   forms: DuplicateForms = {},
   api: DuplicateIdentityApi = DEFAULT_IDENTITY_API,
-): Promise<Card[]> {
+): Promise<DuplicateMatch[]> {
   const value = normalizeValue(front)
   const known = new Set(
     [value, normalizeValue(forms.kanaForm), normalizeValue(forms.kanjiForm)].filter(
       Boolean,
     ),
   )
-  if (known.size === 0) return []
+  if (known.size === 0 || cards.length === 0) return []
 
   const lexical = isLexicalTemplate(forms.template)
   const incoming = lexical && value ? await api.lookupWordIdentity(value) : null
@@ -129,7 +136,7 @@ export async function findDuplicateCards(
       normalizeWordReading(forms.kanaForm) || incomingReading
   }
 
-  const result: Card[] = []
+  const result: DuplicateMatch[] = []
   for (const card of cards) {
     if (incoming && isLexicalTemplate(card.template)) {
       const base = await api.lookupWordBase(primaryCardValue(card))
@@ -142,13 +149,35 @@ export async function findDuplicateCards(
         if (reading && incomingReading && reading !== incomingReading) {
           continue
         }
-        result.push(card)
+        const exact = hasExactMatch(card, known)
+        result.push({
+          card,
+          reason: exact
+            ? 'exact'
+            : incoming.lemma === base.lemma
+              ? 'lemma'
+              : 'article',
+        })
         continue
       }
     }
-    if (hasExactMatch(card, known)) result.push(card)
+    if (hasExactMatch(card, known)) {
+      result.push({ card, reason: 'exact' })
+    }
   }
   return result
+}
+
+/** Карточки с тем же написанием или той же каной/кандзи-формой. */
+export async function findDuplicateCards(
+  cards: Card[],
+  front: string,
+  forms: DuplicateForms = {},
+  api: DuplicateIdentityApi = DEFAULT_IDENTITY_API,
+): Promise<Card[]> {
+  return (await findDuplicateMatches(cards, front, forms, api)).map(
+    (match) => match.card,
+  )
 }
 
 type DuplicateOutcome = 'create' | 'ask' | 'deny'

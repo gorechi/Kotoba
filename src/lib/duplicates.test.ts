@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { duplicateOutcome, findDuplicateCards } from './duplicates'
+import {
+  duplicateOutcome,
+  findDuplicateCards,
+  findDuplicateMatches,
+} from './duplicates'
 import { makeCard } from '../test/factories'
 import type { WordBaseIdentity, WordIdentity } from './analysis'
 
@@ -286,6 +290,37 @@ describe('findDuplicateCards', () => {
         )
       ).map((card) => card.id),
     ).toEqual(['unknown'])
+  })
+})
+
+describe('findDuplicateMatches', () => {
+  it('возвращает причину совпадения: точная форма или лемма', async () => {
+    const api = identityApi({
+      食べる: identity({
+        lemma: '食べる',
+        entryId: 1,
+        kinds: ['verb'],
+        reading: 'たべる',
+      }),
+      食べた: identity({
+        lemma: '食べる',
+        entryId: 1,
+        kinds: ['verb'],
+        reading: 'たべる',
+        exact: false,
+      }),
+    })
+    const cards = [
+      makeCard({ id: 'exact', front: 'てんぷら' }),
+      makeCard({ id: 'eat', front: '食べる', template: 'verb' }),
+    ]
+
+    expect(
+      await findDuplicateMatches(cards, 'てんぷら', {}, noDictionary),
+    ).toMatchObject([{ card: { id: 'exact' }, reason: 'exact' }])
+    expect(
+      await findDuplicateMatches(cards, '食べた', { template: 'verb' }, api),
+    ).toMatchObject([{ card: { id: 'eat' }, reason: 'lemma' }])
   })
 })
 

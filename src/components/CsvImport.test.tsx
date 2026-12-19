@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CsvImport } from './CsvImport'
 import { makeCard, makeData, makeDeck, makeSettings } from '../test/factories'
+import { CP932_CSV_BYTES } from '../test/encoding-fixtures'
 import type { AppData, CardTemplate } from '../types'
 
 const { store } = vi.hoisted(() => ({
@@ -34,13 +35,20 @@ beforeEach(() => {
 afterEach(cleanup)
 
 async function uploadCsv(
-  csv: string,
+  csv: string | Uint8Array,
   template: CardTemplate = 'word',
 ): Promise<ReturnType<typeof render>> {
   const view = render(<CsvImport initialTemplate={template} />)
   const input = document.querySelector('input[type="file"]') as HTMLInputElement
+  const content: BlobPart =
+    typeof csv === 'string'
+      ? csv
+      : (csv.buffer.slice(
+          csv.byteOffset,
+          csv.byteOffset + csv.byteLength,
+        ) as ArrayBuffer)
   fireEvent.change(input, {
-    target: { files: [new File([csv], 'cards.csv', { type: 'text/csv' })] },
+    target: { files: [new File([content], 'cards.csv', { type: 'text/csv' })] },
   })
   await waitFor(() => {
     expect(screen.getByLabelText('data.template')).toBeTruthy()
@@ -61,13 +69,35 @@ function mapField(labelKey: string, columnHeader: string) {
   chooseSelect(screen.getByLabelText(labelKey), columnHeader)
 }
 
+async function clickContinue() {
+  const button = screen.getByRole('button', {
+    name: 'data.continue',
+  }) as HTMLButtonElement
+  await waitFor(
+    () => {
+      expect(button.disabled).toBe(false)
+    },
+    { timeout: 10000 },
+  )
+  fireEvent.click(button)
+}
+
 async function finishImport() {
-  fireEvent.click(screen.getByRole('button', { name: 'data.continue' }))
+  await clickContinue()
   await waitFor(() => expect(store.update).toHaveBeenCalled())
   const updater = store.update.mock.calls.at(-1)?.[0] as (
     current: AppData,
   ) => AppData
   return updater(store.data)
+}
+
+async function waitForDuplicate() {
+  await waitFor(
+    () => {
+      expect(document.querySelector('.import-preview-duplicate')).toBeTruthy()
+    },
+    { timeout: 10000 },
+  )
 }
 
 describe('CsvImport: шаблонные поля', () => {
@@ -153,7 +183,7 @@ describe('CsvImport: шаблонные поля', () => {
     mapField('data.fieldPoliteness', 'politeness')
 
     expect(screen.getAllByText('data.previewInvalid').length).toBeGreaterThan(0)
-    fireEvent.click(screen.getByRole('button', { name: 'data.continue' }))
+    await clickContinue()
 
     await waitFor(() => {
       expect(screen.getByText('data.importNoCards')).toBeTruthy()
@@ -262,9 +292,7 @@ describe('CsvImport: шаблонные поля', () => {
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldMnemonic', 'mnemonic')
     fireEvent.click(screen.getByText('data.existingDeck'))
-    await waitFor(() => {
-      expect(document.querySelector('.import-preview-duplicate')).toBeTruthy()
-    })
+    await waitForDuplicate()
     chooseSelect(
       screen.getAllByLabelText('data.duplicateAction')[0],
       'data.duplicateUpdate',
@@ -311,9 +339,7 @@ describe('CsvImport: шаблонные поля', () => {
     mapField('data.fieldFrontPhrase', 'front')
     mapField('data.fieldMeaning', 'meaning')
     fireEvent.click(screen.getByText('data.existingDeck'))
-    await waitFor(() => {
-      expect(document.querySelector('.import-preview-duplicate')).toBeTruthy()
-    })
+    await waitForDuplicate()
     chooseSelect(
       screen.getAllByLabelText('data.duplicateAction')[0],
       'data.duplicateUpdate',
@@ -439,7 +465,7 @@ describe('CsvImport: чтения кандзи', () => {
     mapField('data.fieldReadings', 'readings')
 
     expect(screen.getAllByText('data.previewInvalid').length).toBeGreaterThan(0)
-    fireEvent.click(screen.getByRole('button', { name: 'data.continue' }))
+    await clickContinue()
     await waitFor(() => {
       expect(screen.getByText('data.importNoCards')).toBeTruthy()
     })
@@ -471,9 +497,7 @@ describe('CsvImport: чтения кандзи', () => {
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldReadings', 'readings')
     fireEvent.click(screen.getByText('data.existingDeck'))
-    await waitFor(() => {
-      expect(document.querySelector('.import-preview-duplicate')).toBeTruthy()
-    })
+    await waitForDuplicate()
     expect(screen.getByLabelText('data.readingUpdate').textContent).toContain(
       'data.readingUpdateMerge',
     )
@@ -518,9 +542,7 @@ describe('CsvImport: чтения кандзи', () => {
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldReadings', 'readings')
     fireEvent.click(screen.getByText('data.existingDeck'))
-    await waitFor(() => {
-      expect(document.querySelector('.import-preview-duplicate')).toBeTruthy()
-    })
+    await waitForDuplicate()
     chooseSelect(
       screen.getByLabelText('data.readingUpdate'),
       'data.readingUpdateReplace',
@@ -533,5 +555,362 @@ describe('CsvImport: чтения кандзи', () => {
     const next = await finishImport()
     const updated = next.cards.find((card) => card.id === 'kanji-1')
     expect(updated?.readings.map((item) => item.kana)).toEqual(['みず'])
+  })
+})
+
+describe('CsvImport: дубли', () => {
+  it('находит дубликат по лемме в другой колоде и обновляет его', async () => {
+    const existing = makeCard({
+      id: 'eat',
+      deckId: 'other-deck',
+      template: 'verb',
+      front: '食べる',
+      reading: 'taberu',
+      meaning: 'есть',
+    })
+    store.data = makeData({
+      decks: [
+        makeDeck({ id: 'other-deck', name: 'Другая', defaultTemplate: 'verb' }),
+      ],
+      cards: [existing],
+    })
+    await uploadCsv('front,meaning\n食べた,съел\n', 'verb')
+    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+    await waitForDuplicate()
+
+    const meta =
+      document.querySelector('.import-preview-duplicate-meta')?.textContent ?? ''
+    expect(meta).toContain('data.duplicateOfDeck')
+    expect(meta).toContain('data.duplicateReasonLemma')
+
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction')[0],
+      'data.duplicateUpdate',
+    )
+    const next = await finishImport()
+    expect(next.cards).toHaveLength(1)
+    expect(next.cards[0]).toMatchObject({
+      id: 'eat',
+      deckId: 'other-deck',
+      template: 'verb',
+      meaning: 'съел',
+    })
+  })
+
+  it('не считает дублем омонимы с разными значениями', async () => {
+    const existing = makeCard({
+      id: 'bridge',
+      deckId: 'deck-1',
+      template: 'word',
+      front: 'はし',
+      meaning: 'мост',
+    })
+    store.data = makeData({
+      decks: [makeDeck({ id: 'deck-1', defaultTemplate: 'word' })],
+      cards: [existing],
+    })
+    await uploadCsv('front,meaning\nはし,палочки\n', 'word')
+    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('data.noDuplicates')).toBeTruthy()
+      },
+      { timeout: 10000 },
+    )
+    expect(document.querySelector('.import-preview-duplicate')).toBeNull()
+
+    const next = await finishImport()
+    expect(next.cards).toHaveLength(2)
+  })
+
+  it('находит повтор строки внутри файла и обновляет её', async () => {
+    await uploadCsv(
+      'front,meaning\nぬへへふ,первый\nぬへへふ,второй\n',
+      'word',
+    )
+    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+    await waitForDuplicate()
+
+    const meta =
+      document.querySelector('.import-preview-duplicate-meta')?.textContent ?? ''
+    expect(meta).toContain('data.duplicateRow')
+    expect(meta).toContain('data.duplicateReasonExact')
+
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction').at(-1) as HTMLElement,
+      'data.duplicateUpdate',
+    )
+    const next = await finishImport()
+    expect(next.cards).toHaveLength(1)
+    expect(next.cards[0]).toMatchObject({
+      front: 'ぬへへふ',
+      meaning: 'второй',
+    })
+  })
+})
+
+describe('CsvImport: безопасное обновление', () => {
+  it('меняет только перевод и показывает разницу в предпросмотре', async () => {
+    const existing = makeCard({
+      id: 'word-1',
+      deckId: 'deck-1',
+      template: 'word',
+      front: '食べる',
+      reading: 'taberu',
+      meaning: 'есть',
+      note: 'старая заметка',
+      mnemonic: 'старая мнемоника',
+      tags: ['старый'],
+      kanaForm: 'たべる',
+      kanjiForm: '食べる',
+    })
+    store.data = makeData({
+      decks: [makeDeck({ id: 'deck-1', defaultTemplate: 'word' })],
+      cards: [existing],
+    })
+    await uploadCsv('front,meaning\n食べる,кушать\n', 'word')
+    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+    fireEvent.click(screen.getByText('data.existingDeck'))
+    await waitForDuplicate()
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction')[0],
+      'data.duplicateUpdate',
+    )
+
+    await waitFor(() => {
+      const changes =
+        document.querySelector('.import-preview-changes')?.textContent ?? ''
+      expect(changes).toContain('data.fieldMeaning')
+      expect(changes).toContain('есть')
+      expect(changes).toContain('кушать')
+      expect(changes).not.toContain('data.fieldNote')
+    })
+
+    const next = await finishImport()
+    const updated = next.cards.find((card) => card.id === 'word-1')
+    expect(updated).toMatchObject({
+      front: '食べる',
+      meaning: 'кушать',
+      reading: 'taberu',
+      note: 'старая заметка',
+      mnemonic: 'старая мнемоника',
+      tags: ['старый'],
+      kanaForm: 'たべる',
+      kanjiForm: '食べる',
+      template: 'word',
+    })
+    expect(updated?.srs).toEqual(existing.srs)
+    expect(updated?.order).toBe(existing.order)
+    expect(updated?.createdAt).toBe(existing.createdAt)
+  })
+
+  it('пустые размеченные ячейки не стирают заполненные поля', async () => {
+    const existing = makeCard({
+      id: 'word-1',
+      deckId: 'deck-1',
+      template: 'word',
+      front: '食べる',
+      reading: 'taberu',
+      meaning: 'старый перевод',
+      note: 'заметка',
+      mnemonic: 'мнемоника',
+      tags: ['тег'],
+    })
+    store.data = makeData({
+      decks: [makeDeck({ id: 'deck-1', defaultTemplate: 'word' })],
+      cards: [existing],
+    })
+    await uploadCsv(
+      'front,meaning,note,mnemonic,tags\n食べる,новый перевод,,,\n',
+      'word',
+    )
+    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+    mapField('data.fieldNote', 'note')
+    mapField('data.fieldMnemonic', 'mnemonic')
+    mapField('data.fieldTags', 'tags')
+    fireEvent.click(screen.getByText('data.existingDeck'))
+    await waitForDuplicate()
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction')[0],
+      'data.duplicateUpdate',
+    )
+
+    const next = await finishImport()
+    const updated = next.cards.find((card) => card.id === 'word-1')
+    expect(updated).toMatchObject({
+      meaning: 'новый перевод',
+      note: 'заметка',
+      mnemonic: 'мнемоника',
+      tags: ['тег'],
+    })
+  })
+
+  it('сохраняет шаблон без явной галочки и меняет по ней', async () => {
+    const existing = makeCard({
+      id: 'word-1',
+      deckId: 'deck-1',
+      template: 'word',
+      front: '水',
+      meaning: 'вода',
+    })
+    store.data = makeData({
+      decks: [makeDeck({ id: 'deck-1', defaultTemplate: 'word' })],
+      cards: [existing],
+    })
+    const first = await uploadCsv('front,meaning\n水,вода (фраза)\n', 'phrase')
+    mapField('data.fieldFrontPhrase', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+    fireEvent.click(screen.getByText('data.existingDeck'))
+    await waitForDuplicate()
+    const checkbox = screen.getByLabelText('data.updateTemplate') as HTMLInputElement
+    expect(checkbox.checked).toBe(false)
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction')[0],
+      'data.duplicateUpdate',
+    )
+    const firstNext = await finishImport()
+    expect(firstNext.cards.find((card) => card.id === 'word-1')).toMatchObject({
+      template: 'word',
+      meaning: 'вода (фраза)',
+    })
+    first.unmount()
+
+    await uploadCsv('front,meaning\n水,вода (снова)\n', 'phrase')
+    mapField('data.fieldFrontPhrase', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+    fireEvent.click(screen.getByText('data.existingDeck'))
+    await waitForDuplicate()
+    fireEvent.click(screen.getByLabelText('data.updateTemplate'))
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction')[0],
+      'data.duplicateUpdate',
+    )
+    const secondNext = await finishImport()
+    expect(secondNext.cards.find((card) => card.id === 'word-1')).toMatchObject({
+      template: 'phrase',
+      meaning: 'вода (снова)',
+    })
+  })
+
+  it('объединяет теги и встреченные формы по умолчанию и умеет заменить', async () => {
+    const existing = makeCard({
+      id: 'verb-1',
+      deckId: 'deck-1',
+      template: 'verb',
+      front: '書く',
+      reading: 'kaku',
+      meaning: 'писать',
+      tags: ['старый'],
+      observedForms: ['書いた'],
+    })
+    store.data = makeData({
+      decks: [makeDeck({ id: 'deck-1', defaultTemplate: 'verb' })],
+      cards: [existing],
+    })
+    const first = await uploadCsv(
+      'front,meaning,tags,observedForms\n書く,писать,"новый","書いて"\n',
+      'verb',
+    )
+    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+    mapField('data.fieldTags', 'tags')
+    mapField('data.fieldObservedForms', 'observedForms')
+    fireEvent.click(screen.getByText('data.existingDeck'))
+    await waitForDuplicate()
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction')[0],
+      'data.duplicateUpdate',
+    )
+    await waitFor(() => {
+      const changes =
+        document.querySelector('.import-preview-changes')?.textContent ?? ''
+      expect(changes).toContain('data.fieldTags')
+      expect(changes).toContain('data.fieldObservedForms')
+    })
+    const firstNext = await finishImport()
+    expect(firstNext.cards.find((card) => card.id === 'verb-1')).toMatchObject({
+      tags: ['старый', 'новый'],
+      observedForms: ['書いた', '書いて'],
+    })
+    first.unmount()
+
+    await uploadCsv(
+      'front,meaning,tags,observedForms\n書く,писать,"только","только форма"\n',
+      'verb',
+    )
+    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldMeaning', 'meaning')
+    mapField('data.fieldTags', 'tags')
+    mapField('data.fieldObservedForms', 'observedForms')
+    fireEvent.click(screen.getByText('data.existingDeck'))
+    await waitForDuplicate()
+    chooseSelect(screen.getByLabelText('data.tagUpdate'), 'data.readingUpdateReplace')
+    chooseSelect(
+      screen.getByLabelText('data.observedFormsUpdate'),
+      'data.readingUpdateReplace',
+    )
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction')[0],
+      'data.duplicateUpdate',
+    )
+    const secondNext = await finishImport()
+    expect(secondNext.cards.find((card) => card.id === 'verb-1')).toMatchObject({
+      tags: ['только'],
+      observedForms: ['только форма'],
+    })
+  })
+})
+
+describe('CsvImport: кодировки', () => {
+  it('читает CP932 из японского Excel и импортирует японский текст', async () => {
+    await uploadCsv(CP932_CSV_BYTES, 'word')
+    await waitFor(() => {
+      expect(
+        document.querySelector('.data-encoding-sample')?.textContent,
+      ).toContain('単語')
+    })
+    mapField('data.fieldFrontWord', 'front')
+    mapField('data.fieldReading', 'reading')
+    mapField('data.fieldMeaning', 'meaning')
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      front: '単語',
+      reading: 'たんご',
+      meaning: 'word',
+    })
+  })
+
+  it('ручной выбор кодировки пересчитывает таблицу и сбрасывает маппинг', async () => {
+    await uploadCsv(CP932_CSV_BYTES, 'word')
+    await waitFor(() => {
+      expect(
+        document.querySelector('.data-encoding-sample')?.textContent,
+      ).toContain('単語')
+    })
+    mapField('data.fieldFrontWord', 'front')
+
+    chooseSelect(screen.getByLabelText('data.encoding'), 'data.encodingWindows1251')
+    await waitFor(() => {
+      expect(
+        document.querySelector('.data-encoding-sample')?.textContent,
+      ).not.toContain('単語')
+    })
+    expect(screen.getByLabelText('data.fieldFrontWord').textContent).toContain(
+      'data.selectColumn',
+    )
+
+    chooseSelect(screen.getByLabelText('data.encoding'), 'data.encodingShiftJis')
+    await waitFor(() => {
+      expect(
+        document.querySelector('.data-encoding-sample')?.textContent,
+      ).toContain('単語')
+    })
   })
 })

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { detectDelimiter, parseDelimited, readDelimitedFile } from './delimited'
+import {
+  decodeDelimitedBytes,
+  detectDelimiter,
+  detectTextEncoding,
+  parseDelimited,
+  readDelimitedFile,
+} from './delimited'
+import {
+  CP932_CSV_BYTES,
+  CP932_CSV_TEXT,
+  EUCJP_CSV_BYTES,
+  EUCJP_CSV_TEXT,
+} from '../test/encoding-fixtures'
 
 describe('detectDelimiter', () => {
   it('распознаёт запятую, точку с запятой и табуляцию', () => {
@@ -88,5 +100,48 @@ describe('readDelimitedFile', () => {
     const cp1251 = new Uint8Array([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2])
     const file = new File([cp1251], 'cards.csv')
     await expect(readDelimitedFile(file)).resolves.toBe('Привет')
+  })
+
+  it('читает японский CSV из Excel в CP932 автоматически', async () => {
+    const file = new File([CP932_CSV_BYTES], 'cards.csv')
+    await expect(readDelimitedFile(file)).resolves.toBe(CP932_CSV_TEXT)
+  })
+
+  it('читает EUC-JP автоматически', async () => {
+    const file = new File([EUCJP_CSV_BYTES], 'cards.csv')
+    await expect(readDelimitedFile(file)).resolves.toBe(EUCJP_CSV_TEXT)
+  })
+
+  it('позволяет выбрать кодировку вручную', async () => {
+    const cp932 = decodeDelimitedBytes(CP932_CSV_BYTES, 'windows-1251')
+    expect(cp932.encoding).toBe('windows-1251')
+    expect(cp932.text).not.toBe(CP932_CSV_TEXT)
+
+    const file = new File([CP932_CSV_BYTES], 'cards.csv')
+    await expect(readDelimitedFile(file, 'shift_jis')).resolves.toBe(
+      CP932_CSV_TEXT,
+    )
+  })
+})
+
+describe('detectTextEncoding', () => {
+  it('различает CP932, EUC-JP, UTF-8 и Windows-1251', () => {
+    expect(detectTextEncoding(CP932_CSV_BYTES)).toBe('shift_jis')
+    expect(detectTextEncoding(EUCJP_CSV_BYTES)).toBe('euc-jp')
+    expect(
+      detectTextEncoding(new TextEncoder().encode('front,meaning\ncat,кошка')),
+    ).toBe('utf-8')
+    expect(
+      detectTextEncoding(new Uint8Array([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2])),
+    ).toBe('windows-1251')
+  })
+
+  it('учитывает BOM UTF-16', () => {
+    expect(detectTextEncoding(new Uint8Array([0xff, 0xfe, 0x41, 0x00]))).toBe(
+      'utf-16le',
+    )
+    expect(detectTextEncoding(new Uint8Array([0xfe, 0xff, 0x00, 0x41]))).toBe(
+      'utf-16be',
+    )
   })
 })

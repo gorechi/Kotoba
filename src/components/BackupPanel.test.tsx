@@ -2,20 +2,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BackupPanel } from './BackupPanel'
+import { clearImportSnapshot, setImportSnapshot } from '../lib/import-undo'
+import { makeData } from '../test/factories'
 import type { AutoBackupInfo, KotobaApi } from '../types'
 
-vi.mock('../state/store', () => {
-  const settings = { autoBackup: 'daily', backupFolder: null }
+const { store } = vi.hoisted(() => {
+  const settings = { autoBackup: 'daily' as const, backupFolder: null }
   return {
-    useStore: () => ({
+    store: {
       data: { settings },
       flush: async () => true,
       resetProgress: vi.fn(),
       replaceData: vi.fn(),
       setSettings: vi.fn(),
-    }),
+    },
   }
 })
+
+vi.mock('../state/store', () => ({
+  useStore: () => store,
+}))
 
 vi.mock('../lib/i18n-react', () => ({
   useI18n: () => ({
@@ -36,6 +42,8 @@ const backupInfo: AutoBackupInfo = {
 }
 
 beforeEach(() => {
+  store.replaceData.mockReset()
+  clearImportSnapshot()
   window.kotoba = {
     checkAutoBackup: async () => backupInfo,
     getAutoBackupInfo: async () => backupInfo,
@@ -45,6 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  clearImportSnapshot()
   delete window.kotoba
 })
 
@@ -63,5 +72,15 @@ describe('BackupPanel', () => {
     expect(document.querySelector('.backup-now-row .backup-status')).toBeTruthy()
     expect(document.querySelector('.backup-notices')).toBeNull()
     expect(document.querySelector('.app-toast')).toBeNull()
+  })
+
+  it('показывает общую кнопку отмены импорта и возвращает снимок', () => {
+    const snapshot = makeData()
+    setImportSnapshot(snapshot)
+    render(<BackupPanel />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'settings.undoImport' }))
+    expect(store.replaceData).toHaveBeenCalledWith(snapshot)
+    expect(screen.queryByRole('button', { name: 'settings.undoImport' })).toBeNull()
   })
 })

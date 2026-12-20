@@ -506,14 +506,14 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Сопоставьте столбцы',
         'Map the columns',
-        'Обязательные поля отмечены. Остальные можно пропустить. Перед импортом проверьте примеры значений под каждым столбцом.',
-        'Required fields are marked. Other fields can be skipped. Check the sample values under each column before importing.',
+        'Колонки с понятными заголовками сопоставляются автоматически; проверьте их и поправьте при необходимости. Для файла без заголовков примените подсказку по порядку или выберите столбцы вручную. Автозаполненные чтения и формы отмечены в предпросмотре.',
+        'Columns with recognizable headers are matched automatically; check them and fix if needed. For a file without headers, apply the order suggestion or choose columns manually. Auto-filled readings and forms are marked in the preview.',
       ),
       step(
         'Импортируйте',
         'Import',
-        'Нажмите «Продолжить» и дождитесь сообщения об успехе. Карточки появятся в выбранной колоде.',
-        'Click Continue and wait for the success message. The cards appear in the selected deck.',
+        'Нажмите «Продолжить». В сообщении об успехе можно отменить импорт, если что-то пошло не так. В настольной версии перед импортом создаётся страховочная копия.',
+        'Click Continue. In the success message you can undo the import if something went wrong. In the desktop app a safety copy is created before the import.',
       ),
     ],
     note: {

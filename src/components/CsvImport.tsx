@@ -22,7 +22,6 @@ import { isKanaOnly } from '../lib/card-forms'
 import { detectKanaScript } from '../lib/kana-script'
 import { uid } from '../lib/utils'
 import { toCyrillic } from '../lib/cyrillic'
-import { suggestReading } from '../lib/romaji'
 import { toRomaji } from 'wanakana'
 import {
   kanjiReadingsFor,
@@ -42,107 +41,46 @@ import {
   type Delimiter,
   type TextEncoding,
 } from '../lib/delimited'
+import {
+  csvFieldsForTemplate,
+  type CsvImportField,
+} from '../lib/csv-fields'
+import {
+  autoMapColumns,
+  detectHeaderRow,
+  suggestMappingByOrder,
+  type CsvMappingResult,
+} from '../lib/csv-mapping'
+import {
+  resolveCsvAutofill,
+  type CsvAutofillInput,
+  type CsvRowAutofill,
+} from '../lib/csv-autofill'
+import {
+  clearImportSnapshot,
+  getImportSnapshot,
+  setImportSnapshot,
+  useImportSnapshot,
+} from '../lib/import-undo'
 import { Icon } from './Icon'
+import { ConfirmDialog } from './Modal'
 import { Select } from './Select'
 
-type ImportField =
-  | 'front'
+type ImportField = CsvImportField
+type AutoFilledField =
   | 'reading'
-  | 'meaning'
-  | 'note'
-  | 'tags'
-  | 'mnemonic'
+  | 'kanaForm'
   | 'kanjiForm'
-  | 'literal'
-  | 'situation'
-  | 'expectedResponse'
-  | 'politeness'
-  | 'readingKana'
-  | 'readingTranscription'
-  | 'readings'
   | 'verbClass'
-  | 'verbForms'
   | 'adjectiveClass'
-  | 'adjectiveForms'
-  | 'observedForms'
-
-interface FieldDef {
-  key: ImportField
-  labelKey: string
-  required?: boolean
-}
+  | 'readings'
 
 const PHRASE_POLITENESS_VALUES: PhrasePoliteness[] = ['neutral', 'polite', 'rough']
 const READING_TYPE_VALUES: KanjiReadingType[] = ['on', 'kun', 'nanori']
 const VERB_FORM_KEYS = VERB_FORMS.map((item) => item.key)
 const ADJECTIVE_FORM_KEYS = ADJECTIVE_FORMS.map((item) => item.key)
 
-/** Список полей импорта зависит от возможностей шаблона. */
-function fieldsForTemplate(template: CardTemplate): FieldDef[] {
-  const capabilities = cardTemplateCapabilities(template)
-  const fields: FieldDef[] = [
-    {
-      key: 'front',
-      labelKey:
-        capabilities.script === 'kana'
-          ? 'data.fieldFrontKana'
-          : capabilities.script === 'kanji'
-            ? 'data.fieldFrontKanji'
-            : capabilities.script === 'phrase'
-              ? 'data.fieldFrontPhrase'
-              : 'data.fieldKanaForm',
-      required: true,
-    },
-  ]
-
-  if (capabilities.readings) {
-    fields.push(
-      { key: 'readings', labelKey: 'data.fieldReadings' },
-      { key: 'readingKana', labelKey: 'data.fieldReadingKana' },
-      { key: 'readingTranscription', labelKey: 'data.fieldReadingTranscription' },
-    )
-  } else {
-    fields.push({ key: 'reading', labelKey: 'data.fieldReading' })
-  }
-
-  fields.push({ key: 'meaning', labelKey: 'data.fieldMeaning', required: true })
-
-  if (capabilities.kanjiForm) {
-    fields.push({ key: 'kanjiForm', labelKey: 'data.fieldKanjiForm' })
-  }
-
-  if (capabilities.script === 'phrase') {
-    fields.push(
-      { key: 'literal', labelKey: 'data.fieldLiteral' },
-      { key: 'situation', labelKey: 'data.fieldSituation' },
-      { key: 'expectedResponse', labelKey: 'data.fieldExpectedResponse' },
-      { key: 'politeness', labelKey: 'data.fieldPoliteness' },
-    )
-  }
-
-  if (capabilities.forms === 'verb') {
-    fields.push(
-      { key: 'verbClass', labelKey: 'data.fieldVerbClass' },
-      { key: 'verbForms', labelKey: 'data.fieldVerbForms' },
-    )
-  }
-  if (capabilities.forms === 'adjective') {
-    fields.push(
-      { key: 'adjectiveClass', labelKey: 'data.fieldAdjectiveClass' },
-      { key: 'adjectiveForms', labelKey: 'data.fieldAdjectiveForms' },
-    )
-  }
-  if (capabilities.forms !== null) {
-    fields.push({ key: 'observedForms', labelKey: 'data.fieldObservedForms' })
-  }
-
-  fields.push(
-    { key: 'note', labelKey: 'data.fieldNote' },
-    { key: 'mnemonic', labelKey: 'data.fieldMnemonic' },
-    { key: 'tags', labelKey: 'data.fieldTags' },
-  )
-  return fields
-}
+const fieldsForTemplate = csvFieldsForTemplate
 
 const ACCENTS: Record<CardTemplate, string> = {
   kana: '#E1523D',
@@ -167,7 +105,18 @@ interface PreviewDuplicate {
 interface PreviewRow {
   index: number
   card: Card | null
+  autoFields: AutoFilledField[]
   duplicate?: PreviewDuplicate
+}
+
+interface BuiltCard {
+  card: Card
+  autoFields: AutoFilledField[]
+}
+
+interface ImportNotice {
+  text: string
+  undo?: boolean
 }
 
 interface UpdateOptions {
@@ -341,10 +290,11 @@ function truncate(value: string, max: number): string {
 }
 
 export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }) {
-  const { data, update, trackWork } = useStore()
+  const { data, update, trackWork, replaceData } = useStore()
   const { t } = useI18n()
   const fileRef = useRef<HTMLInputElement>(null)
   const newDeckRef = useRef<HTMLInputElement>(null)
+  const importSnapshot = useImportSnapshot()
 
   const [template, setTemplate] = useState<CardTemplate>(initialTemplate)
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null)
@@ -352,12 +302,22 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   const [delimiterMode, setDelimiterMode] = useState<'auto' | Delimiter>('auto')
   const [hasHeader, setHasHeader] = useState(true)
   const [mapping, setMapping] = useState<Partial<Record<ImportField, number>>>({})
+  const [autoMappedFields, setAutoMappedFields] = useState<ImportField[]>([])
+  const [autofillEnabled, setAutofillEnabled] = useState(true)
+  const [autofillState, setAutofillState] = useState<{
+    key: string
+    rows: CsvRowAutofill[]
+    loading: boolean
+  }>({ key: '', rows: [], loading: false })
+  const autofillCacheRef = useRef(new Map<string, CsvRowAutofill[]>())
+  const autofillRequestRef = useRef(0)
   const [targetMode, setTargetMode] = useState<'new' | 'existing'>('new')
   const [targetDeckId, setTargetDeckId] = useState('')
   const [newDeckName, setNewDeckName] = useState('')
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<ImportNotice | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [backupFailed, setBackupFailed] = useState(false)
   const [duplicateMode, setDuplicateMode] = useState<DuplicateAction>('skip')
   const [rowActions, setRowActions] = useState<Record<number, DuplicateAction>>({})
   const [readingUpdateMode, setReadingUpdateMode] = useState<MergeMode>('merge')
@@ -445,10 +405,10 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   }, [existingDecks, targetDeckId, targetMode])
 
   useEffect(() => {
-    if (!notice) return
+    if (!notice || (notice.undo && importSnapshot)) return
     const timer = window.setTimeout(() => setNotice(null), 4500)
     return () => window.clearTimeout(timer)
-  }, [notice])
+  }, [notice, importSnapshot])
 
   useEffect(() => {
     setDuplicateMode('skip')
@@ -476,6 +436,58 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     })
   }
 
+  /** Пересчитывает автосопоставление для новых параметров таблицы. */
+  const remapColumns = (
+    text: string,
+    delimiterValue: Delimiter,
+    headerValue: boolean,
+    templateValue: CardTemplate,
+    preserve?: {
+      mapping: Partial<Record<ImportField, number>>
+      autoMapped: ImportField[]
+    },
+  ): CsvMappingResult => {
+    if (!headerValue) return { mapping: {}, autoFields: [] }
+    const rows = parseDelimited(text, delimiterValue).filter((row) =>
+      row.some((cell) => cell.trim() !== ''),
+    )
+    const header = rows[0] ?? []
+    const auto = autoMapColumns(templateValue, header)
+    if (!preserve) return auto
+
+    const templateFields = new Set(
+      fieldsForTemplate(templateValue).map((field) => field.key),
+    )
+    const columnsCount = rows.reduce(
+      (max, row) => Math.max(max, row.length),
+      0,
+    )
+    const nextMapping = { ...auto.mapping }
+    const nextAuto = auto.autoFields.filter(
+      (field) =>
+        !(
+          preserve.mapping[field] !== undefined &&
+          !preserve.autoMapped.includes(field)
+        ),
+    )
+    for (const [field, index] of Object.entries(preserve.mapping) as Array<
+      [ImportField, number]
+    >) {
+      if (!templateFields.has(field)) continue
+      if (preserve.autoMapped.includes(field)) continue
+      if (index >= columnsCount) continue
+      nextMapping[field] = index
+      const autoIndex = nextAuto.indexOf(field)
+      if (autoIndex >= 0) nextAuto.splice(autoIndex, 1)
+    }
+    return {
+      mapping: nextMapping,
+      autoFields: fieldsForTemplate(templateValue)
+        .map((field) => field.key)
+        .filter((field) => nextAuto.includes(field)),
+    }
+  }
+
   const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const selected = event.target.files?.[0]
     event.target.value = ''
@@ -483,6 +495,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
 
     setError(null)
     setNotice(null)
+    setBackupFailed(false)
 
     const extension = selected.name.split('.').pop()?.toLowerCase()
     if (extension !== 'csv' && extension !== 'tsv') {
@@ -498,11 +511,21 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         return
       }
 
+      const detectedDelimiter = detectDelimiter(decodedFile.text)
+      const rows = parseDelimited(decodedFile.text, detectedDelimiter).filter(
+        (row) => row.some((cell) => cell.trim() !== ''),
+      )
+      const detectedHeader = detectHeaderRow(rows)
+      const initialMapping = detectedHeader
+        ? autoMapColumns(template, rows[0] ?? [])
+        : { mapping: {}, autoFields: [] }
+
       setFile({ name: selected.name, bytes })
       setEncodingMode('auto')
       setDelimiterMode('auto')
-      setHasHeader(true)
-      setMapping({})
+      setHasHeader(detectedHeader)
+      setMapping(initialMapping.mapping)
+      setAutoMappedFields(initialMapping.autoFields)
       setTargetMode('new')
       setTargetDeckId('')
       setReadingUpdateMode('merge')
@@ -522,11 +545,13 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     setFile(null)
     setEncodingMode('auto')
     setMapping({})
+    setAutoMappedFields([])
     setReadingUpdateMode('merge')
     setTagUpdateMode('merge')
     setObservedFormsUpdateMode('merge')
     setUpdateTemplate(false)
     setError(null)
+    setBackupFailed(false)
     scrollToTop()
   }
 
@@ -537,6 +562,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       else next[key] = Number(value)
       return next
     })
+    setAutoMappedFields((current) => current.filter((field) => field !== key))
   }
 
   const requiredFields = fields.filter((field) => field.required)
@@ -641,10 +667,12 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     deckId: string,
     order: number,
     createdAt: number,
-  ): Card | null => {
+    auto?: CsvRowAutofill,
+  ): BuiltCard | null => {
     const front = cell(row, 'front')
     if (!front) return null
     const capabilities = cardTemplateCapabilities(template)
+    const autoFields: AutoFilledField[] = []
 
     if (template !== 'kanji') {
       const politeness = parseEnum(
@@ -687,12 +715,18 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         }
       }
 
+      let reading = cell(row, 'reading')
+      if (!reading && auto?.reading) {
+        reading = auto.reading
+        autoFields.push('reading')
+      }
+
       const card: Card = {
         id: uid('card'),
         deckId,
         template,
         front: cardFront,
-        reading: cell(row, 'reading') || suggestReading(front),
+        reading,
         meaning: cell(row, 'meaning'),
         note: cell(row, 'note'),
         mnemonic: cell(row, 'mnemonic'),
@@ -706,7 +740,15 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       }
 
       if (kanaWriting) card.kanaForm = kanaWriting
+      else if (auto?.kanaForm) {
+        card.kanaForm = auto.kanaForm
+        autoFields.push('kanaForm')
+      }
       if (kanjiReading) card.kanjiForm = kanjiReading
+      else if (auto?.kanjiForm) {
+        card.kanjiForm = auto.kanjiForm
+        autoFields.push('kanjiForm')
+      }
       if (capabilities.script === 'phrase') {
         const literal = cell(row, 'literal')
         const situation = cell(row, 'situation')
@@ -718,71 +760,203 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       }
       if (capabilities.forms === 'verb') {
         if (verbClass.value) card.verbClass = verbClass.value as VerbClass
+        else if (auto?.verbClass) {
+          card.verbClass = auto.verbClass
+          autoFields.push('verbClass')
+        }
         if (verbForms) card.verbForms = verbForms
       }
       if (capabilities.forms === 'adjective') {
         if (adjectiveClass.value) {
           card.adjectiveClass = adjectiveClass.value as AdjectiveClass
+        } else if (auto?.adjectiveClass) {
+          card.adjectiveClass = auto.adjectiveClass
+          autoFields.push('adjectiveClass')
         }
         if (adjectiveForms) card.adjectiveForms = adjectiveForms
       }
       if (observedForms.length) card.observedForms = observedForms
-      return card
+      return { card, autoFields }
     }
 
-    const readingResult = buildKanjiReadings(row, front, true)
+    const readingResult = buildKanjiReadings(row, front, autofillEnabled)
     if (readingResult.invalid) return null
     const readings = readingResult.readings
     const meaning = cell(row, 'meaning')
     if (!meaning && !readings.length) return null
+    const hasExplicitReadingInput = Boolean(
+      cell(row, 'readings') ||
+        cell(row, 'readingKana') ||
+        cell(row, 'readingTranscription'),
+    )
+    if (autofillEnabled && !hasExplicitReadingInput && readings.length > 0) {
+      autoFields.push('readings')
+    }
 
     return {
-      id: uid('card'),
-      deckId,
-      template,
-      front,
-      reading: '',
-      meaning,
-      note: cell(row, 'note'),
-      mnemonic: cell(row, 'mnemonic'),
-      tags: parseTags(cell(row, 'tags')),
-      readings,
-      group: 'custom',
-      script: detectKanaScript(front) ?? undefined,
-      order,
-      srs: freshSrs(),
-      createdAt,
+      card: {
+        id: uid('card'),
+        deckId,
+        template,
+        front,
+        reading: '',
+        meaning,
+        note: cell(row, 'note'),
+        mnemonic: cell(row, 'mnemonic'),
+        tags: parseTags(cell(row, 'tags')),
+        readings,
+        group: 'custom',
+        script: detectKanaScript(front) ?? undefined,
+        order,
+        srs: freshSrs(),
+        createdAt,
+      },
+      autoFields,
     }
   }
+
+  const mappingFingerprint = useMemo(
+    () =>
+      Object.entries(mapping)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, value]) => `${key}:${value}`)
+        .join(','),
+    [mapping],
+  )
+
+  const autofillInputs = useMemo<CsvAutofillInput[]>(() => {
+    if (!file) return []
+    return table.rows.map((row) => ({
+      template,
+      front: cell(row, 'front'),
+      kanjiForm:
+        template !== 'kanji' && template !== 'kana' && template !== 'phrase'
+          ? cell(row, 'kanjiForm')
+          : '',
+      reading: template === 'kanji' ? '' : cell(row, 'reading'),
+      transcription: data.settings.defaultTranscription,
+      enabled: autofillEnabled,
+    }))
+    // cell depends on mapping; keep it in the dependencies.
+  }, [
+    file,
+    table.rows,
+    mapping,
+    template,
+    data.settings.defaultTranscription,
+    autofillEnabled,
+  ])
+
+  const autofillSignature = useMemo(() => {
+    if (!file) return ''
+    return `${template}|${data.settings.defaultTranscription}|${autofillEnabled ? '1' : '0'}|${mappingFingerprint}|${delimiter}|${hasHeader ? 'h' : 'n'}|${hashString(fileText)}`
+  }, [
+    file,
+    template,
+    data.settings.defaultTranscription,
+    autofillEnabled,
+    mappingFingerprint,
+    delimiter,
+    hasHeader,
+    fileText,
+  ])
+
+  useEffect(() => {
+    const request = autofillRequestRef.current + 1
+    autofillRequestRef.current = request
+    if (!file || autofillInputs.length === 0) {
+      setAutofillState({ key: autofillSignature, rows: [], loading: false })
+      return
+    }
+    const cached = autofillCacheRef.current.get(autofillSignature)
+    if (cached && cached.length === autofillInputs.length) {
+      setAutofillState({ key: autofillSignature, rows: cached, loading: false })
+      return
+    }
+    setAutofillState({
+      key: autofillSignature,
+      rows: autofillInputs.map(() => ({})),
+      loading: true,
+    })
+    let cancelled = false
+    void (async () => {
+      const results: CsvRowAutofill[] = []
+      for (const input of autofillInputs) {
+        results.push(await resolveCsvAutofill(input))
+      }
+      if (cancelled || request !== autofillRequestRef.current) return
+      autofillCacheRef.current.set(autofillSignature, results)
+      if (autofillCacheRef.current.size > 24) {
+        const oldest = autofillCacheRef.current.keys().next().value
+        if (oldest !== undefined) autofillCacheRef.current.delete(oldest)
+      }
+      setAutofillState({
+        key: autofillSignature,
+        rows: results,
+        loading: false,
+      })
+    })().catch(() => {
+      if (cancelled || request !== autofillRequestRef.current) return
+      setAutofillState({
+        key: autofillSignature,
+        rows: autofillInputs.map(() => ({})),
+        loading: false,
+      })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [autofillSignature, autofillInputs, file])
+
+  const autofillRows =
+    autofillState.key === autofillSignature ? autofillState.rows : []
+  const autofillsLoading =
+    Boolean(file) &&
+    table.rows.length > 0 &&
+    (autofillState.key !== autofillSignature || autofillState.loading)
 
   const drafts = useMemo(
     () => {
       const stamp = Date.now()
-      return table.rows.map((row, index) => ({
-        index,
-        row,
-        card: buildCard(row, 'preview', index + 1, stamp + index),
-      }))
+      return table.rows.map((row, index) => {
+        const built = buildCard(
+          row,
+          'preview',
+          index + 1,
+          stamp + index,
+          autofillRows[index],
+        )
+        return {
+          index,
+          row,
+          card: built?.card ?? null,
+          autoFields: built?.autoFields ?? [],
+        }
+      })
     },
     // buildCard uses the current mapping and settings; keep them in the deps.
-    [mapping, template, table.rows, data.settings.defaultTranscription],
+    [
+      mapping,
+      template,
+      table.rows,
+      data.settings.defaultTranscription,
+      autofillRows,
+      autofillEnabled,
+    ],
   )
 
   const duplicateSignature = useMemo(() => {
     if (!file) return ''
-    const mappingKey = Object.entries(mapping)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, value]) => `${key}:${value}`)
-      .join(',')
-    return `${template}|${data.settings.defaultTranscription}|${mappingKey}|${delimiter}|${hasHeader ? 'h' : 'n'}|${hashString(fileText)}`
+    return `${template}|${data.settings.defaultTranscription}|${mappingFingerprint}|${delimiter}|${hasHeader ? 'h' : 'n'}|${hashString(fileText)}|${autofillSignature}`
   }, [
     file,
     template,
-    mapping,
     data.settings.defaultTranscription,
+    mappingFingerprint,
     delimiter,
     hasHeader,
     fileText,
+    autofillSignature,
   ])
 
   useEffect(() => {
@@ -792,6 +966,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       setDuplicateState({ key: duplicateSignature, rows: [], loading: false })
       return
     }
+    if (autofillsLoading) return
     const cards = data.cards
     const cached = duplicateCacheRef.current
       .get(cards)
@@ -866,20 +1041,23 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     return () => {
       cancelled = true
     }
-  }, [drafts, data.cards, duplicateSignature, file])
+  }, [drafts, data.cards, duplicateSignature, file, autofillsLoading])
 
   const duplicateRows =
     duplicateState.key === duplicateSignature ? duplicateState.rows : []
   const duplicatesLoading =
     Boolean(file) &&
     drafts.length > 0 &&
-    (duplicateState.key !== duplicateSignature || duplicateState.loading)
+    (autofillsLoading ||
+      duplicateState.key !== duplicateSignature ||
+      duplicateState.loading)
 
   const rowInfos = useMemo<PreviewRow[]>(
     () =>
       drafts.map((draft) => ({
         index: draft.index,
         card: draft.card,
+        autoFields: draft.autoFields,
         duplicate: duplicateRows[draft.index],
       })),
     [drafts, duplicateRows],
@@ -995,6 +1173,22 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   const duplicateCount = rowInfos.filter((info) => info.duplicate).length
   const previewReading = (card: Card) =>
     template !== 'kanji' ? card.reading : formatReadings(card)
+
+  const autoFieldLabelKey = (field: AutoFilledField): string => {
+    if (field === 'kanaForm') return 'data.fieldKanaForm'
+    if (field === 'kanjiForm') return 'data.fieldKanjiForm'
+    if (field === 'verbClass') return 'data.fieldVerbClass'
+    if (field === 'adjectiveClass') return 'data.fieldAdjectiveClass'
+    if (field === 'readings') return 'data.fieldReadings'
+    return 'data.fieldReading'
+  }
+
+  const orderSuggestion = !hasHeader
+    ? suggestMappingByOrder(template, table.columns.length)
+    : {}
+  const orderSuggestionEntries = (
+    Object.entries(orderSuggestion) as Array<[ImportField, number]>
+  ).filter(([field, column]) => mapping[field] !== column)
 
   const formatCardField = (key: ChangeFieldKey, card: Card): string => {
     switch (key) {
@@ -1169,16 +1363,37 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     return parts
   }
 
+  const undoImport = () => {
+    const snapshot = getImportSnapshot()
+    if (!snapshot) return
+    replaceData(snapshot)
+    clearImportSnapshot()
+    setNotice({ text: t('settings.noticeImportUndone') })
+    setError(null)
+  }
+
   /**
    * Применяет предпросмотр: добавляет новые карточки, обновляет выбранные
    * дубли и пропускает остальные. При обновлении сохраняются SRS и ID.
    */
-  const importCards = () => {
-    if (!canContinue || duplicatesLoading || !file) return
+  const importCards = async (skipBackup = false) => {
+    if (!canContinue || duplicatesLoading || autofillsLoading || !file) return
 
     setBusy(true)
     setError(null)
     setNotice(null)
+    setBackupFailed(false)
+
+    const snapshot = data
+    if (!skipBackup && window.kotoba?.backupBeforeImport) {
+      try {
+        await window.kotoba.backupBeforeImport(snapshot)
+      } catch {
+        setBusy(false)
+        setBackupFailed(true)
+        return
+      }
+    }
 
     const now = Date.now()
     const existingDeck =
@@ -1202,7 +1417,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     const startOrder =
       Math.max(
         0,
-        ...data.cards
+        ...snapshot.cards
           .filter((card) => card.deckId === deckId)
           .map((card) => card.order),
       ) + 1
@@ -1223,11 +1438,18 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       }
 
       const row = table.rows[info.index]
-      const draft = buildCard(row, deckId, order, now + info.index)
-      if (!draft) {
+      const built = buildCard(
+        row,
+        deckId,
+        order,
+        now + info.index,
+        autofillRows[info.index],
+      )
+      if (!built) {
         skipped += 1
         return
       }
+      const draft = built.card
 
       if (action === 'update' && info.duplicate) {
         const duplicate = info.duplicate
@@ -1273,6 +1495,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       return
     }
 
+    setImportSnapshot(snapshot)
     update((current) => ({
       ...current,
       decks:
@@ -1284,15 +1507,17 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     }))
     trackWork()
 
-    setNotice(
-      t('data.importResult', {
+    setNotice({
+      text: t('data.importResult', {
         added: added.length,
         updated: updates.size,
         skipped,
       }),
-    )
+      undo: true,
+    })
     setFile(null)
     setMapping({})
+    setAutoMappedFields([])
     setRowActions({})
     setBusy(false)
   }
@@ -1332,10 +1557,28 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
           </div>
 
           {notice && (
-            <p className="notice">
+            <div className="notice import-notice" role="status">
               <Icon name="check" size={15} />
-              <span>{notice}</span>
-            </p>
+              <span className="import-notice-text">{notice.text}</span>
+              {notice.undo && importSnapshot && (
+                <button
+                  type="button"
+                  className="import-notice-undo"
+                  onClick={undoImport}
+                >
+                  <Icon name="rotate" size={14} />
+                  {t('settings.undoImport')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="notice-close"
+                aria-label={t('common.close')}
+                onClick={() => setNotice(null)}
+              >
+                <Icon name="x" size={14} />
+              </button>
+            </div>
           )}
           {error && <p className="form-error">{error}</p>}
 
@@ -1373,8 +1616,17 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
               aria-label={t('data.template')}
               value={template}
               onChange={(event) => {
-                setTemplate(event.target.value as CardTemplate)
-                setMapping({})
+                const nextTemplate = event.target.value as CardTemplate
+                setTemplate(nextTemplate)
+                const remapped = remapColumns(
+                  fileText,
+                  delimiter,
+                  hasHeader,
+                  nextTemplate,
+                  { mapping, autoMapped: autoMappedFields },
+                )
+                setMapping(remapped.mapping)
+                setAutoMappedFields(remapped.autoFields)
                 setReadingUpdateMode('merge')
                 setTagUpdateMode('merge')
                 setObservedFormsUpdateMode('merge')
@@ -1394,8 +1646,18 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             <Select
               value={delimiterMode}
               onChange={(event) => {
-                setDelimiterMode(event.target.value as 'auto' | Delimiter)
-                setMapping({})
+                const nextMode = event.target.value as 'auto' | Delimiter
+                setDelimiterMode(nextMode)
+                const nextDelimiter =
+                  nextMode === 'auto' ? detectDelimiter(fileText) : nextMode
+                const remapped = remapColumns(
+                  fileText,
+                  nextDelimiter,
+                  hasHeader,
+                  template,
+                )
+                setMapping(remapped.mapping)
+                setAutoMappedFields(remapped.autoFields)
               }}
             >
               <option value="auto">{t('data.delimiterAuto')}</option>
@@ -1411,8 +1673,28 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
               aria-label={t('data.encoding')}
               value={encodingMode}
               onChange={(event) => {
-                setEncodingMode(event.target.value as DelimitedEncoding)
-                setMapping({})
+                const nextMode = event.target.value as DelimitedEncoding
+                setEncodingMode(nextMode)
+                try {
+                  const nextText = file
+                    ? decodeDelimitedBytes(file.bytes, nextMode).text
+                    : fileText
+                  const nextDelimiter =
+                    delimiterMode === 'auto'
+                      ? detectDelimiter(nextText)
+                      : delimiterMode
+                  const remapped = remapColumns(
+                    nextText,
+                    nextDelimiter,
+                    hasHeader,
+                    template,
+                  )
+                  setMapping(remapped.mapping)
+                  setAutoMappedFields(remapped.autoFields)
+                } catch {
+                  setMapping({})
+                  setAutoMappedFields([])
+                }
               }}
             >
               <option value="auto">{t('data.encodingAuto')}</option>
@@ -1431,11 +1713,28 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
               type="checkbox"
               checked={hasHeader}
               onChange={(event) => {
-                setHasHeader(event.target.checked)
-                setMapping({})
+                const checked = event.target.checked
+                setHasHeader(checked)
+                const remapped = remapColumns(
+                  fileText,
+                  delimiter,
+                  checked,
+                  template,
+                )
+                setMapping(remapped.mapping)
+                setAutoMappedFields(remapped.autoFields)
               }}
             />
             <span>{t('data.headerRow')}</span>
+          </label>
+
+          <label className="data-check">
+            <input
+              type="checkbox"
+              checked={autofillEnabled}
+              onChange={(event) => setAutofillEnabled(event.target.checked)}
+            />
+            <span>{t('data.autofill')}</span>
           </label>
 
           {targetMode === 'existing' && (
@@ -1522,6 +1821,38 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
           </div>
         )}
 
+        {!hasHeader &&
+          table.columns.length > 0 &&
+          table.rows.length > 0 &&
+          orderSuggestionEntries.length > 0 && (
+            <div className="data-order-suggestion">
+              <div className="data-order-suggestion-copy">
+                <strong>{t('data.orderSuggestion')}</strong>
+                <div className="data-order-suggestion-list">
+                  {orderSuggestionEntries.map(([field, column]) => {
+                    const fieldDef = fields.find((item) => item.key === field)
+                    return (
+                      <span key={field}>
+                        {t(fieldDef?.labelKey ?? 'data.fieldReading')} ←{' '}
+                        {table.columns[column]?.label ?? ''}
+                      </span>
+                    )
+                  })}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={() => {
+                  setMapping(orderSuggestion)
+                  setAutoMappedFields([])
+                }}
+              >
+                {t('data.applyOrderSuggestion')}
+              </button>
+            </div>
+          )}
+
         <div className="data-target">
           {existingDecks.length > 0 && (
             <div className="segmented data-target-switch">
@@ -1582,8 +1913,15 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             <div className="mapping-row" key={field.key}>
               <div className="mapping-label">
                 <strong>{t(field.labelKey)}</strong>
-                <span className={field.required ? 'mapping-required' : 'mapping-optional'}>
-                  {field.required ? t('data.required') : t('data.optional')}
+                <span className="mapping-meta">
+                  <span
+                    className={field.required ? 'mapping-required' : 'mapping-optional'}
+                  >
+                    {field.required ? t('data.required') : t('data.optional')}
+                  </span>
+                  {autoMappedFields.includes(field.key) && (
+                    <span className="mapping-auto">{t('data.mappingAuto')}</span>
+                  )}
                 </span>
               </div>
               <Select
@@ -1667,6 +2005,15 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
                             {extra.join(' · ')}
                           </span>
                         )}
+                        {info.autoFields.length > 0 && (
+                          <span className="import-preview-auto">
+                            {t('data.autofillPreview', {
+                              fields: info.autoFields
+                                .map((field) => t(autoFieldLabelKey(field)))
+                                .join(', '),
+                            })}
+                          </span>
+                        )}
                       </div>
                     ) : (
                       <span className="import-preview-invalid">
@@ -1739,7 +2086,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             type="button"
             className="btn btn-primary"
             disabled={!canContinue || duplicatesLoading}
-            onClick={importCards}
+            onClick={() => void importCards()}
           >
             {t('data.continue')}
           </button>
@@ -1753,6 +2100,18 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
               : t('data.wordMappingHint')}
         </p>
       </section>
+      {backupFailed && (
+        <ConfirmDialog
+          title={t('data.importBackupFailedTitle')}
+          text={t('data.importBackupFailed')}
+          confirmLabel={t('data.importContinueWithoutBackup')}
+          danger
+          onConfirm={() => {
+            void importCards(true)
+          }}
+          onClose={() => setBackupFailed(false)}
+        />
+      )}
     </>
   )
 }

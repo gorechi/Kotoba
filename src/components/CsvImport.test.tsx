@@ -4,13 +4,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { CsvImport } from './CsvImport'
 import { makeCard, makeData, makeDeck, makeSettings } from '../test/factories'
 import { CP932_CSV_BYTES } from '../test/encoding-fixtures'
-import type { AppData, CardTemplate } from '../types'
+import { clearImportSnapshot, getImportSnapshot } from '../lib/import-undo'
+import type { AppData, CardTemplate, KotobaApi } from '../types'
 
 const { store } = vi.hoisted(() => ({
   store: {
     data: null as unknown as AppData,
     update: vi.fn(),
     trackWork: vi.fn(),
+    replaceData: vi.fn(),
   },
 }))
 
@@ -19,7 +21,10 @@ vi.mock('../state/store', () => ({
 }))
 
 vi.mock('../lib/i18n-react', () => ({
-  useI18n: () => ({ t: (key: string) => key }),
+  useI18n: () => ({
+    t: (key: string, params?: Record<string, unknown>) =>
+      params ? `${key}(${Object.values(params).join(',')})` : key,
+  }),
 }))
 
 beforeEach(() => {
@@ -30,9 +35,15 @@ beforeEach(() => {
   })
   store.update.mockReset()
   store.trackWork.mockReset()
+  store.replaceData.mockReset()
+  clearImportSnapshot()
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  clearImportSnapshot()
+  delete window.kotoba
+})
 
 async function uploadCsv(
   csv: string | Uint8Array,
@@ -887,7 +898,7 @@ describe('CsvImport: кодировки', () => {
     })
   })
 
-  it('ручной выбор кодировки пересчитывает таблицу и сбрасывает маппинг', async () => {
+  it('ручной выбор кодировки пересчитывает таблицу и заново сопоставляет колонки', async () => {
     await uploadCsv(CP932_CSV_BYTES, 'word')
     await waitFor(() => {
       expect(
@@ -903,7 +914,7 @@ describe('CsvImport: кодировки', () => {
       ).not.toContain('単語')
     })
     expect(screen.getByLabelText('data.fieldKanaForm').textContent).toContain(
-      'data.selectColumn',
+      'front',
     )
 
     chooseSelect(screen.getByLabelText('data.encoding'), 'data.encodingShiftJis')
@@ -912,5 +923,235 @@ describe('CsvImport: кодировки', () => {
         document.querySelector('.data-encoding-sample')?.textContent,
       ).toContain('単語')
     })
+  })
+})
+
+describe('CsvImport: автосопоставление колонок', () => {
+  it('заполняет маппинг по английским заголовкам и импортирует без ручной разметки', async () => {
+    await uploadCsv(
+      'front,reading,meaning,note,tags\n水,みず,вода,заметка,тег\n',
+      'word',
+    )
+
+    expect(screen.getByLabelText('data.fieldKanaForm').textContent).toContain(
+      'front',
+    )
+    expect(screen.getByLabelText('data.fieldReading').textContent).toContain(
+      'reading',
+    )
+    expect(screen.getByLabelText('data.fieldMeaning').textContent).toContain(
+      'meaning',
+    )
+    expect(document.querySelectorAll('.mapping-auto').length).toBeGreaterThanOrEqual(5)
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      front: '水',
+      reading: 'みず',
+      meaning: 'вода',
+      note: 'заметка',
+      tags: ['тег'],
+    })
+  })
+
+  it('распознаёт русские заголовки', async () => {
+    await uploadCsv('Слово,Чтение,Перевод\n水,みず,вода\n', 'word')
+    expect(screen.getByLabelText('data.fieldKanaForm').textContent).toContain(
+      'Слово',
+    )
+    expect(screen.getByLabelText('data.fieldMeaning').textContent).toContain(
+      'Перевод',
+    )
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      front: '水',
+      reading: 'みず',
+      meaning: 'вода',
+    })
+  })
+
+  it('предлагает сопоставление по порядку для файла без заголовков', async () => {
+    await uploadCsv('ねこ,neko,кошка\n', 'word')
+    const headerCheckbox = screen.getByLabelText(
+      'data.headerRow',
+    ) as HTMLInputElement
+    expect(headerCheckbox.checked).toBe(false)
+    expect(screen.getByText('data.orderSuggestion')).toBeTruthy()
+    const continueButton = screen.getByRole('button', {
+      name: 'data.continue',
+    }) as HTMLButtonElement
+    expect(continueButton.disabled).toBe(true)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'data.applyOrderSuggestion' }),
+    )
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      front: 'ねこ',
+      reading: 'neko',
+      meaning: 'кошка',
+    })
+  })
+
+  it('не перезаписывает ручной маппинг при смене шаблона', async () => {
+    await uploadCsv('front,meaning,note\n水,вода,заметка\n', 'word')
+    mapField('data.fieldNote', 'meaning')
+    chooseSelect(screen.getByLabelText('data.template'), 'verb')
+    expect(screen.getByLabelText('data.fieldNote').textContent).toContain(
+      'meaning',
+    )
+  })
+})
+
+describe('CsvImport: автозаполнение чтений', () => {
+  it('подставляет чтение и формы слова с кандзи и показывает это в предпросмотре', async () => {
+    await uploadCsv('front,meaning\n食べる,есть\n', 'word')
+    await waitFor(() => {
+      const preview = document.querySelector('.import-preview-card')?.textContent ?? ''
+      expect(preview).toContain('taberu')
+      expect(preview).toContain('たべる')
+      expect(preview).toContain('食べる')
+    })
+    const auto = document.querySelector('.import-preview-auto')?.textContent ?? ''
+    expect(auto).toContain('data.autofillPreview')
+    expect(auto).toContain('data.fieldReading')
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      front: '食べる',
+      reading: 'taberu',
+      meaning: 'есть',
+      kanaForm: 'たべる',
+      kanjiForm: '食べる',
+    })
+  })
+
+  it('собирает чтение фразы с пробелами и не перезаписывает явное чтение', async () => {
+    const phrase = await uploadCsv(
+      'front,meaning\nお疲れ様です,спасибо\n',
+      'phrase',
+    )
+    await waitFor(() => {
+      expect(
+        document.querySelector('.import-preview-card')?.textContent,
+      ).toContain('otsukaresama desu')
+    })
+    const nextPhrase = await finishImport()
+    expect(nextPhrase.cards[0]).toMatchObject({
+      front: 'お疲れ様です',
+      reading: 'otsukaresama desu',
+      meaning: 'спасибо',
+    })
+    phrase.unmount()
+
+    const word = await uploadCsv(
+      'front,reading,meaning\n食べる,tabemono,есть\n',
+      'word',
+    )
+    await waitFor(() => {
+      expect(document.querySelector('.import-preview-auto')).toBeTruthy()
+    })
+    expect(
+      document.querySelector('.import-preview-auto')?.textContent,
+    ).not.toContain('data.fieldReading')
+    const nextWord = await finishImport()
+    expect(nextWord.cards[0]).toMatchObject({
+      reading: 'tabemono',
+      kanaForm: 'たべる',
+      kanjiForm: '食べる',
+    })
+    word.unmount()
+  })
+
+  it('заполняет классы глагола и прилагательного из словаря', async () => {
+    const verb = await uploadCsv('front,meaning\n書く,писать\n', 'verb')
+    const nextVerb = await finishImport()
+    expect(nextVerb.cards[0]).toMatchObject({
+      reading: 'kaku',
+      verbClass: 'godan',
+    })
+    verb.unmount()
+
+    const adjective = await uploadCsv('front,meaning\n高い,высокий\n', 'adjective')
+    const nextAdjective = await finishImport()
+    expect(nextAdjective.cards[0]).toMatchObject({
+      reading: 'takai',
+      adjectiveClass: 'i',
+    })
+    adjective.unmount()
+  })
+
+  it('позволяет отключить автозаполнение', async () => {
+    await uploadCsv('front,meaning\n食べる,есть\n', 'word')
+    await waitFor(() => {
+      expect(document.querySelector('.import-preview-auto')).toBeTruthy()
+    })
+    fireEvent.click(screen.getByLabelText('data.autofill'))
+    await waitFor(() => {
+      expect(document.querySelector('.import-preview-auto')).toBeNull()
+    })
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      front: '食べる',
+      reading: '',
+      meaning: 'есть',
+    })
+    expect(next.cards[0].kanaForm).toBeUndefined()
+    expect(next.cards[0].kanjiForm).toBeUndefined()
+  })
+})
+
+describe('CsvImport: отмена импорта и страховочная копия', () => {
+  it('сохраняет снимок и возвращает данные по кнопке отмены', async () => {
+    const original = store.data
+    const backupBeforeImport = vi.fn().mockResolvedValue('C:\\backups\\copy.json')
+    window.kotoba = {
+      backupBeforeImport,
+    } as unknown as KotobaApi
+
+    await uploadCsv('front,meaning\n水,вода\n', 'word')
+    await finishImport()
+    expect(backupBeforeImport).toHaveBeenCalledWith(original)
+    expect(getImportSnapshot()).toBe(original)
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'settings.undoImport' }),
+      ).toBeTruthy()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'settings.undoImport' }))
+    expect(store.replaceData).toHaveBeenCalledWith(original)
+    expect(getImportSnapshot()).toBeNull()
+    expect(screen.getByText('settings.noticeImportUndone')).toBeTruthy()
+  })
+
+  it('при ошибке страховочной копии спрашивает подтверждение продолжения', async () => {
+    const backupBeforeImport = vi.fn().mockRejectedValue(new Error('disk full'))
+    window.kotoba = {
+      backupBeforeImport,
+    } as unknown as KotobaApi
+
+    await uploadCsv('front,meaning\n水,вода\n', 'word')
+    const continueButton = screen.getByRole('button', {
+      name: 'data.continue',
+    }) as HTMLButtonElement
+    await waitFor(() => {
+      expect(continueButton.disabled).toBe(false)
+    })
+    fireEvent.click(continueButton)
+
+    await waitFor(() => {
+      expect(screen.getByText('data.importBackupFailedTitle')).toBeTruthy()
+    })
+    expect(store.update).not.toHaveBeenCalled()
+    expect(backupBeforeImport).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'data.importContinueWithoutBackup' }),
+    )
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+    expect(backupBeforeImport).toHaveBeenCalledTimes(1)
+    expect(getImportSnapshot()).not.toBeNull()
   })
 })

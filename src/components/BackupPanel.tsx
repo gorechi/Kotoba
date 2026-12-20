@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AppData, AutoBackupFrequency, AutoBackupInfo } from '../types'
+import type { AutoBackupFrequency, AutoBackupInfo } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import {
@@ -9,6 +9,11 @@ import {
   type BackupInspection,
   type BackupInspectionError,
 } from '../lib/backup'
+import {
+  clearImportSnapshot,
+  setImportSnapshot,
+  useImportSnapshot,
+} from '../lib/import-undo'
 import { Icon } from './Icon'
 import { ConfirmDialog, Modal } from './Modal'
 
@@ -42,22 +47,16 @@ const AUTO_BACKUP_OPTIONS: {
   },
 ]
 
-/**
- * Снимок данных до последнего импорта. Живёт в модуле, чтобы кнопку
- * «Отменить импорт» можно было нажать и после перехода на другую страницу.
- */
-let lastImportSnapshot: AppData | null = null
-
 export function BackupPanel() {
   const { data, resetProgress, replaceData, setSettings, flush } = useStore()
   const { t, locale } = useI18n()
+  const importSnapshot = useImportSnapshot()
   const [confirmReset, setConfirmReset] = useState(false)
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
   const [importMode, setImportMode] = useState<BackupImportMode>('replace')
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [canUndoImport, setCanUndoImport] = useState(() => Boolean(lastImportSnapshot))
   const [backupInfo, setBackupInfo] = useState<AutoBackupInfo | null>(null)
   const [backupBusy, setBackupBusy] = useState(false)
   const [backupStatus, setBackupStatus] = useState<{
@@ -248,8 +247,7 @@ export function BackupPanel() {
       }
     }
 
-    lastImportSnapshot = data
-    setCanUndoImport(true)
+    setImportSnapshot(data)
     replaceData(applyBackup(data, pendingImport.raw, importMode))
     setPendingImport(null)
     setNotice(
@@ -261,10 +259,9 @@ export function BackupPanel() {
   }
 
   const undoImport = () => {
-    if (!lastImportSnapshot) return
-    replaceData(lastImportSnapshot)
-    lastImportSnapshot = null
-    setCanUndoImport(false)
+    if (!importSnapshot) return
+    replaceData(importSnapshot)
+    clearImportSnapshot()
     setNotice(t('settings.noticeImportUndone'))
   }
 
@@ -462,7 +459,7 @@ export function BackupPanel() {
           />
         </div>
 
-        {canUndoImport && (
+        {importSnapshot && (
           <div className="import-undo">
             <button className="btn btn-ghost btn-small" onClick={undoImport}>
               <Icon name="rotate" size={15} />
@@ -592,8 +589,7 @@ export function BackupPanel() {
           onClose={() => setConfirmReset(false)}
           onConfirm={() => {
             resetProgress()
-            lastImportSnapshot = null
-            setCanUndoImport(false)
+            clearImportSnapshot()
             setNotice(t('settings.noticeResetDone'))
           }}
         />

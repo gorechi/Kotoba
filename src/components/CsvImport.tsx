@@ -460,7 +460,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       ? t('data.kanaTitle')
       : template === 'kanji'
         ? t('data.kanjiTitle')
-        : cardTemplateName(t, template)
+        : template === 'word'
+          ? t('data.wordTitle')
+          : cardTemplateName(t, template)
   const subtitle =
     template === 'kana'
       ? t('data.kanaSub')

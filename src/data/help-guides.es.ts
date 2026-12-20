@@ -114,7 +114,7 @@ export const HELP_ES: Record<string, string> = {
   "How to add many cards quickly from a CSV or TSV spreadsheet.": "Cómo añadir muchas tarjetas rápidamente desde una hoja de cálculo CSV o TSV.",
   "CSV/TSV import adds cards to a selected or new deck. It does not replace existing data and does not import progress: imported cards start as new.": "La importación CSV/TSV añade tarjetas a un mazo seleccionado o nuevo. No sustituye los datos existentes ni importa el progreso: las tarjetas importadas empiezan como nuevas.",
   "Use UTF-8 and one card per row. Importing the same file twice creates duplicates, so check the list before uploading.": "Usa UTF-8 y una tarjeta por fila. Importar el mismo archivo dos veces crea duplicados, así que revisa la lista antes de subirlo.",
-  "Choose the Kana or Kanji tab. The tab determines which deck type you can import into.": "Elige la pestaña Kana o Kanji. La pestaña determina el tipo de mazo al que puedes importar.",
+  "Choose the Words or Kanji tab. The tab sets the default template; you can choose another template after uploading the file.": "Elige la pestaña Palabras o Kanji. La pestaña fija la plantilla por defecto; puedes elegir otra plantilla después de subir el archivo.",
   "Choose a file": "Elige un archivo",
   "Only “.csv” and “.tsv” files are supported. If the first row contains column names, enable “First row contains headers”.": "Solo se admiten archivos “.csv” y “.tsv”. Si la primera fila contiene nombres de columna, activa “La primera fila contiene encabezados”.",
   "Check the delimiter": "Comprueba el delimitador",

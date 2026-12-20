@@ -482,8 +482,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Откройте «Данные»',
         'Open Data',
-        'Выберите вкладку «Кана» или «Кандзи». Тип вкладки определяет, в колоды какого типа можно импортировать карточки.',
-        'Choose the Kana or Kanji tab. The tab determines which deck type you can import into.',
+        'Выберите вкладку «Слова» или «Кандзи». Вкладка задаёт шаблон по умолчанию; другой шаблон можно выбрать после загрузки файла.',
+        'Choose the Words or Kanji tab. The tab sets the default template; you can choose another template after uploading the file.',
       ),
       step(
         'Выберите файл',

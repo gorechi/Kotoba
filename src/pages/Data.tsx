@@ -5,11 +5,11 @@ import { CsvImport } from '../components/CsvImport'
 import { DeckTransferPanel } from '../components/DeckTransferPanel'
 import { TrashPanel } from '../components/TrashPanel'
 
-type DataTab = 'kana' | 'kanji' | 'backup' | 'trash'
+type DataTab = 'word' | 'kanji' | 'backup' | 'trash'
 
 export function Data() {
   const { t } = useI18n()
-  const [tab, setTab] = useState<DataTab>('kana')
+  const [tab, setTab] = useState<DataTab>('word')
 
   return (
     <div className="page data-page">
@@ -24,10 +24,10 @@ export function Data() {
       <div className="segmented data-tabs">
         <button
           type="button"
-          className={tab === 'kana' ? 'active' : ''}
-          onClick={() => setTab('kana')}
+          className={tab === 'word' ? 'active' : ''}
+          onClick={() => setTab('word')}
         >
-          {t('data.tabKana')}
+          {t('data.tabWords')}
         </button>
         <button
           type="button"
@@ -53,7 +53,7 @@ export function Data() {
       </div>
 
       <div className="data-content">
-        {tab === 'kana' && <CsvImport key="kana" initialTemplate="kana" />}
+        {tab === 'word' && <CsvImport key="word" initialTemplate="word" />}
         {tab === 'kanji' && <CsvImport key="kanji" initialTemplate="kanji" />}
         {tab === 'backup' && (
           <div className="data-stack">

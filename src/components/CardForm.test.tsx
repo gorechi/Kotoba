@@ -587,10 +587,16 @@ describe('CardForm', () => {
     ).toBe('水')
   })
 
-  it('создаёт карточку кандзи из слова', async () => {
+  it('создаёт карточку кандзи из слова только в выбранной колоде кандзи', async () => {
+    store.data.decks = [
+      makeDeck({ id: 'words', name: 'Слова', defaultTemplate: 'word' }),
+      makeDeck({ id: 'verbs', name: 'Глаголы', defaultTemplate: 'verb' }),
+      makeDeck({ id: 'kanji', name: 'Кандзи', defaultTemplate: 'kanji' }),
+    ]
+
     render(
       <CardForm
-        deckId="deck-1"
+        deckId="words"
         initialTemplate="word"
         initialFront="水"
         onClose={() => {}}
@@ -599,10 +605,29 @@ describe('CardForm', () => {
 
     fireEvent.click(screen.getByText('kanjiLinks.create'))
     const nested = screen.getAllByRole('dialog')[1]
+    const deckTrigger = within(nested).getByLabelText('cardForm.deck')
+
+    expect(deckTrigger.textContent).toContain('cardForm.deckPlaceholder')
+    expect(
+      deckTrigger.closest('.field')?.classList.contains('is-required'),
+    ).toBe(true)
 
     fireEvent.change(within(nested).getByLabelText('kanjiForm.meaning'), {
       target: { value: 'вода' },
     })
+    fireEvent.click(within(nested).getByText('kanjiForm.add'))
+    expect(within(nested).getByText('cardForm.deckError')).toBeTruthy()
+    expect(store.update).not.toHaveBeenCalled()
+
+    fireEvent.click(deckTrigger)
+    const options = [...document.querySelectorAll('[role="option"]')].map(
+      (option) => option.textContent,
+    )
+    expect(options).toContain('Кандзи')
+    expect(options).not.toContain('Слова')
+    expect(options).not.toContain('Глаголы')
+
+    fireEvent.click(screen.getByText('Кандзи'))
     fireEvent.click(within(nested).getByText('kanjiForm.add'))
 
     await waitFor(() => expect(store.update).toHaveBeenCalled())
@@ -613,7 +638,7 @@ describe('CardForm', () => {
     expect(next.cards[0]).toMatchObject({
       template: 'kanji',
       front: '水',
-      deckId: 'deck-1',
+      deckId: 'kanji',
     })
   })
 

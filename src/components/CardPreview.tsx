@@ -302,7 +302,7 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
         <CardForm
           deckId={card.deckId}
           allowDeckChange
-          initialDeckId={card.deckId}
+          deckTemplates={['kanji']}
           initialTemplate="kanji"
           initialFront={createKanji}
           allowedTemplates={['kanji']}
@@ -314,7 +314,14 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
         <CardForm
           deckId={card.deckId}
           allowDeckChange
-          initialDeckId={card.deckId}
+          initialDeckId={
+            createBreakdownToken.template === 'kanji'
+              ? undefined
+              : card.deckId
+          }
+          deckTemplates={
+            createBreakdownToken.template === 'kanji' ? ['kanji'] : undefined
+          }
           initialTemplate={createBreakdownToken.template}
           initialFront={createBreakdownToken.front}
           initialKanaForm={createBreakdownToken.kanaForm}

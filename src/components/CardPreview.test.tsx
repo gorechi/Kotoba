@@ -154,6 +154,9 @@ describe('CardPreview', () => {
       (within(nested).getByLabelText('kanjiForm.kanji') as HTMLInputElement)
         .value,
     ).toBe('水')
+    expect(within(nested).getByLabelText('cardForm.deck').textContent).toContain(
+      'cardForm.deckPlaceholder',
+    )
   })
 
   it('показывает фуригану у карточки кандзи и включает её по кнопке', () => {

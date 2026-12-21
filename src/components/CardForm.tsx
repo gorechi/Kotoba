@@ -117,6 +117,8 @@ interface CardFormProps {
   allowDeckChange?: boolean
   /** Колода по умолчанию, если разрешён выбор. */
   initialDeckId?: string
+  /** Показывать в выборе колоды только колоды этих шаблонов. */
+  deckTemplates?: CardTemplate[]
   /** Новое слово должно содержать эту подстроку (например, кандзи). */
   requireContain?: string
   /** Какие шаблоны доступны в селекторе. */
@@ -187,6 +189,7 @@ export function CardForm({
   initialTemplate,
   allowDeckChange = false,
   initialDeckId,
+  deckTemplates,
   requireContain,
   allowedTemplates,
   idPrefix = 'card',
@@ -1546,7 +1549,12 @@ export function CardForm({
                     {t('cardForm.deckPlaceholder')}
                   </option>
                   {data.decks
-                    .filter((item) => !isProtectedDeck(item))
+                    .filter(
+                      (item) =>
+                        !isProtectedDeck(item) &&
+                        (!deckTemplates ||
+                          deckTemplates.includes(item.defaultTemplate)),
+                    )
                     .map((item) => (
                       <option key={item.id} value={item.id}>
                         {deckTitle(item, t)}
@@ -1738,7 +1746,14 @@ export function CardForm({
         <CardForm
           deckId={selectedDeckId || deckId}
           allowDeckChange
-          initialDeckId={selectedDeckId || deckId}
+          initialDeckId={
+            createBreakdownToken.template === 'kanji'
+              ? undefined
+              : selectedDeckId || deckId
+          }
+          deckTemplates={
+            createBreakdownToken.template === 'kanji' ? ['kanji'] : undefined
+          }
           initialTemplate={createBreakdownToken.template}
           initialFront={createBreakdownToken.front}
           initialKanaForm={createBreakdownToken.kanaForm}
@@ -1776,9 +1791,9 @@ export function CardForm({
       )}
       {createKanji && (
         <CardForm
-          deckId={selectedDeckId || deckId}
+          deckId={deckId}
           allowDeckChange
-          initialDeckId={selectedDeckId || deckId}
+          deckTemplates={['kanji']}
           initialTemplate="kanji"
           initialFront={createKanji}
           allowedTemplates={['kanji']}

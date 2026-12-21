@@ -57,6 +57,13 @@ import {
   type CsvRowAutofill,
 } from '../lib/csv-autofill'
 import {
+  parseCsvReadingsList,
+  validateCsvRow,
+  validationMessageKey,
+  type CsvValidationCode,
+  type CsvValidationIssue,
+} from '../lib/csv-validation'
+import {
   clearImportSnapshot,
   getImportSnapshot,
   setImportSnapshot,
@@ -76,7 +83,6 @@ type AutoFilledField =
   | 'readings'
 
 const PHRASE_POLITENESS_VALUES: PhrasePoliteness[] = ['neutral', 'polite', 'rough']
-const READING_TYPE_VALUES: KanjiReadingType[] = ['on', 'kun', 'nanori']
 const VERB_FORM_KEYS = VERB_FORMS.map((item) => item.key)
 const ADJECTIVE_FORM_KEYS = ADJECTIVE_FORMS.map((item) => item.key)
 
@@ -102,16 +108,23 @@ interface PreviewDuplicate {
   rowIndex?: number
 }
 
+type PreviewFilter = 'all' | 'new' | 'duplicate' | 'error'
+
 interface PreviewRow {
   index: number
   card: Card | null
   autoFields: AutoFilledField[]
+  errors: CsvValidationIssue[]
+  warnings: CsvValidationIssue[]
+  searchText: string
   duplicate?: PreviewDuplicate
 }
 
 interface BuiltCard {
-  card: Card
+  card: Card | null
   autoFields: AutoFilledField[]
+  errors: CsvValidationIssue[]
+  warnings: CsvValidationIssue[]
 }
 
 interface ImportNotice {
@@ -185,7 +198,14 @@ const ENCODING_LABEL_KEYS: Record<TextEncoding, string> = {
   'euc-jp': 'data.encodingEucJp',
 }
 
-const PREVIEW_ROWS = 8
+const PREVIEW_PAGE_SIZE = 20
+
+const PREVIEW_FILTERS: Array<{ value: PreviewFilter; labelKey: string }> = [
+  { value: 'all', labelKey: 'data.previewFilterAll' },
+  { value: 'new', labelKey: 'data.previewFilterNew' },
+  { value: 'duplicate', labelKey: 'data.previewFilterDuplicates' },
+  { value: 'error', labelKey: 'data.previewFilterErrors' },
+]
 
 function parseTags(value: string): string[] {
   return [
@@ -224,29 +244,6 @@ function parseFormOverrides<K extends string>(
     forms[key] = formValue
   }
   return Object.keys(forms).length ? forms : undefined
-}
-
-function parseReadingsList(value: string): {
-  entries: Array<{ kana: string; type?: KanjiReadingType }>
-  invalid: boolean
-} {
-  const entries: Array<{ kana: string; type?: KanjiReadingType }> = []
-  for (const part of value.split(/[,;|\n]/)) {
-    const item = part.trim()
-    if (!item) continue
-    const [rawKana, ...rest] = item.split(/[:：]/)
-    const kana = rawKana.trim()
-    if (!kana) return { entries: [], invalid: true }
-    const rawType = rest.join(':').trim().toLowerCase()
-    if (rawType && !READING_TYPE_VALUES.includes(rawType as KanjiReadingType)) {
-      return { entries: [], invalid: true }
-    }
-    entries.push({
-      kana,
-      ...(rawType ? { type: rawType as KanjiReadingType } : {}),
-    })
-  }
-  return { entries, invalid: false }
 }
 
 function mergeReadings(
@@ -320,6 +317,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   const [backupFailed, setBackupFailed] = useState(false)
   const [duplicateMode, setDuplicateMode] = useState<DuplicateAction>('skip')
   const [rowActions, setRowActions] = useState<Record<number, DuplicateAction>>({})
+  const [previewFilter, setPreviewFilter] = useState<PreviewFilter>('all')
+  const [previewQuery, setPreviewQuery] = useState('')
+  const [previewPage, setPreviewPage] = useState(1)
   const [readingUpdateMode, setReadingUpdateMode] = useState<MergeMode>('merge')
   const [tagUpdateMode, setTagUpdateMode] = useState<MergeMode>('merge')
   const [observedFormsUpdateMode, setObservedFormsUpdateMode] =
@@ -528,6 +528,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       setAutoMappedFields(initialMapping.autoFields)
       setTargetMode('new')
       setTargetDeckId('')
+      setPreviewFilter('all')
+      setPreviewQuery('')
+      setPreviewPage(1)
       setReadingUpdateMode('merge')
       setTagUpdateMode('merge')
       setObservedFormsUpdateMode('merge')
@@ -546,6 +549,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     setEncodingMode('auto')
     setMapping({})
     setAutoMappedFields([])
+    setPreviewFilter('all')
+    setPreviewQuery('')
+    setPreviewPage(1)
     setReadingUpdateMode('merge')
     setTagUpdateMode('merge')
     setObservedFormsUpdateMode('merge')
@@ -620,7 +626,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       })
     }
 
-    const parsedList = parseReadingsList(cell(row, 'readings'))
+    const parsedList = parseCsvReadingsList(cell(row, 'readings'))
     if (parsedList.invalid) return { readings: [], invalid: true }
     for (const entry of parsedList.entries) {
       addReading(
@@ -661,18 +667,47 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     return { readings, invalid: false }
   }
 
-  /** Превращает строку таблицы в карточку; null — строку нельзя импортировать. */
+  /** Превращает строку таблицы в карточку или возвращает причины пропуска. */
   const buildCard = (
     row: string[],
     deckId: string,
     order: number,
     createdAt: number,
     auto?: CsvRowAutofill,
-  ): BuiltCard | null => {
+  ): BuiltCard => {
     const front = cell(row, 'front')
-    if (!front) return null
     const capabilities = cardTemplateCapabilities(template)
     const autoFields: AutoFilledField[] = []
+    const validation = validateCsvRow({
+      template,
+      front,
+      meaning: cell(row, 'meaning'),
+      politeness:
+        capabilities.script === 'phrase' ? cell(row, 'politeness') : '',
+      verbClass:
+        capabilities.forms === 'verb' ? cell(row, 'verbClass') : '',
+      adjectiveClass:
+        capabilities.forms === 'adjective'
+          ? cell(row, 'adjectiveClass')
+          : '',
+      readings: template === 'kanji' ? cell(row, 'readings') : '',
+      verbForms:
+        capabilities.forms === 'verb' ? cell(row, 'verbForms') : '',
+      adjectiveForms:
+        capabilities.forms === 'adjective'
+          ? cell(row, 'adjectiveForms')
+          : '',
+    })
+    const errors: CsvValidationIssue[] = [...validation.errors]
+    const warnings: CsvValidationIssue[] = [...validation.warnings]
+    const failed = (): BuiltCard => ({
+      card: null,
+      autoFields,
+      errors,
+      warnings,
+    })
+
+    if (errors.length > 0 || !front) return failed()
 
     if (template !== 'kanji') {
       const politeness = parseEnum(
@@ -688,7 +723,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         ADJECTIVE_CLASSES,
       )
       if (politeness.invalid || verbClass.invalid || adjectiveClass.invalid) {
-        return null
+        return failed()
       }
       const verbForms =
         capabilities.forms === 'verb'
@@ -776,14 +811,34 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         if (adjectiveForms) card.adjectiveForms = adjectiveForms
       }
       if (observedForms.length) card.observedForms = observedForms
-      return { card, autoFields }
+      if (!card.reading.trim()) {
+        warnings.push({ code: 'readingMissing', severity: 'warning' })
+      }
+      return { card, autoFields, errors, warnings }
     }
 
     const readingResult = buildKanjiReadings(row, front, autofillEnabled)
-    if (readingResult.invalid) return null
+    if (readingResult.invalid) {
+      if (
+        !errors.some(
+          (issue) =>
+            issue.code === 'readingTypeInvalid' ||
+            issue.code === 'readingsMalformed',
+        )
+      ) {
+        errors.push({ code: 'readingTypeInvalid', severity: 'error' })
+      }
+      return failed()
+    }
     const readings = readingResult.readings
     const meaning = cell(row, 'meaning')
-    if (!meaning && !readings.length) return null
+    if (!meaning && !readings.length) {
+      errors.push({ code: 'kanjiNeedsMeaningOrReading', severity: 'error' })
+      return failed()
+    }
+    if (!readings.length) {
+      warnings.push({ code: 'kanjiReadingsMissing', severity: 'warning' })
+    }
     const hasExplicitReadingInput = Boolean(
       cell(row, 'readings') ||
         cell(row, 'readingKana') ||
@@ -812,6 +867,8 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         createdAt,
       },
       autoFields,
+      errors,
+      warnings,
     }
   }
 
@@ -926,11 +983,39 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
           stamp + index,
           autofillRows[index],
         )
+        const card = built.card
+        const searchParts = [String(index + 1), ...row]
+        if (card) {
+          searchParts.push(
+            card.front,
+            card.reading,
+            card.meaning,
+            card.kanaForm ?? '',
+            card.kanjiForm ?? '',
+            card.note,
+            card.mnemonic,
+            card.literal ?? '',
+            card.situation ?? '',
+            card.expectedResponse ?? '',
+            card.politeness ?? '',
+            card.verbClass ?? '',
+            card.adjectiveClass ?? '',
+            ...card.tags,
+            ...card.readings.flatMap((reading) => [
+              reading.kana,
+              reading.transcription,
+            ]),
+            ...(card.observedForms ?? []),
+          )
+        }
         return {
           index,
           row,
-          card: built?.card ?? null,
-          autoFields: built?.autoFields ?? [],
+          card,
+          autoFields: built.autoFields,
+          errors: built.errors,
+          warnings: built.warnings,
+          searchText: searchParts.join(' ').toLocaleLowerCase(),
         }
       })
     },
@@ -1058,6 +1143,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         index: draft.index,
         card: draft.card,
         autoFields: draft.autoFields,
+        errors: draft.errors,
+        warnings: draft.warnings,
+        searchText: draft.searchText,
         duplicate: duplicateRows[draft.index],
       })),
     [drafts, duplicateRows],
@@ -1169,10 +1257,102 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       .filter(Boolean)
       .join('、')
 
-  const previewRows = rowInfos.slice(0, PREVIEW_ROWS)
   const duplicateCount = rowInfos.filter((info) => info.duplicate).length
   const previewReading = (card: Card) =>
     template !== 'kanji' ? card.reading : formatReadings(card)
+
+  const importSummary = useMemo(() => {
+    let newCount = 0
+    let duplicateTotal = 0
+    let errorCount = 0
+    let warningCount = 0
+    let willAdd = 0
+    let willUpdate = 0
+    let willSkip = 0
+    const errorTypeCounts = new Map<CsvValidationCode, number>()
+    for (const info of rowInfos) {
+      const invalid = info.errors.length > 0 || !info.card
+      if (invalid) {
+        errorCount += 1
+        willSkip += 1
+        for (const issue of info.errors) {
+          errorTypeCounts.set(
+            issue.code,
+            (errorTypeCounts.get(issue.code) ?? 0) + 1,
+          )
+        }
+        continue
+      }
+      if (info.warnings.length > 0) warningCount += 1
+      if (info.duplicate) duplicateTotal += 1
+      else newCount += 1
+      const action = actionFor(info)
+      if (action === 'add') willAdd += 1
+      else if (action === 'update') willUpdate += 1
+      else willSkip += 1
+    }
+    return {
+      newCount,
+      duplicateCount: duplicateTotal,
+      errorCount,
+      warningCount,
+      willAdd,
+      willUpdate,
+      willSkip,
+      errorTypes: [...errorTypeCounts.entries()].map(([code, count]) => ({
+        code,
+        count,
+      })),
+    }
+  }, [rowInfos, duplicateMode, rowActions])
+
+  const normalizedPreviewQuery = previewQuery.trim().toLocaleLowerCase()
+  const filteredPreviewRows = useMemo(
+    () =>
+      rowInfos.filter((info) => {
+        const invalid = info.errors.length > 0 || !info.card
+        if (previewFilter === 'error' && !invalid) return false
+        if (previewFilter === 'new' && (invalid || info.duplicate)) return false
+        if (
+          previewFilter === 'duplicate' &&
+          (invalid || !info.duplicate)
+        ) {
+          return false
+        }
+        if (
+          normalizedPreviewQuery &&
+          !info.searchText.includes(normalizedPreviewQuery)
+        ) {
+          return false
+        }
+        return true
+      }),
+    [rowInfos, previewFilter, normalizedPreviewQuery],
+  )
+
+  useEffect(() => {
+    setPreviewPage(1)
+  }, [
+    file,
+    template,
+    mappingFingerprint,
+    delimiter,
+    hasHeader,
+    encodingMode,
+    autofillSignature,
+    previewFilter,
+    previewQuery,
+  ])
+
+  const previewTotalPages = Math.max(
+    1,
+    Math.ceil(filteredPreviewRows.length / PREVIEW_PAGE_SIZE),
+  )
+  const previewCurrentPage = Math.min(previewPage, previewTotalPages)
+  const previewRows = filteredPreviewRows.slice(
+    (previewCurrentPage - 1) * PREVIEW_PAGE_SIZE,
+    previewCurrentPage * PREVIEW_PAGE_SIZE,
+  )
 
   const autoFieldLabelKey = (field: AutoFilledField): string => {
     if (field === 'kanaForm') return 'data.fieldKanaForm'
@@ -1360,6 +1540,12 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     if (card.mnemonic) {
       parts.push(`${t('data.fieldMnemonic')}: ${card.mnemonic}`)
     }
+    if (card.note) {
+      parts.push(`${t('data.fieldNote')}: ${card.note}`)
+    }
+    if (card.tags.length) {
+      parts.push(`${t('data.fieldTags')}: ${card.tags.join(', ')}`)
+    }
     return parts
   }
 
@@ -1445,7 +1631,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         now + info.index,
         autofillRows[info.index],
       )
-      if (!built) {
+      if (!built.card) {
         skipped += 1
         return
       }
@@ -1951,7 +2137,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
                 <span>
                   {t('data.previewCount', {
                     shown: previewRows.length,
-                    total: rowInfos.length,
+                    total: filteredPreviewRows.length,
                   })}
                 </span>
               </div>
@@ -1979,98 +2165,255 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
               )}
             </div>
 
+            {!duplicatesLoading && (
+              <div className="import-preview-summary">
+                <div className="import-preview-summary-row">
+                  <span>
+                    {t('data.previewSummaryNew', {
+                      n: importSummary.newCount,
+                    })}
+                  </span>
+                  <span>
+                    {t('data.previewSummaryDuplicates', {
+                      n: importSummary.duplicateCount,
+                    })}
+                  </span>
+                  <span>
+                    {t('data.previewSummaryErrors', {
+                      n: importSummary.errorCount,
+                    })}
+                  </span>
+                  {importSummary.warningCount > 0 && (
+                    <span>
+                      {t('data.previewSummaryWarnings', {
+                        n: importSummary.warningCount,
+                      })}
+                    </span>
+                  )}
+                </div>
+                <div className="import-preview-summary-row import-preview-summary-row--plan">
+                  <strong>
+                    {t('data.previewWillAdd', { n: importSummary.willAdd })}
+                  </strong>
+                  <strong>
+                    {t('data.previewWillUpdate', {
+                      n: importSummary.willUpdate,
+                    })}
+                  </strong>
+                  <strong>
+                    {t('data.previewWillSkip', { n: importSummary.willSkip })}
+                  </strong>
+                </div>
+                {importSummary.errorTypes.length > 0 && (
+                  <div className="import-preview-error-types">
+                    {importSummary.errorTypes.map(({ code, count }) => (
+                      <span className="import-preview-error-type" key={code}>
+                        {t(validationMessageKey(code))}: {count}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="import-preview-toolbar">
+              <div
+                className="segmented import-preview-filters"
+                role="group"
+                aria-label={t('data.previewFilterLabel')}
+              >
+                {PREVIEW_FILTERS.map((filter) => (
+                  <button
+                    type="button"
+                    key={filter.value}
+                    className={previewFilter === filter.value ? 'active' : ''}
+                    aria-pressed={previewFilter === filter.value}
+                    onClick={() => {
+                      setPreviewFilter(filter.value)
+                      setPreviewPage(1)
+                    }}
+                  >
+                    {t(filter.labelKey)}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="search"
+                className="import-preview-search"
+                value={previewQuery}
+                onChange={(event) => {
+                  setPreviewQuery(event.target.value)
+                  setPreviewPage(1)
+                }}
+                placeholder={t('data.previewSearchPlaceholder')}
+                aria-label={t('data.previewSearch')}
+              />
+            </div>
+
             <div className="import-preview-table">
               <div className="import-preview-row import-preview-row--head">
                 <span>{t('data.previewRow')}</span>
                 <span>{t('data.previewCard')}</span>
                 <span>{t('data.previewStatus')}</span>
               </div>
-              {previewRows.map((info) => {
-                const action = actionFor(info)
-                const extra = info.card ? previewExtra(info.card) : []
-                const changes = previewChanges(info)
-                return (
-                  <div className="import-preview-row" key={info.index}>
-                    <span className="import-preview-index">{info.index + 1}</span>
-                    {info.card ? (
+              {previewRows.length === 0 ? (
+                <p className="hint import-preview-empty">
+                  {t('data.previewNoMatches')}
+                </p>
+              ) : (
+                previewRows.map((info) => {
+                  const action = actionFor(info)
+                  const extra = info.card ? previewExtra(info.card) : []
+                  const changes = previewChanges(info)
+                  return (
+                    <div className="import-preview-row" key={info.index}>
+                      <span className="import-preview-index">{info.index + 1}</span>
                       <div className="import-preview-card">
-                        <strong>{info.card.front}</strong>
-                        <span>
-                          {[previewReading(info.card), info.card.meaning]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                        {extra.length > 0 && (
-                          <span className="import-preview-extra">
-                            {extra.join(' · ')}
+                        {info.card ? (
+                          <>
+                            <strong>{info.card.front}</strong>
+                            {template === 'kanji' ? (
+                              <>
+                                {previewReading(info.card) && (
+                                  <span className="import-preview-readings">
+                                    {previewReading(info.card)}
+                                  </span>
+                                )}
+                                {info.card.meaning && (
+                                  <span>
+                                    {t('data.fieldMeaning')}: {info.card.meaning}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span>
+                                {[previewReading(info.card), info.card.meaning]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
+                            )}
+                            {extra.length > 0 && (
+                              <span className="import-preview-extra">
+                                {extra.join(' · ')}
+                              </span>
+                            )}
+                            {info.autoFields.length > 0 && (
+                              <span className="import-preview-auto">
+                                {t('data.autofillPreview', {
+                                  fields: info.autoFields
+                                    .map((field) => t(autoFieldLabelKey(field)))
+                                    .join(', '),
+                                })}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="import-preview-invalid">
+                            {t('data.previewInvalid')}
                           </span>
                         )}
-                        {info.autoFields.length > 0 && (
-                          <span className="import-preview-auto">
-                            {t('data.autofillPreview', {
-                              fields: info.autoFields
-                                .map((field) => t(autoFieldLabelKey(field)))
-                                .join(', '),
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="import-preview-invalid">
-                        {t('data.previewInvalid')}
-                      </span>
-                    )}
-                    {info.duplicate ? (
-                      <div className="import-preview-duplicate-wrap">
-                        <div className="import-preview-duplicate">
-                          <span className="import-preview-duplicate-meta">
-                            <span>{duplicateLabel(info.duplicate)}</span>
-                            <span className="import-preview-reason">
-                              {duplicateReasonLabel(info.duplicate.reason)}
-                            </span>
-                          </span>
-                          <Select
-                            value={action}
-                            aria-label={t('data.duplicateAction')}
-                            onChange={(event) =>
-                              setRowActions((current) => ({
-                                ...current,
-                                [info.index]: event.target.value as DuplicateAction,
-                              }))
-                            }
-                          >
-                            <option value="skip">{t('data.duplicateSkip')}</option>
-                            <option value="update">{t('data.duplicateUpdate')}</option>
-                            <option value="add">{t('data.duplicateAdd')}</option>
-                          </Select>
-                        </div>
-                        {changes.length > 0 && (
-                          <div className="import-preview-changes">
-                            {changes.map((change) => (
+                        {info.errors.length > 0 && (
+                          <div className="import-preview-issues">
+                            {info.errors.map((issue, issueIndex) => (
                               <span
-                                className="import-preview-change"
-                                key={change.key}
+                                className="import-preview-issue is-error"
+                                key={`${issue.code}-${issueIndex}`}
                               >
-                                <strong>{t(change.labelKey)}</strong>:{' '}
-                                {change.before || '—'} → {change.after || '—'}
+                                {t(validationMessageKey(issue.code))}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {info.warnings.length > 0 && (
+                          <div className="import-preview-issues import-preview-issues--warning">
+                            {info.warnings.map((issue, issueIndex) => (
+                              <span
+                                className="import-preview-issue is-warning"
+                                key={`${issue.code}-${issueIndex}`}
+                              >
+                                {t(validationMessageKey(issue.code))}
                               </span>
                             ))}
                           </div>
                         )}
                       </div>
-                    ) : (
-                      <span className="import-preview-clean">
-                        {info.card ? t('data.duplicateNew') : t('data.previewInvalid')}
-                      </span>
-                    )}
-                  </div>
-                )
-              })}
+                      {info.duplicate ? (
+                        <div className="import-preview-duplicate-wrap">
+                          <div className="import-preview-duplicate">
+                            <span className="import-preview-duplicate-meta">
+                              <span>{duplicateLabel(info.duplicate)}</span>
+                              <span className="import-preview-reason">
+                                {duplicateReasonLabel(info.duplicate.reason)}
+                              </span>
+                            </span>
+                            <Select
+                              value={action}
+                              aria-label={t('data.duplicateAction')}
+                              onChange={(event) =>
+                                setRowActions((current) => ({
+                                  ...current,
+                                  [info.index]: event.target.value as DuplicateAction,
+                                }))
+                              }
+                            >
+                              <option value="skip">{t('data.duplicateSkip')}</option>
+                              <option value="update">{t('data.duplicateUpdate')}</option>
+                              <option value="add">{t('data.duplicateAdd')}</option>
+                            </Select>
+                          </div>
+                          {changes.length > 0 && (
+                            <div className="import-preview-changes">
+                              {changes.map((change) => (
+                                <span
+                                  className="import-preview-change"
+                                  key={change.key}
+                                >
+                                  <strong>{t(change.labelKey)}</strong>:{' '}
+                                  {change.before || '—'} → {change.after || '—'}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="import-preview-clean">
+                          {info.card ? t('data.duplicateNew') : t('data.previewInvalid')}
+                        </span>
+                      )}
+                    </div>
+                  )
+                })
+              )}
             </div>
-            {rowInfos.length > previewRows.length && (
-              <p className="hint">
-                {t('data.previewMore', { n: rowInfos.length - previewRows.length })}
-              </p>
+            {previewTotalPages > 1 && (
+              <div className="import-preview-pager">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  disabled={previewCurrentPage <= 1}
+                  onClick={() =>
+                    setPreviewPage(Math.max(1, previewCurrentPage - 1))
+                  }
+                >
+                  {t('data.previewPrev')}
+                </button>
+                <span>
+                  {t('data.previewPageInfo', {
+                    page: previewCurrentPage,
+                    total: previewTotalPages,
+                  })}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  disabled={previewCurrentPage >= previewTotalPages}
+                  onClick={() =>
+                    setPreviewPage(Math.min(previewTotalPages, previewCurrentPage + 1))
+                  }
+                >
+                  {t('data.previewNext')}
+                </button>
+              </div>
             )}
           </section>
         )}

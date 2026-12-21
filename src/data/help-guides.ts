@@ -506,8 +506,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Сопоставьте столбцы',
         'Map the columns',
-        'Колонки с понятными заголовками сопоставляются автоматически; проверьте их и поправьте при необходимости. Для файла без заголовков примените подсказку по порядку или выберите столбцы вручную. Автозаполненные чтения и формы отмечены в предпросмотре.',
-        'Columns with recognizable headers are matched automatically; check them and fix if needed. For a file without headers, apply the order suggestion or choose columns manually. Auto-filled readings and forms are marked in the preview.',
+        'Колонки с понятными заголовками сопоставляются автоматически; проверьте их и поправьте при необходимости. Для файла без заголовков примените подсказку по порядку или выберите столбцы вручную. Автозаполненные чтения и формы отмечены в предпросмотре. В предпросмотре можно фильтровать строки, искать по ним, листать список и видеть причины пропуска, предупреждения и итоговый план импорта.',
+        'Columns with recognizable headers are matched automatically; check them and fix if needed. For a file without headers, apply the order suggestion or choose columns manually. Auto-filled readings and forms are marked in the preview. In the preview you can filter and search rows, page through the list, and see skip reasons, warnings, and the final import plan.',
       ),
       step(
         'Импортируйте',

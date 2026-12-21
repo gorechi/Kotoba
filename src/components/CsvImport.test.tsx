@@ -454,13 +454,14 @@ describe('CsvImport: чтения кандзи', () => {
 
   it('не создаёт пустые чтения из пустых колонок', async () => {
     await uploadCsv(
-      'front,meaning,readingKana,readingTranscription\n漢字,иероглифы,,\n',
+      'front,meaning,readingKana,readingTranscription\n水,вода,,\n',
       'kanji',
     )
     mapField('data.fieldFrontKanji', 'front')
     mapField('data.fieldMeaning', 'meaning')
     mapField('data.fieldReadingKana', 'readingKana')
     mapField('data.fieldReadingTranscription', 'readingTranscription')
+    fireEvent.click(screen.getByLabelText('data.autofill'))
 
     const next = await finishImport()
     expect(next.cards[0].readings).toEqual([])
@@ -1153,5 +1154,210 @@ describe('CsvImport: отмена импорта и страховочная к�
     await waitFor(() => expect(store.update).toHaveBeenCalled())
     expect(backupBeforeImport).toHaveBeenCalledTimes(1)
     expect(getImportSnapshot()).not.toBeNull()
+  })
+})
+
+describe('CsvImport: валидация строк', () => {
+  it('объясняет пропуск двух кандзи в шаблоне кандзи', async () => {
+    await uploadCsv('front,meaning\n漢字,иероглифы\n', 'kanji')
+
+    await waitFor(() => {
+      expect(screen.getByText('data.validation.kanjiSingle')).toBeTruthy()
+    })
+    expect(document.querySelector('.import-preview-issue.is-error')).toBeTruthy()
+    await waitFor(
+      () => {
+        expect(screen.getByText('data.previewSummaryErrors(1)')).toBeTruthy()
+      },
+      { timeout: 10000 },
+    )
+    expect(screen.getByText('data.previewWillSkip(1)')).toBeTruthy()
+
+    await clickContinue()
+    await waitFor(() => {
+      expect(screen.getByText('data.importNoCards')).toBeTruthy()
+    })
+    expect(store.update).not.toHaveBeenCalled()
+  })
+
+  it('показывает причину неверной вежливости и не сохраняет строку', async () => {
+    await uploadCsv(
+      'front,meaning,politeness\nこんにちは,привет,formal\n',
+      'phrase',
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('data.validation.politenessInvalid')).toBeTruthy()
+    })
+    await clickContinue()
+    await waitFor(() => {
+      expect(screen.getByText('data.importNoCards')).toBeTruthy()
+    })
+    expect(store.update).not.toHaveBeenCalled()
+  })
+
+  it('предупреждает о непохожем на кану написании, но не блокирует импорт', async () => {
+    await uploadCsv('front,meaning\nabc,letters\n', 'kana')
+
+    await waitFor(() => {
+      expect(screen.getByText('data.validation.kanaFrontNotKana')).toBeTruthy()
+    })
+    expect(
+      document.querySelector('.import-preview-issue.is-warning'),
+    ).toBeTruthy()
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      template: 'kana',
+      front: 'abc',
+      meaning: 'letters',
+    })
+  })
+
+  it('считает новые строки, дубликаты, ошибки и план импорта', async () => {
+    const existing = makeCard({
+      id: 'water',
+      deckId: 'deck-1',
+      template: 'word',
+      front: '水',
+      reading: 'mizu',
+      meaning: 'вода',
+    })
+    store.data = makeData({
+      decks: [makeDeck({ id: 'deck-1', defaultTemplate: 'word' })],
+      cards: [existing],
+    })
+    await uploadCsv(
+      'front,meaning\n水,вода\n火,огонь\n木,\n風,ветер\n',
+      'word',
+    )
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('data.previewSummaryDuplicates(1)')).toBeTruthy()
+      },
+      { timeout: 10000 },
+    )
+    expect(screen.getByText('data.previewSummaryNew(2)')).toBeTruthy()
+    expect(screen.getByText('data.previewSummaryErrors(1)')).toBeTruthy()
+    expect(screen.getByText('data.previewWillAdd(2)')).toBeTruthy()
+    expect(screen.getByText('data.previewWillUpdate(0)')).toBeTruthy()
+    expect(screen.getByText('data.previewWillSkip(2)')).toBeTruthy()
+    expect(
+      screen.getByText('data.validation.meaningRequired: 1'),
+    ).toBeTruthy()
+
+    chooseSelect(
+      screen.getAllByLabelText('data.duplicateAction')[0],
+      'data.duplicateUpdate',
+    )
+    expect(screen.getByText('data.previewWillUpdate(1)')).toBeTruthy()
+    expect(screen.getByText('data.previewWillSkip(1)')).toBeTruthy()
+  })
+})
+
+describe('CsvImport: полный предпросмотр', () => {
+  it('фильтрует строки по статусу и ищет по содержимому', async () => {
+    const existing = makeCard({
+      id: 'water',
+      deckId: 'deck-1',
+      template: 'word',
+      front: '水',
+      reading: 'mizu',
+      meaning: 'вода',
+    })
+    store.data = makeData({
+      decks: [makeDeck({ id: 'deck-1', defaultTemplate: 'word' })],
+      cards: [existing],
+    })
+    await uploadCsv(
+      'front,meaning\n水,вода\n火,огонь\n木,\n風,ветер\n',
+      'word',
+    )
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('data.previewSummaryDuplicates(1)')).toBeTruthy()
+      },
+      { timeout: 10000 },
+    )
+    const bodyRows = () =>
+      document.querySelectorAll('.import-preview-row:not(.import-preview-row--head)')
+    expect(bodyRows()).toHaveLength(4)
+
+    fireEvent.click(screen.getByRole('button', { name: 'data.previewFilterErrors' }))
+    expect(bodyRows()).toHaveLength(1)
+    expect(
+      document.querySelector('.import-preview-card')?.textContent,
+    ).toContain('data.validation.meaningRequired')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'data.previewFilterDuplicates' }),
+    )
+    expect(bodyRows()).toHaveLength(1)
+    expect(document.querySelector('.import-preview-duplicate')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'data.previewFilterNew' }))
+    expect(bodyRows()).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'data.previewFilterAll' }))
+    const search = screen.getByLabelText('data.previewSearch')
+    fireEvent.change(search, { target: { value: 'огонь' } })
+    expect(bodyRows()).toHaveLength(1)
+    expect(document.querySelector('.import-preview-card')?.textContent).toContain(
+      'огонь',
+    )
+
+    fireEvent.change(search, { target: { value: 'нет такого' } })
+    expect(screen.getByText('data.previewNoMatches')).toBeTruthy()
+    expect(bodyRows()).toHaveLength(0)
+  })
+
+  it('показывает поля фразы в предпросмотре', async () => {
+    await uploadCsv(
+      'front,meaning,literal,situation,expectedResponse,politeness\nお疲れ様です,спасибо,дословно,после работы,お疲れ様です,polite\n',
+      'phrase',
+    )
+    await waitFor(() => {
+      expect(document.querySelector('.import-preview-card')).toBeTruthy()
+    })
+    const text = document.querySelector('.import-preview-card')?.textContent ?? ''
+    expect(text).toContain('data.fieldLiteral')
+    expect(text).toContain('дословно')
+    expect(text).toContain('data.fieldSituation')
+    expect(text).toContain('после работы')
+    expect(text).toContain('data.fieldExpectedResponse')
+    expect(text).toContain('data.fieldPoliteness')
+  })
+
+  it('листает файл из 100+ строк', async () => {
+    const alphabet =
+      'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'
+    const lines = Array.from(
+      { length: 101 },
+      (_, index) =>
+        `${alphabet[Math.floor(index / alphabet.length)]}${alphabet[index % alphabet.length]},значение ${index + 1}`,
+    )
+    await uploadCsv(`front,meaning\n${lines.join('\n')}\n`, 'kana')
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('data.previewPageInfo(1,6)')).toBeTruthy()
+      },
+      { timeout: 10000 },
+    )
+    const bodyRows = () =>
+      document.querySelectorAll('.import-preview-row:not(.import-preview-row--head)')
+    expect(bodyRows()).toHaveLength(20)
+
+    for (let step = 0; step < 5; step += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'data.previewNext' }))
+    }
+    expect(screen.getByText('data.previewPageInfo(6,6)')).toBeTruthy()
+    const lastPageRows = [...bodyRows()]
+    expect(lastPageRows).toHaveLength(1)
+    expect(
+      lastPageRows[0].querySelector('.import-preview-index')?.textContent,
+    ).toBe('101')
   })
 })

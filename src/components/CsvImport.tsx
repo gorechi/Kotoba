@@ -132,6 +132,35 @@ interface ImportNotice {
   undo?: boolean
 }
 
+type QueueStatus = 'pending' | 'active' | 'imported' | 'error'
+
+interface ImportFileSettings {
+  template: CardTemplate
+  encodingMode: DelimitedEncoding
+  delimiterMode: 'auto' | Delimiter
+  hasHeader: boolean
+  autofillEnabled: boolean
+}
+
+interface ImportQueueItem {
+  id: string
+  name: string
+  bytes: Uint8Array
+  rowsCount: number
+  status: QueueStatus
+  error?: string
+  settings: ImportFileSettings
+  mapping?: Partial<Record<ImportField, number>>
+  autoMapped?: ImportField[]
+}
+
+const QUEUE_STATUS_KEYS: Record<QueueStatus, string> = {
+  pending: 'data.queueStatusPending',
+  active: 'data.queueStatusActive',
+  imported: 'data.queueStatusImported',
+  error: 'data.queueStatusError',
+}
+
 interface UpdateOptions {
   readingMode: MergeMode
   tagMode: MergeMode
@@ -286,6 +315,26 @@ function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value
 }
 
+function countRowsForBytes(
+  bytes: Uint8Array,
+  settings: ImportFileSettings,
+): number {
+  try {
+    const text = decodeDelimitedBytes(bytes, settings.encodingMode).text
+    if (!text.trim()) return 0
+    const delimiter =
+      settings.delimiterMode === 'auto'
+        ? detectDelimiter(text)
+        : settings.delimiterMode
+    const rows = parseDelimited(text, delimiter).filter((row) =>
+      row.some((cell) => cell.trim() !== ''),
+    )
+    return Math.max(0, rows.length - (settings.hasHeader && rows.length ? 1 : 0))
+  } catch {
+    return 0
+  }
+}
+
 export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }) {
   const { data, update, trackWork, replaceData } = useStore()
   const { t } = useI18n()
@@ -295,6 +344,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
 
   const [template, setTemplate] = useState<CardTemplate>(initialTemplate)
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null)
+  const [queue, setQueue] = useState<ImportQueueItem[]>([])
+  const [activeQueueId, setActiveQueueId] = useState<string | null>(null)
+  const [pasteText, setPasteText] = useState('')
   const [encodingMode, setEncodingMode] = useState<DelimitedEncoding>('auto')
   const [delimiterMode, setDelimiterMode] = useState<'auto' | Delimiter>('auto')
   const [hasHeader, setHasHeader] = useState(true)
@@ -393,6 +445,40 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   }, [file, fileText, delimiter, hasHeader])
 
   useEffect(() => {
+    if (!activeQueueId) return
+    setQueue((current) => {
+      const index = current.findIndex((item) => item.id === activeQueueId)
+      if (index < 0) return current
+      const item = current[index]
+      const next = current.slice()
+      next[index] = {
+        ...item,
+        settings: {
+          template,
+          encodingMode,
+          delimiterMode,
+          hasHeader,
+          autofillEnabled,
+        },
+        mapping: { ...mapping },
+        autoMapped: [...autoMappedFields],
+        rowsCount: table.rows.length,
+      }
+      return next
+    })
+  }, [
+    activeQueueId,
+    template,
+    encodingMode,
+    delimiterMode,
+    hasHeader,
+    autofillEnabled,
+    mapping,
+    autoMappedFields,
+    table.rows.length,
+  ])
+
+  useEffect(() => {
     if (targetMode !== 'existing') return
     if (!existingDecks.length) {
       setTargetMode('new')
@@ -488,63 +574,278 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
     }
   }
 
-  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const selected = event.target.files?.[0]
-    event.target.value = ''
-    if (!selected) return
+  const baseQueueSettings = (): ImportFileSettings => ({
+    template,
+    encodingMode: 'auto',
+    delimiterMode: 'auto',
+    hasHeader: false,
+    autofillEnabled,
+  })
 
-    setError(null)
-    setNotice(null)
-    setBackupFailed(false)
-
-    const extension = selected.name.split('.').pop()?.toLowerCase()
-    if (extension !== 'csv' && extension !== 'tsv') {
-      setError(t('data.fileTypeError'))
-      return
-    }
-
+  const makeQueueItemFromBytes = (
+    name: string,
+    bytes: Uint8Array,
+  ): ImportQueueItem => {
+    const baseSettings = baseQueueSettings()
     try {
-      const bytes = new Uint8Array(await selected.arrayBuffer())
       const decodedFile = decodeDelimitedBytes(bytes)
       if (!decodedFile.text.trim()) {
-        setError(t('data.fileEmpty'))
-        return
+        return {
+          id: uid('import'),
+          name,
+          bytes,
+          rowsCount: 0,
+          status: 'error',
+          error: t('data.fileEmpty'),
+          settings: baseSettings,
+        }
       }
-
       const detectedDelimiter = detectDelimiter(decodedFile.text)
       const rows = parseDelimited(decodedFile.text, detectedDelimiter).filter(
         (row) => row.some((cell) => cell.trim() !== ''),
       )
       const detectedHeader = detectHeaderRow(rows)
-      const initialMapping = detectedHeader
-        ? autoMapColumns(template, rows[0] ?? [])
-        : { mapping: {}, autoFields: [] }
-
-      setFile({ name: selected.name, bytes })
-      setEncodingMode('auto')
-      setDelimiterMode('auto')
-      setHasHeader(detectedHeader)
-      setMapping(initialMapping.mapping)
-      setAutoMappedFields(initialMapping.autoFields)
-      setTargetMode('new')
-      setTargetDeckId('')
-      setPreviewFilter('all')
-      setPreviewQuery('')
-      setPreviewPage(1)
-      setReadingUpdateMode('merge')
-      setTagUpdateMode('merge')
-      setObservedFormsUpdateMode('merge')
-      setUpdateTemplate(false)
-      setNewDeckName(
-        selected.name.replace(/\.[^.]+$/, '').trim() || t('data.untitledDeck'),
-      )
-      scrollToTop()
+      const settings: ImportFileSettings = {
+        ...baseSettings,
+        hasHeader: detectedHeader,
+      }
+      return {
+        id: uid('import'),
+        name,
+        bytes,
+        rowsCount: Math.max(
+          0,
+          rows.length - (detectedHeader && rows.length ? 1 : 0),
+        ),
+        status: 'pending',
+        settings,
+      }
     } catch {
-      setError(t('data.fileReadError'))
+      return {
+        id: uid('import'),
+        name,
+        bytes,
+        rowsCount: 0,
+        status: 'error',
+        error: t('data.fileReadError'),
+        settings: baseSettings,
+      }
     }
   }
 
+  const activateQueueItem = (item: ImportQueueItem) => {
+    const settings = item.settings
+    setTemplate(settings.template)
+    setEncodingMode(settings.encodingMode)
+    setDelimiterMode(settings.delimiterMode)
+    setHasHeader(settings.hasHeader)
+    setAutofillEnabled(settings.autofillEnabled)
+
+    let initialMapping: CsvMappingResult
+    if (item.mapping && item.autoMapped) {
+      initialMapping = {
+        mapping: { ...item.mapping },
+        autoFields: [...item.autoMapped],
+      }
+    } else {
+      let text = ''
+      try {
+        text = decodeDelimitedBytes(item.bytes, settings.encodingMode).text
+      } catch {
+        text = ''
+      }
+      if (settings.hasHeader && text) {
+        const effectiveDelimiter =
+          settings.delimiterMode === 'auto'
+            ? detectDelimiter(text)
+            : settings.delimiterMode
+        const rows = parseDelimited(text, effectiveDelimiter).filter((row) =>
+          row.some((cell) => cell.trim() !== ''),
+        )
+        initialMapping = autoMapColumns(settings.template, rows[0] ?? [])
+      } else {
+        initialMapping = { mapping: {}, autoFields: [] }
+      }
+    }
+
+    setFile({ name: item.name, bytes: item.bytes })
+    setMapping(initialMapping.mapping)
+    setAutoMappedFields(initialMapping.autoFields)
+    setTargetMode('new')
+    setTargetDeckId('')
+    setPreviewFilter('all')
+    setPreviewQuery('')
+    setPreviewPage(1)
+    setReadingUpdateMode('merge')
+    setTagUpdateMode('merge')
+    setObservedFormsUpdateMode('merge')
+    setUpdateTemplate(false)
+    setRowActions({})
+    setNewDeckName(
+      item.name.replace(/\.[^.]+$/, '').trim() || t('data.untitledDeck'),
+    )
+    setError(null)
+    setBackupFailed(false)
+    scrollToTop()
+  }
+
+  const addQueueItems = (items: ImportQueueItem[]) => {
+    const first = items.find((item) => item.status === 'pending')
+    setQueue((current) => {
+      const base =
+        !file &&
+        current.length > 0 &&
+        current.every(
+          (item) => item.status === 'imported' || item.status === 'error',
+        )
+          ? []
+          : current
+      return [
+        ...base,
+        ...items.map((item) =>
+          first && item.id === first.id
+            ? { ...item, status: 'active' as const }
+            : item,
+        ),
+      ]
+    })
+    if (first) {
+      setActiveQueueId(first.id)
+      activateQueueItem(first)
+    }
+  }
+
+  const handleFiles = async (selectedFiles: File[]) => {
+    if (selectedFiles.length === 0) return
+    setError(null)
+    setNotice(null)
+    setBackupFailed(false)
+
+    const items: ImportQueueItem[] = []
+    for (const selected of selectedFiles) {
+      const extension = selected.name.split('.').pop()?.toLowerCase()
+      if (extension !== 'csv' && extension !== 'tsv') {
+        items.push({
+          id: uid('import'),
+          name: selected.name,
+          bytes: new Uint8Array(),
+          rowsCount: 0,
+          status: 'error',
+          error: t('data.fileTypeError'),
+          settings: baseQueueSettings(),
+        })
+        continue
+      }
+      try {
+        const bytes = new Uint8Array(await selected.arrayBuffer())
+        const item = makeQueueItemFromBytes(selected.name, bytes)
+        items.push(item)
+      } catch {
+        items.push({
+          id: uid('import'),
+          name: selected.name,
+          bytes: new Uint8Array(),
+          rowsCount: 0,
+          status: 'error',
+          error: t('data.fileReadError'),
+          settings: baseQueueSettings(),
+        })
+      }
+    }
+
+    if (selectedFiles.length === 1 && items[0].status === 'error') {
+      setError(items[0].error ?? t('data.fileReadError'))
+      return
+    }
+    addQueueItems(items)
+  }
+
+  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files ?? [])
+    event.target.value = ''
+    await handleFiles(selected)
+  }
+
+  const handlePastedText = (raw: string) => {
+    const text = raw.trim()
+    if (!text) {
+      setError(t('data.fileEmpty'))
+      return
+    }
+    setError(null)
+    setNotice(null)
+    setBackupFailed(false)
+    const bytes = new TextEncoder().encode(raw)
+    let name = t('data.pastedName')
+    if (queue.some((item) => item.name === name)) {
+      let suffix = 2
+      while (queue.some((item) => item.name === `${name} ${suffix}`)) {
+        suffix += 1
+      }
+      name = `${name} ${suffix}`
+    }
+    const item = makeQueueItemFromBytes(name, bytes)
+    if (item.status === 'error') {
+      setError(item.error ?? t('data.fileReadError'))
+      return
+    }
+    addQueueItems([item])
+    setPasteText('')
+  }
+
+  const openQueueItem = (item: ImportQueueItem) => {
+    if (item.status !== 'pending' || busy) return
+    setQueue((current) =>
+      current.map((entry) => {
+        if (entry.id === item.id) return { ...entry, status: 'active' }
+        if (entry.status === 'active') return { ...entry, status: 'pending' }
+        return entry
+      }),
+    )
+    setActiveQueueId(item.id)
+    activateQueueItem(item)
+  }
+
+  const applySettingsToQueue = () => {
+    if (!activeQueueId) return
+    const settings: ImportFileSettings = {
+      template,
+      encodingMode,
+      delimiterMode,
+      hasHeader,
+      autofillEnabled,
+    }
+    setQueue((current) =>
+      current.map((item) => {
+        if (item.id === activeQueueId || item.status !== 'pending') return item
+        return {
+          ...item,
+          settings,
+          rowsCount: item.bytes.length
+            ? countRowsForBytes(item.bytes, settings)
+            : 0,
+          mapping: undefined,
+          autoMapped: undefined,
+        }
+      }),
+    )
+  }
+
   const reset = () => {
+    if (activeQueueId) {
+      if (queue.length <= 1) {
+        setQueue([])
+      } else {
+        setQueue((current) =>
+          current.map((item) =>
+            item.id === activeQueueId
+              ? { ...item, status: 'pending' }
+              : item,
+          ),
+        )
+      }
+    }
+    setActiveQueueId(null)
     setFile(null)
     setEncodingMode('auto')
     setMapping({})
@@ -1701,17 +2002,149 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
       }),
       undo: true,
     })
-    setFile(null)
-    setMapping({})
-    setAutoMappedFields([])
-    setRowActions({})
+
+    if (activeQueueId) {
+      const nextPending = queue.find(
+        (item) => item.id !== activeQueueId && item.status === 'pending',
+      )
+      if (nextPending) {
+        setQueue((current) =>
+          current.map((item) => {
+            if (item.id === activeQueueId) {
+              return { ...item, status: 'imported' as const }
+            }
+            if (item.id === nextPending.id) {
+              return { ...item, status: 'active' as const }
+            }
+            return item
+          }),
+        )
+        setActiveQueueId(nextPending.id)
+        activateQueueItem(nextPending)
+      } else {
+        setQueue((current) => {
+          const updated = current.map((item) =>
+            item.id === activeQueueId
+              ? { ...item, status: 'imported' as const }
+              : item,
+          )
+          return updated.some((item) => item.id !== activeQueueId)
+            ? updated
+            : []
+        })
+        setActiveQueueId(null)
+        setFile(null)
+        setMapping({})
+        setAutoMappedFields([])
+        setRowActions({})
+      }
+    } else {
+      setFile(null)
+      setMapping({})
+      setAutoMappedFields([])
+      setRowActions({})
+    }
     setBusy(false)
   }
+
+  const noticeElement = notice ? (
+    <div className="notice import-notice" role="status">
+      <Icon name="check" size={15} />
+      <span className="import-notice-text">{notice.text}</span>
+      {notice.undo && importSnapshot && (
+        <button type="button" className="import-notice-undo" onClick={undoImport}>
+          <Icon name="rotate" size={14} />
+          {t('settings.undoImport')}
+        </button>
+      )}
+      <button
+        type="button"
+        className="notice-close"
+        aria-label={t('common.close')}
+        onClick={() => setNotice(null)}
+      >
+        <Icon name="x" size={14} />
+      </button>
+    </div>
+  ) : null
+
+  const importedQueueCount = queue.filter(
+    (item) => item.status === 'imported' || item.status === 'error',
+  ).length
+  const queuePanel =
+    queue.length > 0 && (queue.length > 1 || !file) ? (
+      <section className="data-queue">
+        <div className="data-queue-head">
+          <div>
+            <strong>{t('data.queueTitle')}</strong>
+            <span>
+              {t('data.queueProgress', {
+                done: importedQueueCount,
+                total: queue.length,
+              })}
+            </span>
+          </div>
+          <div className="data-queue-actions">
+            {activeQueueId && queue.length > 1 && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={applySettingsToQueue}
+                disabled={busy}
+              >
+                {t('data.queueApplyAll')}
+              </button>
+            )}
+            {!file && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={() => {
+                  setQueue([])
+                  setActiveQueueId(null)
+                }}
+              >
+                {t('data.queueClear')}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="data-queue-list">
+          {queue.map((item) => (
+            <div
+              className={`data-queue-item is-${item.status}`}
+              key={item.id}
+            >
+              <div className="data-queue-item-main">
+                <strong>{item.name}</strong>
+                <span>
+                  {item.error
+                    ? item.error
+                    : t('data.rowsCount', { n: item.rowsCount })}{' '}
+                  · {t(QUEUE_STATUS_KEYS[item.status])}
+                </span>
+              </div>
+              {item.status === 'pending' && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  onClick={() => openQueueItem(item)}
+                  disabled={busy}
+                >
+                  {t('data.queueOpen')}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    ) : null
 
   const hiddenInput = (
     <input
       ref={fileRef}
       type="file"
+      multiple
       accept=".csv,.tsv,text/csv,text/tab-separated-values"
       hidden
       onChange={(event) => void handleFile(event)}
@@ -1742,30 +2175,34 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             <span className="hint">{t('data.fileHint')}</span>
           </div>
 
-          {notice && (
-            <div className="notice import-notice" role="status">
-              <Icon name="check" size={15} />
-              <span className="import-notice-text">{notice.text}</span>
-              {notice.undo && importSnapshot && (
-                <button
-                  type="button"
-                  className="import-notice-undo"
-                  onClick={undoImport}
-                >
-                  <Icon name="rotate" size={14} />
-                  {t('settings.undoImport')}
-                </button>
-              )}
-              <button
-                type="button"
-                className="notice-close"
-                aria-label={t('common.close')}
-                onClick={() => setNotice(null)}
-              >
-                <Icon name="x" size={14} />
-              </button>
-            </div>
-          )}
+          <div className="data-paste-zone">
+            <label htmlFor="data-paste-input">{t('data.pasteLabel')}</label>
+            <textarea
+              id="data-paste-input"
+              className="data-paste-input"
+              value={pasteText}
+              rows={2}
+              placeholder={t('data.pastePlaceholder')}
+              onChange={(event) => setPasteText(event.target.value)}
+              onPaste={(event) => {
+                const pasted = event.clipboardData?.getData('text/plain') ?? ''
+                if (!pasted.trim()) return
+                event.preventDefault()
+                handlePastedText(pasted)
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-ghost btn-small"
+              onClick={() => handlePastedText(pasteText)}
+              disabled={!pasteText.trim()}
+            >
+              {t('data.pasteButton')}
+            </button>
+          </div>
+
+          {queuePanel}
+          {noticeElement}
           {error && <p className="form-error">{error}</p>}
 
           <p className="hint">{t('data.importHint')}</p>
@@ -1794,6 +2231,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
             {t('data.back')}
           </button>
         </div>
+
+        {queuePanel}
+        {noticeElement}
 
         <div className="data-file-options">
           <div className="data-option">

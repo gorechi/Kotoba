@@ -116,7 +116,7 @@ export const HELP_ES: Record<string, string> = {
   "Use UTF-8 and one card per row. Importing the same file twice creates duplicates, so check the list before uploading.": "Usa UTF-8 y una tarjeta por fila. Importar el mismo archivo dos veces crea duplicados, así que revisa la lista antes de subirlo.",
   "Choose the Words or Kanji tab. The tab sets the default template; you can choose another template after uploading the file.": "Elige la pestaña Palabras o Kanji. La pestaña fija la plantilla por defecto; puedes elegir otra plantilla después de subir el archivo.",
   "Choose a file": "Elige un archivo",
-  "Only “.csv” and “.tsv” files are supported. If the first row contains column names, enable “First row contains headers”.": "Solo se admiten archivos “.csv” y “.tsv”. Si la primera fila contiene nombres de columna, activa “La primera fila contiene encabezados”.",
+  "Only “.csv” and “.tsv” files are supported. If the first row contains column names, enable “First row contains headers”. You can choose several files at once or paste a table from the clipboard.": "Solo se admiten archivos “.csv” y “.tsv”. Si la primera fila contiene nombres de columna, activa “La primera fila contiene encabezados”. Puedes elegir varios archivos a la vez o pegar una tabla del portapapeles.",
   "Check the delimiter": "Comprueba el delimitador",
   "The delimiter is usually detected automatically. If not, choose comma, semicolon, or tab.": "El delimitador suele detectarse automáticamente. Si no es así, elige coma, punto y coma o tabulador.",
   "Choose a deck": "Elige un mazo",

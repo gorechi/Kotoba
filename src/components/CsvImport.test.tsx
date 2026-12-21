@@ -1361,3 +1361,160 @@ describe('CsvImport: полный предпросмотр', () => {
     ).toBe('101')
   })
 })
+
+describe('CsvImport: буфер обмена и несколько файлов', () => {
+  async function uploadFiles(
+    files: Array<{ name: string; content: string }>,
+    template: CardTemplate = 'word',
+  ): Promise<ReturnType<typeof render>> {
+    const view = render(<CsvImport initialTemplate={template} />)
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, {
+      target: {
+        files: files.map(
+          (file) =>
+            new File([file.content], file.name, {
+              type: file.name.endsWith('.tsv')
+                ? 'text/tab-separated-values'
+                : 'text/csv',
+            }),
+        ),
+      },
+    })
+    await waitFor(() => {
+      expect(screen.getByLabelText('data.template')).toBeTruthy()
+    })
+    return view
+  }
+
+  it('вставляет таблицу из буфера и разбирает кавычки с переводом строки', async () => {
+    render(<CsvImport initialTemplate="word" />)
+    const pasteField = screen.getByLabelText('data.pasteLabel')
+    fireEvent.paste(pasteField, {
+      clipboardData: {
+        getData: () => 'front\tmeaning\n水\t"вода\nи лёд"\n火\tогонь\n',
+      },
+    })
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('data.template')).toBeTruthy()
+    })
+    const next = await finishImport()
+    expect(next.cards).toHaveLength(2)
+    expect(next.cards[0]).toMatchObject({
+      front: '水',
+      meaning: 'вода\nи лёд',
+    })
+    expect(next.cards[1]).toMatchObject({
+      front: '火',
+      meaning: 'огонь',
+    })
+  })
+
+  it('обрабатывает несколько файлов по очереди и показывает статусы', async () => {
+    await uploadFiles([
+      {
+        name: 'first.csv',
+        content: 'front,meaning\n水,вода\n火,огонь\n',
+      },
+      {
+        name: 'second.csv',
+        content: 'front,meaning\n木,дерево\n',
+      },
+    ])
+
+    const queueText = () =>
+      document.querySelector('.data-queue')?.textContent ?? ''
+    expect(queueText()).toContain('first.csv')
+    expect(queueText()).toContain('second.csv')
+    expect(queueText()).toContain('data.queueStatusActive')
+    expect(queueText()).toContain('data.queueStatusPending')
+    expect(queueText()).toContain('data.rowsCount(2)')
+    expect(queueText()).toContain('data.rowsCount(1)')
+
+    const firstNext = await finishImport()
+    expect(firstNext.cards.map((card) => card.front)).toEqual(['水', '火'])
+
+    await waitFor(() => {
+      expect(
+        document.querySelector('.data-file-meta--mapping')?.textContent,
+      ).toContain('second.csv')
+    })
+    expect(queueText()).toContain('data.queueStatusImported')
+    expect(queueText()).toContain('data.queueStatusActive')
+
+    const continueButton = screen.getByRole('button', {
+      name: 'data.continue',
+    }) as HTMLButtonElement
+    await waitFor(
+      () => {
+        expect(continueButton.disabled).toBe(false)
+      },
+      { timeout: 10000 },
+    )
+    fireEvent.click(continueButton)
+    await waitFor(() => expect(store.update).toHaveBeenCalledTimes(2))
+    const secondUpdater = store.update.mock.calls[1][0] as (
+      current: AppData,
+    ) => AppData
+    const secondNext = secondUpdater(store.data)
+    expect(secondNext.cards.map((card) => card.front)).toEqual(['木'])
+
+    await waitFor(() => {
+      expect(screen.getByText('data.queueProgress(2,2)')).toBeTruthy()
+    })
+    expect(queueText()).toContain('data.queueStatusImported')
+
+    fireEvent.click(screen.getByText('data.queueClear'))
+    expect(screen.queryByText('data.queueTitle')).toBeNull()
+  })
+
+  it('сохраняет остальные файлы очереди при ошибке одного из них', async () => {
+    await uploadFiles([
+      { name: 'broken.txt', content: 'not a table' },
+      { name: 'good.csv', content: 'front,meaning\n水,вода\n' },
+    ])
+
+    const queueText = document.querySelector('.data-queue')?.textContent ?? ''
+    expect(queueText).toContain('broken.txt')
+    expect(queueText).toContain('data.fileTypeError')
+    expect(queueText).toContain('data.queueStatusError')
+    expect(
+      document.querySelector('.data-file-meta--mapping')?.textContent,
+    ).toContain('good.csv')
+
+    const next = await finishImport()
+    expect(next.cards.map((card) => card.front)).toEqual(['水'])
+  })
+
+  it('позволяет изменить настройки отдельного файла и применить их ко всей очереди', async () => {
+    await uploadFiles(
+      [
+        { name: 'first.csv', content: 'front,meaning\n水,вода\n' },
+        { name: 'second.csv', content: 'front,meaning\n火,огонь\n' },
+      ],
+      'word',
+    )
+
+    chooseSelect(screen.getByLabelText('data.template'), 'verb')
+    fireEvent.click(screen.getByText('data.queueOpen'))
+    await waitFor(() => {
+      expect(
+        document.querySelector('.data-file-meta--mapping')?.textContent,
+      ).toContain('second.csv')
+    })
+    expect(screen.getByLabelText('data.template').textContent).toContain('word')
+
+    chooseSelect(screen.getByLabelText('data.template'), 'adjective')
+    fireEvent.click(screen.getByText('data.queueApplyAll'))
+    fireEvent.click(screen.getByText('data.queueOpen'))
+    await waitFor(() => {
+      expect(
+        document.querySelector('.data-file-meta--mapping')?.textContent,
+      ).toContain('first.csv')
+    })
+    expect(screen.getByLabelText('data.template').textContent).toContain(
+      'adjective',
+    )
+  })
+})

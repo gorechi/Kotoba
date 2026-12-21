@@ -488,8 +488,8 @@ export const HELP_GUIDES: HelpGuide[] = [
       step(
         'Выберите файл',
         'Choose a file',
-        'Поддерживаются только «.csv» и «.tsv». Если первая строка — названия столбцов, включите «Первая строка — заголовок».',
-        'Only “.csv” and “.tsv” files are supported. If the first row contains column names, enable “First row contains headers”.',
+        'Поддерживаются только «.csv» и «.tsv». Если первая строка — названия столбцов, включите «Первая строка — заголовок». Можно выбрать сразу несколько файлов или вставить таблицу из буфера.',
+        'Only “.csv” and “.tsv” files are supported. If the first row contains column names, enable “First row contains headers”. You can choose several files at once or paste a table from the clipboard.',
       ),
       step(
         'Проверьте разделитель',

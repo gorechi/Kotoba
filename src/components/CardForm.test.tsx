@@ -611,6 +611,9 @@ describe('CardForm', () => {
     expect(
       deckTrigger.closest('.field')?.classList.contains('is-required'),
     ).toBe(true)
+    const subtitle = nested.querySelector('.modal-head p')
+    expect(subtitle).toBeTruthy()
+    expect(subtitle?.textContent).toBe('\u00A0')
 
     fireEvent.change(within(nested).getByLabelText('kanjiForm.meaning'), {
       target: { value: 'вода' },
@@ -628,6 +631,9 @@ describe('CardForm', () => {
     expect(options).not.toContain('Глаголы')
 
     fireEvent.click(screen.getByText('Кандзи'))
+    expect(nested.querySelector('.modal-head p')?.textContent).toContain(
+      'kanjiForm.subtitle',
+    )
     fireEvent.click(within(nested).getByText('kanjiForm.add'))
 
     await waitFor(() => expect(store.update).toHaveBeenCalled())

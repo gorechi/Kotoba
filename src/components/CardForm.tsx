@@ -1477,7 +1477,9 @@ export function CardForm({
             ? t(isKanji ? 'kanjiForm.subtitle' : 'cardForm.subtitle', {
                 name: deckTitle(deck, t),
               })
-            : undefined
+            : allowDeckChange && !card
+              ? '\u00A0'
+              : undefined
         }
         onClose={onClose}
         wide

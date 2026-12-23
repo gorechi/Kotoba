@@ -16,6 +16,7 @@ import { Icon } from './components/Icon'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Onboarding } from './components/Onboarding'
 import { ContextMenu } from './components/ContextMenu'
+import { TooltipLayer } from './components/TooltipLayer'
 import { Tour } from './components/Tour'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { Home } from './pages/Home'
@@ -684,6 +685,7 @@ export default function App() {
         <I18nProvider>
           <Shell />
           <ContextMenu />
+          <TooltipLayer />
         </I18nProvider>
       </StoreProvider>
     </ErrorBoundary>

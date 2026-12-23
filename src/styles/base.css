@@ -61,8 +61,8 @@
   --heat-2: #2f6a42;
   --heat-3: #46955c;
   --heat-4: #6fc182;
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.4), 0 0 24px rgba(243, 238, 230, 0.12);
-  --shadow-md: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 40px rgba(243, 238, 230, 0.18);
+  --shadow-sm: 0 0 0 0 transparent;
+  --shadow-md: 0 0 0 0 transparent;
 }
 
 /* ============================================================

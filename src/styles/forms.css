@@ -581,7 +581,7 @@
 
 [data-theme='dark'] .kana-popover,
 [data-theme='dark'] .reading-hint {
-  box-shadow: var(--shadow-md);
+  box-shadow: none;
 }
 
 .kana-popover {

@@ -796,6 +796,10 @@ function normalizeSettings(raw: unknown): Settings {
       if (value === 0) return 0
       return clamp(value, 1, MAX_TRASH_RETENTION_DAYS)
     })(),
+    lastDeckId:
+      typeof raw.lastDeckId === 'string' && raw.lastDeckId.trim()
+        ? raw.lastDeckId.trim()
+        : undefined,
   }
 }
 

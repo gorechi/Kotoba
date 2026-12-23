@@ -329,8 +329,10 @@ export interface Settings {
   autoBackup: AutoBackupFrequency
   /** Своя папка для автоматических копий; null — стандартная папка приложения. */
   backupFolder: string | null
-  /** Сколько дней хранить корзину; 0 — не удалять автоматически. */
+  /** Сколько дней хранить корзину; 0 - не удалять автоматически. */
   trashRetentionDays: number
+  /** ID колоды, изучение которой запускали последней (необязательное поле). */
+  lastDeckId?: string
 }
 
 /** Удалённая карточка, которую можно восстановить. */
@@ -510,6 +512,12 @@ export interface KotobaApi {
   savePartsSync: (parts: unknown) => boolean
   exportData: (
     data: unknown,
+    title?: string,
+    filename?: string,
+  ) => Promise<string | null>
+  /** Сохраняет готовый текст (например, CSV) через диалог файла. */
+  exportText?: (
+    text: string,
     title?: string,
     filename?: string,
   ) => Promise<string | null>

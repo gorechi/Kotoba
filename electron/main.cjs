@@ -297,6 +297,21 @@ ipcMain.handle('data:export', async (_event, data, title, filename) => {
   return result.filePath
 })
 
+ipcMain.handle('data:export-text', async (_event, text, title, filename) => {
+  const requested =
+    typeof filename === 'string' && filename.trim()
+      ? path.basename(filename.trim())
+      : `kotoba-export-${new Date().toISOString().slice(0, 10)}.csv`
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: typeof title === 'string' && title ? title : undefined,
+    defaultPath: path.join(app.getPath('documents'), requested),
+    filters: [{ name: 'CSV', extensions: ['csv'] }],
+  })
+  if (result.canceled || !result.filePath) return null
+  fs.writeFileSync(result.filePath, String(text ?? ''), 'utf8')
+  return result.filePath
+})
+
 ipcMain.handle('data:import', async (_event, title) => {
   const result = await dialog.showOpenDialog(mainWindow, {
     title: typeof title === 'string' && title ? title : undefined,

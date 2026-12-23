@@ -1365,6 +1365,10 @@
   min-width: 0;
 }
 
+.csv-export-controls {
+  max-width: 620px;
+}
+
 .deck-transfer-controls .select .select-trigger {
   width: 100%;
   height: 40px;

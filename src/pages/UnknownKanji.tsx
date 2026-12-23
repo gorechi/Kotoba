@@ -3,7 +3,6 @@ import type { Card, Route } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
-import { cardSearchText } from '../lib/card-browser'
 import { buildUnknownKanjiIndex } from '../lib/unknown-kanji'
 import { CardForm } from '../components/CardForm'
 import { CardPreview } from '../components/CardPreview'
@@ -18,7 +17,6 @@ interface UnknownKanjiProps {
 export function UnknownKanji({ onNavigate }: UnknownKanjiProps) {
   const { data } = useStore()
   const { t } = useI18n()
-  const [query, setQuery] = useState('')
   const [createKanji, setCreateKanji] = useState<string | null>(null)
   const [wordsKanji, setWordsKanji] = useState<string | null>(null)
   const [previewCard, setPreviewCard] = useState<Card | null>(null)
@@ -26,19 +24,9 @@ export function UnknownKanji({ onNavigate }: UnknownKanjiProps) {
   const index = useMemo(() => buildUnknownKanjiIndex(data.cards), [data.cards])
   const entries = index.entries
   const wordsCount = index.unknownByCard.size
-  const filter = query.trim().toLowerCase()
   const wordsEntry = wordsKanji
     ? (entries.find((entry) => entry.kanji === wordsKanji) ?? null)
     : null
-
-  const visibleEntries = useMemo(() => {
-    if (!filter) return entries
-    return entries.filter(
-      (entry) =>
-        entry.kanji === filter ||
-        entry.cards.some((card) => cardSearchText(card, t).includes(filter)),
-    )
-  }, [entries, filter, t])
 
   return (
     <div className="page unknown-kanji-page">
@@ -73,23 +61,13 @@ export function UnknownKanji({ onNavigate }: UnknownKanjiProps) {
               <span>{t('unknownKanji.summaryKanji', { n: entries.length })}</span>
               <span>{t('unknownKanji.summaryWords', { n: wordsCount })}</span>
             </div>
-            <div className="search unknown-kanji-search">
-              <Icon name="search" size={16} />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('unknownKanji.searchPlaceholder')}
-                aria-label={t('unknownKanji.searchLabel')}
-              />
-            </div>
+            <span className="unknown-kanji-watermark" aria-hidden="true">
+              {entries[0]?.kanji}
+            </span>
           </section>
 
-          {visibleEntries.length === 0 ? (
-            <p className="empty-note">{t('unknownKanji.emptyFiltered')}</p>
-          ) : (
-            <div className="unknown-kanji-list">
-              {visibleEntries.map((entry) => (
+          <div className="unknown-kanji-list">
+            {entries.map((entry) => (
                 <article className="unknown-kanji-row" key={entry.kanji}>
                   <span className="unknown-kanji-char">{entry.kanji}</span>
                   <div className="unknown-kanji-body">
@@ -155,9 +133,8 @@ export function UnknownKanji({ onNavigate }: UnknownKanjiProps) {
                     </button>
                   </div>
                 </article>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
         </>
       )}
 

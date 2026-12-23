@@ -1049,6 +1049,8 @@
 }
 
 .unknown-kanji-toolbar {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1067,18 +1069,17 @@
   color: var(--muted);
 }
 
-.unknown-kanji-summary strong {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 650;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.unknown-kanji-search {
-  flex: 1;
-  min-width: 220px;
-  max-width: 340px;
+.unknown-kanji-watermark {
+  position: absolute;
+  right: 22px;
+  top: -14px;
+  font-family: var(--font-kana);
+  font-size: 82px;
+  line-height: 1;
+  color: var(--accent);
+  opacity: 0.09;
+  pointer-events: none;
+  user-select: none;
 }
 
 .unknown-kanji-list {

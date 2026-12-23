@@ -146,23 +146,11 @@ describe('UnknownKanji', () => {
     expect(form.dataset.allowed).toBe('kanji')
   })
 
-  it('ищет по кандзи, слову и переводу', () => {
+  it('показывает полупрозрачный знак-водяной знак в сводке', () => {
     render(<UnknownKanji onNavigate={vi.fn()} />)
-    const search = screen.getByLabelText('unknownKanji.searchLabel')
-
-    fireEvent.change(search, { target: { value: 'вода' } })
-    let rows = [...document.querySelectorAll('.unknown-kanji-row')]
-    expect(rows).toHaveLength(1)
-    expect(rows[0].textContent).toContain('水')
-
-    fireEvent.change(search, { target: { value: '火' } })
-    rows = [...document.querySelectorAll('.unknown-kanji-row')]
-    expect(rows).toHaveLength(1)
-    expect(rows[0].textContent).toContain('火事')
-
-    fireEvent.change(search, { target: { value: 'нет такого' } })
-    expect(document.querySelectorAll('.unknown-kanji-row')).toHaveLength(0)
-    expect(screen.getByText('unknownKanji.emptyFiltered')).toBeTruthy()
+    const mark = document.querySelector('.unknown-kanji-watermark')
+    expect(mark?.textContent).toBe('水')
+    expect(mark?.getAttribute('aria-hidden')).toBe('true')
   })
 
   it('открывает предпросмотр слова по примеру', () => {

@@ -5,6 +5,7 @@ import { CsvImport } from './CsvImport'
 import { makeCard, makeData, makeDeck, makeSettings } from '../test/factories'
 import { CP932_CSV_BYTES } from '../test/encoding-fixtures'
 import { clearImportSnapshot, getImportSnapshot } from '../lib/import-undo'
+import { exportCardsToCsv } from '../lib/csv-export'
 import type { AppData, CardTemplate, KotobaApi } from '../types'
 
 const { store } = vi.hoisted(() => ({
@@ -1516,5 +1517,125 @@ describe('CsvImport: буфер обмена и несколько файлов'
     expect(screen.getByLabelText('data.template').textContent).toContain(
       'adjective',
     )
+  })
+})
+
+describe('CsvImport: формат CSV-экспорта', () => {
+  it('возвращает слово с каной, кандзи и основными полями', async () => {
+    const card = makeCard({
+      template: 'word',
+      front: '食べる',
+      kanaForm: 'たべる',
+      kanjiForm: '食べる',
+      reading: 'taberu',
+      meaning: 'есть',
+      note: 'заметка',
+      mnemonic: 'мнемоника',
+      tags: ['глагол', 'N5'],
+    })
+    await uploadCsv(exportCardsToCsv([card]), 'word')
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      template: 'word',
+      front: '食べる',
+      kanaForm: 'たべる',
+      kanjiForm: '食べる',
+      reading: 'taberu',
+      meaning: 'есть',
+      note: 'заметка',
+      mnemonic: 'мнемоника',
+      tags: ['глагол', 'N5'],
+    })
+  })
+
+  it('возвращает кандзи с чтениями и типами', async () => {
+    const card = makeCard({
+      template: 'kanji',
+      front: '水',
+      meaning: 'вода',
+      tags: ['N5'],
+      readings: [
+        { id: 'r1', kana: 'すい', transcription: 'sui', type: 'on' },
+        { id: 'r2', kana: 'みず', transcription: 'mizu', type: 'kun' },
+      ],
+    })
+    await uploadCsv(exportCardsToCsv([card]), 'kanji')
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      template: 'kanji',
+      front: '水',
+      meaning: 'вода',
+      tags: ['N5'],
+    })
+    expect(
+      next.cards[0].readings.map((reading) => ({
+        kana: reading.kana,
+        transcription: reading.transcription,
+        type: reading.type,
+      })),
+    ).toEqual([
+      { kana: 'すい', transcription: 'sui', type: 'on' },
+      { kana: 'みず', transcription: 'mizu', type: 'kun' },
+    ])
+  })
+
+  it('возвращает фразу со всеми контекстными полями', async () => {
+    const card = makeCard({
+      template: 'phrase',
+      front: 'お疲れ様です',
+      reading: 'otsukaresama desu',
+      meaning: 'спасибо за работу',
+      literal: 'дословно',
+      situation: 'после работы',
+      expectedResponse: 'お疲れ様です',
+      politeness: 'polite',
+      note: 'заметка',
+      mnemonic: 'мнемоника',
+      tags: ['вежливость'],
+    })
+    await uploadCsv(exportCardsToCsv([card]), 'phrase')
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      template: 'phrase',
+      front: 'お疲れ様です',
+      reading: 'otsukaresama desu',
+      meaning: 'спасибо за работу',
+      literal: 'дословно',
+      situation: 'после работы',
+      expectedResponse: 'お疲れ様です',
+      politeness: 'polite',
+      note: 'заметка',
+      mnemonic: 'мнемоника',
+      tags: ['вежливость'],
+    })
+  })
+
+  it('возвращает глагол с классом, формами и наблюдёнными формами', async () => {
+    const card = makeCard({
+      template: 'verb',
+      front: '書く',
+      kanaForm: 'かく',
+      kanjiForm: '書く',
+      reading: 'kaku',
+      meaning: 'писать',
+      verbClass: 'godan',
+      verbForms: { te: '書いて', ta: '書いた' },
+      observedForms: ['書きます'],
+    })
+    await uploadCsv(exportCardsToCsv([card]), 'verb')
+
+    const next = await finishImport()
+    expect(next.cards[0]).toMatchObject({
+      template: 'verb',
+      front: '書く',
+      kanaForm: 'かく',
+      kanjiForm: '書く',
+      verbClass: 'godan',
+      verbForms: { te: '書いて', ta: '書いた' },
+      observedForms: ['書きます'],
+    })
   })
 })

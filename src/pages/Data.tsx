@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useI18n } from '../lib/i18n-react'
 import { BackupPanel } from '../components/BackupPanel'
+import { CsvExportPanel } from '../components/CsvExportPanel'
 import { CsvImport } from '../components/CsvImport'
 import { DeckTransferPanel } from '../components/DeckTransferPanel'
 import { TrashPanel } from '../components/TrashPanel'
@@ -57,6 +58,7 @@ export function Data() {
         {tab === 'kanji' && <CsvImport key="kanji" initialTemplate="kanji" />}
         {tab === 'backup' && (
           <div className="data-stack">
+            <CsvExportPanel />
             <DeckTransferPanel />
             <BackupPanel />
           </div>

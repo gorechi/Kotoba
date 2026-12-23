@@ -1,9 +1,11 @@
 import type { Route } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
+import { deckTitle } from '../lib/content'
 import { CustomStudy } from '../components/CustomStudy'
 import { Icon } from '../components/Icon'
 import type { CustomStudyOptions } from '../lib/custom-study'
+import { resolveContinueDeck } from '../lib/last-deck'
 import { dailyGoalProgress, overallStat, streak, todayStat } from '../lib/stats'
 import { buildStudyQueue } from '../lib/study'
 import { formatDate, greeting } from '../lib/utils'
@@ -45,6 +47,11 @@ export function Home({
 
   const ready = queue.length
   const canPractice = overall.learned > 0
+  const continueDeck = resolveContinueDeck(
+    data.cards,
+    data.decks,
+    data.settings.lastDeckId,
+  )
 
   const ctaLabel =
     ready > 0 ? t('home.cta.studyAll') : canPractice ? t('home.cta.practice') : t('home.cta.chooseDeck')
@@ -79,6 +86,19 @@ export function Home({
               {ctaLabel}
               <Icon name="arrow-right" size={18} />
             </button>
+            {continueDeck && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-lg continue-deck-btn"
+                onClick={() =>
+                  onNavigate({ name: 'deck', deckId: continueDeck.id })
+                }
+              >
+                {t('home.cta.continueDeck', {
+                  name: deckTitle(continueDeck, t),
+                })}
+              </button>
+            )}
           </div>
 
           <button

@@ -63,6 +63,7 @@ Kotoba also runs in the browser for development — see [Development](#developme
 - **Mistake review** — at the end of a session you see the cards you marked “Again”, with reading, translation, and a listen button. “Practice mistakes again” starts a session with just those cards.
 - **Undo** — pressed the wrong rating? Use the Undo button or `Ctrl+Z`; progress and statistics are restored.
 - **Free browse** — open a deck or a custom set in view mode: all cards in deck order, no ratings, progress, or SRS changes; flip with Space and move with ←/→ or the on-screen buttons.
+- **Continue button** — the home screen remembers the last deck you studied and offers a quiet “Continue: <deck>” button next to “Study all”; it opens the deck page, never starts a session silently, and hides if the deck is deleted or empty.
 - **Custom study** — ready-made sets for overdue cards, new cards, known characters, kanji only, a tag, a 50-card marathon, mistakes from the last week, and problem cards. Build and save your own sets with filters for deck, type, writing system, tag, size, session size, and order.
 
 ### Decks and cards
@@ -73,7 +74,7 @@ Kotoba also runs in the browser for development — see [Development](#developme
 - **Cards screen** — search, filter by deck, type, status, tag, or mnemonic, sort, drag cards between decks, and use bulk actions: move, suspend, mark as known, reset progress, add a tag, or delete.
 - **Kana map** — a grid of hiragana and katakana with per-character progress, status colors, and a mnemonic indicator. Click a character to study just that card.
 - **Mnemonics** — save a personal association for any card. It is hidden by default and opens with the lightbulb button; you can also add or edit it during a session.
-- **CSV/TSV import** — paste from a spreadsheet or queue several files, detect encoding and delimiter, map columns automatically or by hand, autofill readings and forms with dictionary hints, validate rows, browse a paginated preview with duplicate handling, and undo an import or keep a safety copy before applying it.
+- **CSV/TSV import and export** — paste from a spreadsheet or queue several files, detect encoding and delimiter, map columns automatically or by hand, autofill readings and forms with dictionary hints, validate rows, browse a paginated preview with duplicate handling, and undo an import or keep a safety copy before applying it. Export one deck or all cards to CSV with UTF-8 BOM for Excel and Google Sheets; the columns round-trip back through import.
 - **Deck transfer** — export and import `.kotoba-deck.json`; import previews templates and damaged cards, lets you pick cards, add them to a new or existing deck, and resolve duplicates with skip / update / add.
 
 ### Progress and comfort

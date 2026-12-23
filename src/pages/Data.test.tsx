@@ -19,6 +19,9 @@ vi.mock('../components/BackupPanel', () => ({
 vi.mock('../components/DeckTransferPanel', () => ({
   DeckTransferPanel: () => null,
 }))
+vi.mock('../components/CsvExportPanel', () => ({
+  CsvExportPanel: () => null,
+}))
 vi.mock('../components/TrashPanel', () => ({
   TrashPanel: () => null,
 }))

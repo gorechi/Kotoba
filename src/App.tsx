@@ -65,6 +65,7 @@ import {
 } from './lib/tts'
 import { checkForUpdates, type UpdateState } from './lib/updates'
 import { APP_VERSION } from './lib/version'
+import { deckToRemember } from './lib/last-deck'
 import { TOUR_STEPS } from './lib/tour'
 import { preloadPosDictionary } from './lib/analysis'
 
@@ -289,6 +290,12 @@ function Shell() {
     navigate({ name: 'ttsHelp' })
   }
 
+  const rememberDeck = (deckId: string) => {
+    const remembered = deckToRemember(deckId, data.decks)
+    if (!remembered || data.settings.lastDeckId === remembered) return
+    setSettings({ lastDeckId: remembered })
+  }
+
   const startStudy = (deckId: string) => {
     const now = Date.now()
     const deck = deckId === 'all' ? undefined : data.decks.find((item) => item.id === deckId)
@@ -303,6 +310,7 @@ function Shell() {
     if (!items.length) items = practiceQueue(data.cards, deckId)
     items = limitStudySession(items, sessionSizeForDeck(deck, data.settings))
     if (!items.length) return
+    rememberDeck(deckId)
     customChunkRef.current = null
     setSession({
       deckId,
@@ -574,6 +582,7 @@ function Shell() {
                   const card = data.cards.find((c) => c.id === cardId)
                   const items = [{ cardId, isNew: !card?.srs.introduced }]
                   if (!items.length) return
+                  rememberDeck(deckId)
                   // Мини-сессия использует режим, выбранный на самой «Карте каны».
                   setSession({
                     deckId,

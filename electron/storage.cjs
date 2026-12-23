@@ -6,6 +6,7 @@ const FILES = {
   settings: 'kotoba-settings.json',
   progress: 'kotoba-progress.json',
   history: 'kotoba-history.json',
+  session: 'kotoba-session.json',
   legacy: 'kotoba-data.json',
 }
 
@@ -175,9 +176,10 @@ function readParts(userDataDir) {
   const issues = []
   const parts = {}
 
-  for (const part of ['content', 'settings', 'progress', 'history']) {
+  for (const part of ['content', 'settings', 'progress', 'history', 'session']) {
     const result = readPart(userDataDir, part)
-    if (result.issue) issues.push(result.issue)
+    // Сессия не пользовательские данные: повреждённый файл просто игнорируем.
+    if (result.issue && part !== 'session') issues.push(result.issue)
     if (result.value !== undefined) parts[part] = result.value
   }
 
@@ -256,6 +258,8 @@ function readAppData(userDataDir) {
       : {}
   const cards = Array.isArray(content.cards) ? content.cards : []
 
+  const activeSession = result.parts.session
+
   return {
     ...content,
     cards: cards.map((card) => {
@@ -264,6 +268,9 @@ function readAppData(userDataDir) {
     }),
     settings: result.parts.settings,
     history: result.parts.history ?? {},
+    ...(activeSession && typeof activeSession === 'object' && !Array.isArray(activeSession)
+      ? { activeSession }
+      : {}),
   }
 }
 
@@ -271,14 +278,14 @@ function readAppData(userDataDir) {
  * Атомарная запись с ротацией предыдущей версии в `.bak`.
  * Копирование, а не переименование: при сбое основной файл остаётся на месте.
  */
-function writeJson(file, data) {
+function writeJson(file, data, rotateBackup = true) {
   const tmp = `${file}.tmp`
   const json = JSON.stringify(data)
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(tmp, json, 'utf8')
 
   try {
-    if (fs.existsSync(file)) {
+    if (rotateBackup && fs.existsSync(file)) {
       const backup = `${file}.bak`
       try {
         fs.unlinkSync(backup)
@@ -310,6 +317,10 @@ function writeParts(userDataDir, parts) {
   if (parts.progress !== undefined) writeJson(dataFile(userDataDir, 'progress'), parts.progress)
   if (parts.history !== undefined) writeJson(dataFile(userDataDir, 'history'), parts.history)
   if (parts.settings !== undefined) writeJson(dataFile(userDataDir, 'settings'), parts.settings)
+  // Сессия пишется часто и не требует ротации .bak: терять предыдущий снимок не страшно.
+  if (parts.session !== undefined) {
+    writeJson(dataFile(userDataDir, 'session'), parts.session, false)
+  }
   if (parts.content !== undefined) {
     writeJson(dataFile(userDataDir, 'content'), parts.content)
     // Успешно записанный контент означает, что восстановление завершено.

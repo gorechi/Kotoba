@@ -8,7 +8,15 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { AppData, DayStat, Rating, RatingUndo, Settings, StudyMode } from '../types'
+import type {
+  AppData,
+  DayStat,
+  Rating,
+  RatingUndo,
+  SavedSession,
+  Settings,
+  StudyMode,
+} from '../types'
 import {
   ALL_DIRTY,
   combineLoadedParts,
@@ -55,6 +63,8 @@ interface StoreValue {
   ) => RatingUndo | null
   undoRating: (snapshot: RatingUndo) => void
   setSettings: (patch: Partial<Settings>) => void
+  /** Сохраняет снимок незавершённой сессии сразу на диск; null — очищает. */
+  setActiveSession: (snapshot: SavedSession | null) => void
   /** Отмечает действие с карточками или колодами как активность дня. */
   trackWork: () => void
   replaceData: (raw: unknown) => void
@@ -92,7 +102,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   dataRef.current = data
 
   /** Какие части нужно записать при следующем сохранении. */
-  const dirtyRef = useRef<DirtyFlags>({ ...ALL_DIRTY })
+  const dirtyRef = useRef<DirtyFlags>({ ...ALL_DIRTY, session: false })
   const savingRef = useRef(false)
   const savingPromiseRef = useRef<Promise<void> | null>(null)
   const inflightFlagsRef = useRef<DirtyFlags | null>(null)
@@ -195,10 +205,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!current) return true
 
     const flags = { ...dirtyRef.current }
-    if (!flags.content && !flags.settings && !flags.progress && !flags.history) return true
+    if (
+      !flags.content &&
+      !flags.settings &&
+      !flags.progress &&
+      !flags.history &&
+      !flags.session
+    ) {
+      return true
+    }
 
     const onlyProgress =
-      !flags.content && !flags.settings && (flags.progress || flags.history)
+      !flags.content &&
+      !flags.settings &&
+      !flags.session &&
+      (flags.progress || flags.history)
 
     if (onlyProgress && !force) {
       const now = Date.now()
@@ -225,7 +246,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       progressSaveTimerRef.current = null
     }
 
-    dirtyRef.current = { content: false, settings: false, progress: false, history: false }
+    dirtyRef.current = {
+      content: false,
+      settings: false,
+      progress: false,
+      history: false,
+      session: false,
+    }
     inflightFlagsRef.current = flags
     const parts = partsForFlags(current, flags)
 
@@ -246,6 +273,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           settings: dirtyRef.current.settings || flags.settings,
           progress: dirtyRef.current.progress || flags.progress,
           history: dirtyRef.current.history || flags.history,
+          session: dirtyRef.current.session || flags.session,
         }
         markSaveError(error)
       })
@@ -391,6 +419,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const setActiveSession = useCallback((snapshot: SavedSession | null) => {
+    if (blockedRef.current) return
+    const next = snapshot ?? undefined
+    setData((prev) => {
+      if (!prev) return prev
+      if (!next && !prev.activeSession) return prev
+      return { ...prev, activeSession: next }
+    })
+    // Сессия должна пережить вылет и отключение питания, поэтому пишем её сразу.
+    const saved = saveStorageSync({ session: snapshot })
+    dirtyRef.current.session = !saved
+  }, [])
+
   const trackWork = useCallback(() => {
     const current = dataRef.current
     if (!current) return
@@ -450,7 +491,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         dirtyRef.current.content ||
         dirtyRef.current.settings ||
         dirtyRef.current.progress ||
-        dirtyRef.current.history
+        dirtyRef.current.history ||
+        dirtyRef.current.session
       if (!savingRef.current && !saveAgainRef.current && !hasDirty) return true
     }
     markSaveError(new Error('Pending changes were not flushed'))
@@ -472,8 +514,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       settings: dirtyRef.current.settings || Boolean(inflight?.settings),
       progress: dirtyRef.current.progress || Boolean(inflight?.progress),
       history: dirtyRef.current.history || Boolean(inflight?.history),
+      session: dirtyRef.current.session || Boolean(inflight?.session),
     }
-    if (!flags.content && !flags.settings && !flags.progress && !flags.history) {
+    if (
+      !flags.content &&
+      !flags.settings &&
+      !flags.progress &&
+      !flags.history &&
+      !flags.session
+    ) {
       return true
     }
 
@@ -483,7 +532,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         markSaveError(new Error('Synchronous save failed'))
         return false
       }
-      dirtyRef.current = { content: false, settings: false, progress: false, history: false }
+      dirtyRef.current = {
+        content: false,
+        settings: false,
+        progress: false,
+        history: false,
+        session: false,
+      }
       markSaved()
       return true
     } catch (error) {
@@ -542,6 +597,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       rateCard,
       undoRating,
       setSettings,
+      setActiveSession,
       trackWork,
       replaceData,
       resetProgress,
@@ -558,6 +614,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     rateCard,
     undoRating,
     setSettings,
+    setActiveSession,
     trackWork,
     replaceData,
     resetProgress,

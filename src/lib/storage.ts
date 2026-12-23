@@ -1,4 +1,4 @@
-import type { AppData, Card, DayStat, Settings, SrsState } from '../types'
+import type { AppData, Card, DayStat, SavedSession, Settings, SrsState } from '../types'
 import { DATA_VERSION } from './data-version'
 
 /** Карточка в файле контента — без прогресса SRS. */
@@ -27,6 +27,8 @@ interface StorageParts {
   settings?: Settings
   progress?: Record<string, SrsState>
   history?: Record<string, DayStat>
+  /** null — незавершённой сессии нет. */
+  session?: SavedSession | null
 }
 
 /** Данные, прочитанные из хранилища до нормализации. */
@@ -35,11 +37,12 @@ interface LoadedParts {
   settings?: unknown
   progress?: unknown
   history?: unknown
+  session?: unknown
   /** Старый формат: единый kotoba-data.json / localStorage. */
   legacy?: unknown
 }
 
-type StoragePart = 'content' | 'settings' | 'progress' | 'history' | 'legacy'
+type StoragePart = 'content' | 'settings' | 'progress' | 'history' | 'session' | 'legacy'
 
 type StorageIssueKind = 'recovered' | 'corrupt' | 'missing' | 'load-error'
 
@@ -67,6 +70,7 @@ export interface DirtyFlags {
   settings: boolean
   progress: boolean
   history: boolean
+  session: boolean
 }
 
 export const ALL_DIRTY: DirtyFlags = {
@@ -74,6 +78,7 @@ export const ALL_DIRTY: DirtyFlags = {
   settings: true,
   progress: true,
   history: true,
+  session: true,
 }
 
 function isObj(value: unknown): value is Record<string, unknown> {
@@ -107,6 +112,7 @@ function splitAppData(data: AppData): Required<StorageParts> {
     settings: data.settings,
     progress: progressFromAppData(data),
     history: data.history,
+    session: data.activeSession ?? null,
   }
 }
 
@@ -124,6 +130,7 @@ export function combineLoadedParts(parts: LoadedParts): unknown {
     ...content,
     settings: isObj(parts.settings) ? parts.settings : content.settings,
     history: isObj(parts.history) ? parts.history : {},
+    activeSession: parts.session ?? undefined,
     cards: cards.map((card) => {
       if (!isObj(card)) return card
       const id = typeof card.id === 'string' ? card.id : ''
@@ -139,8 +146,11 @@ export function partsForFlags(data: AppData, flags: DirtyFlags): StorageParts {
   const needsContent = flags.content
   const needsProgress = flags.progress || flags.content
   const needsHistory = flags.history
+  const needsSession = flags.session
 
-  if (!needsContent && !flags.settings && !needsProgress && !needsHistory) return {}
+  if (!needsContent && !flags.settings && !needsProgress && !needsHistory && !needsSession) {
+    return {}
+  }
 
   const split = needsContent ? splitAppData(data) : null
   const parts: StorageParts = {}
@@ -148,6 +158,9 @@ export function partsForFlags(data: AppData, flags: DirtyFlags): StorageParts {
   if (flags.settings) parts.settings = data.settings
   if (needsProgress) parts.progress = split ? split.progress : progressFromAppData(data)
   if (needsHistory) parts.history = data.history
+  if (needsSession) {
+    parts.session = split ? split.session : (data.activeSession ?? null)
+  }
   return parts
 }
 
@@ -156,7 +169,8 @@ function hasParts(parts: StorageParts): boolean {
     parts.content !== undefined ||
     parts.settings !== undefined ||
     parts.progress !== undefined ||
-    parts.history !== undefined
+    parts.history !== undefined ||
+    parts.session !== undefined
   )
 }
 
@@ -188,6 +202,7 @@ const FALLBACK_KEYS = {
   settings: 'kotoba-settings-v2',
   progress: 'kotoba-progress-v2',
   history: 'kotoba-history-v2',
+  session: 'kotoba-session-v2',
   savedAt: 'kotoba-saved-at-v2',
 } as const
 
@@ -213,6 +228,7 @@ function readFallbackParts(): LoadedParts {
     settings: readLocalJson(FALLBACK_KEYS.settings),
     progress: readLocalJson(FALLBACK_KEYS.progress),
     history: readLocalJson(FALLBACK_KEYS.history),
+    session: readLocalJson(FALLBACK_KEYS.session),
   }
 }
 
@@ -222,6 +238,7 @@ function saveFallback(parts: StorageParts): void {
     if (parts.settings !== undefined) localStorage.setItem(FALLBACK_KEYS.settings, JSON.stringify(parts.settings))
     if (parts.progress !== undefined) localStorage.setItem(FALLBACK_KEYS.progress, JSON.stringify(parts.progress))
     if (parts.history !== undefined) localStorage.setItem(FALLBACK_KEYS.history, JSON.stringify(parts.history))
+    if (parts.session !== undefined) localStorage.setItem(FALLBACK_KEYS.session, JSON.stringify(parts.session))
     localStorage.setItem(FALLBACK_KEYS.savedAt, String(Date.now()))
 
     const emergency = readEmergency()
@@ -256,7 +273,7 @@ async function idbReadAll(): Promise<Record<string, unknown>> {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly')
       const store = tx.objectStore(STORE_NAME)
-      const keys = ['content', 'settings', 'progress', 'history', 'savedAt'] as const
+      const keys = ['content', 'settings', 'progress', 'history', 'session', 'savedAt'] as const
       const result: Record<string, unknown> = {}
       let pending = keys.length
       for (const key of keys) {
@@ -284,6 +301,7 @@ async function idbSave(parts: StorageParts): Promise<void> {
       if (parts.settings !== undefined) store.put(parts.settings, 'settings')
       if (parts.progress !== undefined) store.put(parts.progress, 'progress')
       if (parts.history !== undefined) store.put(parts.history, 'history')
+      if (parts.session !== undefined) store.put(parts.session, 'session')
       store.put(Date.now(), 'savedAt')
       tx.oncomplete = () => resolve()
       tx.onerror = () => reject(tx.error ?? new Error('IndexedDB save failed'))
@@ -315,6 +333,7 @@ async function loadWeb(): Promise<LoadedParts | null> {
       settings: fallback.settings,
       progress: fallback.progress,
       history: fallback.history,
+      session: fallback.session,
       savedAt: fallbackSavedAt,
     }
   }
@@ -324,6 +343,7 @@ async function loadWeb(): Promise<LoadedParts | null> {
     settings: stored.settings,
     progress: stored.progress,
     history: stored.history,
+    session: stored.session,
   }
 
   const emergency = readEmergency()

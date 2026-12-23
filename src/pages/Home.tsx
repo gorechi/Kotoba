@@ -5,7 +5,7 @@ import { deckTitle } from '../lib/content'
 import { CustomStudy } from '../components/CustomStudy'
 import { Icon } from '../components/Icon'
 import type { CustomStudyOptions } from '../lib/custom-study'
-import { resolveContinueDeck } from '../lib/last-deck'
+import { resolveSavedSession } from '../lib/session-restore'
 import { dailyGoalProgress, overallStat, streak, todayStat } from '../lib/stats'
 import { buildStudyQueue } from '../lib/study'
 import { formatDate, greeting } from '../lib/utils'
@@ -15,6 +15,7 @@ interface HomeProps {
   onStudy: (deckId: string) => void
   onCustomStudy: (options: CustomStudyOptions, title: string) => boolean
   onBrowseCustom: (options: CustomStudyOptions, title: string) => boolean
+  onContinueSession: () => void
 }
 
 export function Home({
@@ -22,6 +23,7 @@ export function Home({
   onStudy,
   onCustomStudy,
   onBrowseCustom,
+  onContinueSession,
 }: HomeProps) {
   const { data } = useStore()
   const { t } = useI18n()
@@ -47,11 +49,23 @@ export function Home({
 
   const ready = queue.length
   const canPractice = overall.learned > 0
-  const continueDeck = resolveContinueDeck(
+  const savedSession = resolveSavedSession(
+    data.activeSession,
     data.cards,
     data.decks,
-    data.settings.lastDeckId,
   )
+  const continueDeck =
+    savedSession && savedSession.deckId !== 'all'
+      ? data.decks.find((deck) => deck.id === savedSession.deckId)
+      : undefined
+  const continueName = savedSession
+    ? savedSession.title ??
+      (savedSession.deckId === 'all'
+        ? t('common.allKana')
+        : continueDeck
+          ? deckTitle(continueDeck, t)
+          : t('session.deckFallback'))
+    : ''
 
   const ctaLabel =
     ready > 0 ? t('home.cta.studyAll') : canPractice ? t('home.cta.practice') : t('home.cta.chooseDeck')
@@ -86,17 +100,13 @@ export function Home({
               {ctaLabel}
               <Icon name="arrow-right" size={18} />
             </button>
-            {continueDeck && (
+            {savedSession && (
               <button
                 type="button"
                 className="btn btn-ghost btn-lg continue-deck-btn"
-                onClick={() =>
-                  onNavigate({ name: 'deck', deckId: continueDeck.id })
-                }
+                onClick={onContinueSession}
               >
-                {t('home.cta.continueDeck', {
-                  name: deckTitle(continueDeck, t),
-                })}
+                {t('home.cta.continueDeck', { name: continueName })}
               </button>
             )}
           </div>

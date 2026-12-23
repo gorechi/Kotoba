@@ -1,5 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import type { QueueItem, Route, StudyMode } from './types'
+import type {
+  QueueItem,
+  Route,
+  SessionChunk,
+  SessionMistake,
+  SessionStats,
+  StudyMode,
+} from './types'
 import { StoreProvider, useStore } from './state/store'
 import { I18nProvider, useI18n } from './lib/i18n-react'
 import { TitleBar } from './components/TitleBar'
@@ -65,7 +72,7 @@ import {
 } from './lib/tts'
 import { checkForUpdates, type UpdateState } from './lib/updates'
 import { APP_VERSION } from './lib/version'
-import { deckToRemember } from './lib/last-deck'
+import { resolveSavedSession } from './lib/session-restore'
 import { TOUR_STEPS } from './lib/tour'
 import { preloadPosDictionary } from './lib/analysis'
 
@@ -90,21 +97,34 @@ interface TtsNotice {
   message: string
 }
 
-interface ActiveSession {
+interface RunningSession {
   deckId: string
   items: QueueItem[]
   mode: StudyMode
   title?: string
   custom?: CustomStudyOptions
   browse?: boolean
+  chunk?: SessionChunk
+  /** Точка восстановления сохранённой сессии. */
+  initialPos?: number
+  initialStats?: SessionStats
+  initialMistakes?: SessionMistake[]
 }
 
 function Shell() {
-  const { data, loadIssues, clearLoadIssues, saveState, retrySave, flush, setSettings } =
-    useStore()
+  const {
+    data,
+    loadIssues,
+    clearLoadIssues,
+    saveState,
+    retrySave,
+    flush,
+    setSettings,
+    setActiveSession,
+  } = useStore()
   const { t } = useI18n()
   const [route, setRoute] = useState<Route>({ name: 'home' })
-  const [session, setSession] = useState<ActiveSession | null>(null)
+  const [session, setSession] = useState<RunningSession | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchFocus, setSearchFocus] = useState(0)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -119,11 +139,6 @@ function Shell() {
   const [updateChecking, setUpdateChecking] = useState(false)
   const updateCheckedRef = useRef(false)
   const mainRef = useRef<HTMLElement>(null)
-  const customChunkRef = useRef<{
-    pool: QueueItem[]
-    size: number
-    offset: number
-  } | null>(null)
 
   const checkUpdates = useCallback(async (force = false) => {
     setUpdateChecking(true)
@@ -290,12 +305,6 @@ function Shell() {
     navigate({ name: 'ttsHelp' })
   }
 
-  const rememberDeck = (deckId: string) => {
-    const remembered = deckToRemember(deckId, data.decks)
-    if (!remembered || data.settings.lastDeckId === remembered) return
-    setSettings({ lastDeckId: remembered })
-  }
-
   const startStudy = (deckId: string) => {
     const now = Date.now()
     const deck = deckId === 'all' ? undefined : data.decks.find((item) => item.id === deckId)
@@ -310,8 +319,6 @@ function Shell() {
     if (!items.length) items = practiceQueue(data.cards, deckId)
     items = limitStudySession(items, sessionSizeForDeck(deck, data.settings))
     if (!items.length) return
-    rememberDeck(deckId)
-    customChunkRef.current = null
     setSession({
       deckId,
       items,
@@ -325,7 +332,6 @@ function Shell() {
     const size = options.sessionSize ?? 0
     const chunked = size > 0 && pool.length > size
     const items = chunked ? pool.slice(0, size) : pool
-    customChunkRef.current = chunked ? { pool, size, offset: size } : null
     const deck =
       options.deckId === 'all'
         ? undefined
@@ -336,6 +342,7 @@ function Shell() {
       mode: effectiveStudyMode(deck, data.settings.studyMode),
       title,
       custom: options,
+      ...(chunked ? { chunk: { pool, size, offset: size } } : {}),
     })
     return true
   }
@@ -343,7 +350,6 @@ function Shell() {
   const startBrowse = (deckId: string) => {
     const items = buildBrowseQueue(data.cards, deckId)
     if (!items.length) return
-    customChunkRef.current = null
     setSession({
       deckId,
       items,
@@ -358,7 +364,6 @@ function Shell() {
   ): boolean => {
     const items = buildCustomStudyQueue(data.cards, data.decks, options, Date.now())
     if (!items.length) return false
-    customChunkRef.current = null
     setSession({
       deckId: options.deckId,
       items,
@@ -368,6 +373,22 @@ function Shell() {
     })
     return true
   }
+
+  const resumeSavedSession = useCallback(() => {
+    const saved = resolveSavedSession(data.activeSession, data.cards, data.decks)
+    if (!saved) return
+    setSession({
+      deckId: saved.deckId,
+      items: saved.items,
+      mode: saved.mode,
+      initialPos: saved.pos,
+      initialStats: saved.stats,
+      initialMistakes: saved.mistakes,
+      ...(saved.title ? { title: saved.title } : {}),
+      ...(saved.custom ? { custom: saved.custom } : {}),
+      ...(saved.chunk ? { chunk: saved.chunk } : {}),
+    })
+  }, [data.activeSession, data.cards, data.decks])
 
   const partsLabel = (kinds: string[]) => {
     const seen = new Set<string>()
@@ -441,13 +462,10 @@ function Shell() {
           items={session.items}
           mode={session.mode}
           title={session.title}
+          custom={session.custom}
           browse={session.browse}
           restartItems={() => {
             if (session.custom) {
-              const chunk = customChunkRef.current
-              if (chunk) {
-                return chunk.pool.slice(chunk.offset, chunk.offset + chunk.size)
-              }
               return buildCustomStudyQueue(
                 data.cards,
                 data.decks,
@@ -471,14 +489,11 @@ function Shell() {
             if (!items.length) items = practiceQueue(data.cards, session.deckId)
             return limitStudySession(items, sessionSizeForDeck(deck, data.settings))
           }}
-          onRestart={
-            session.custom
-              ? () => {
-                  const chunk = customChunkRef.current
-                  if (chunk) chunk.offset += chunk.size
-                }
-              : undefined
-          }
+          onSnapshot={setActiveSession}
+          chunk={session.chunk}
+          initialPos={session.initialPos}
+          initialStats={session.initialStats}
+          initialMistakes={session.initialMistakes}
           onClose={() => void closeSession()}
         />
       ) : (
@@ -499,6 +514,7 @@ function Shell() {
                 onStudy={startStudy}
                 onCustomStudy={startCustomStudy}
                 onBrowseCustom={startBrowseCustom}
+                onContinueSession={resumeSavedSession}
               />
             )}
             {route.name === 'decks' && (
@@ -582,7 +598,6 @@ function Shell() {
                   const card = data.cards.find((c) => c.id === cardId)
                   const items = [{ cardId, isNew: !card?.srs.introduced }]
                   if (!items.length) return
-                  rememberDeck(deckId)
                   // Мини-сессия использует режим, выбранный на самой «Карте каны».
                   setSession({
                     deckId,

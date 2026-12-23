@@ -6,6 +6,7 @@ import {
   makeData,
   makeDayStat,
   makeDeck,
+  makeSavedSession,
   makeSettings,
   makeSrs,
 } from '../test/factories'
@@ -109,6 +110,38 @@ describe('Electron storage: запись и чтение частей', () => {
     expect(appData.settings).toEqual(data.settings)
     expect(appData.history).toEqual(data.history)
     expect(storage.readSettings(dir)).toEqual(data.settings)
+  })
+
+  it('пишет снимок сессии без .bak и позволяет его очистить', () => {
+    const dir = makeTempDir()
+    const session = makeSavedSession()
+    const file = storage.dataFile(dir, 'session')
+
+    expect(storage.writeParts(dir, { session })).toBe(true)
+    expect(fs.existsSync(file)).toBe(true)
+    expect(fs.existsSync(`${file}.bak`)).toBe(false)
+    expect(storage.readParts(dir).parts?.session).toEqual(session)
+
+    storage.writeParts(dir, { session: { ...session, pos: 0, savedAt: 3000 } })
+    expect(fs.existsSync(`${file}.bak`)).toBe(false)
+    expect(storage.readParts(dir).parts?.session).toMatchObject({ savedAt: 3000 })
+
+    storage.writeParts(dir, { session: null })
+    expect(storage.readParts(dir).parts?.session).toBeNull()
+  })
+
+  it('игнорирует повреждённый файл сессии без блокировки загрузки', () => {
+    const dir = makeTempDir()
+    storage.writeParts(dir, {
+      content: { version: 1, decks: [], cards: [] },
+      session: makeSavedSession(),
+    })
+    fs.writeFileSync(storage.dataFile(dir, 'session'), '{broken', 'utf8')
+
+    const loaded = storage.readParts(dir)
+    expect(loaded.blocked).toBe(false)
+    expect(loaded.issues).toEqual([])
+    expect(loaded.parts?.session).toBeUndefined()
   })
 
   it('пишет через временный файл и держит предыдущую версию в .bak', () => {

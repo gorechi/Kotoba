@@ -63,7 +63,7 @@ Kotoba also runs in the browser for development — see [Development](#developme
 - **Mistake review** — at the end of a session you see the cards you marked “Again”, with reading, translation, and a listen button. “Practice mistakes again” starts a session with just those cards.
 - **Undo** — pressed the wrong rating? Use the Undo button or `Ctrl+Z`; progress and statistics are restored.
 - **Free browse** — open a deck or a custom set in view mode: all cards in deck order, no ratings, progress, or SRS changes; flip with Space and move with ←/→ or the on-screen buttons.
-- **Continue button** — the home screen remembers the last deck you studied and offers a quiet “Continue: <deck>” button next to “Study all”; it opens the deck page, never starts a session silently, and hides if the deck is deleted or empty.
+- **Continue button** - the home screen resumes the last unfinished session from the exact card where you stopped, including the queue, position, statistics, and mistakes. It survives closing the session, an app crash, or a restart, and disappears after the session is completed normally.
 - **Custom study** — ready-made sets for overdue cards, new cards, known characters, kanji only, a tag, a 50-card marathon, mistakes from the last week, and problem cards. Build and save your own sets with filters for deck, type, writing system, tag, size, session size, and order.
 
 ### Decks and cards
@@ -156,6 +156,7 @@ In the packaged app, data is stored in `%APPDATA%\Kotoba\`:
 | `kotoba-settings.json` | settings |
 | `kotoba-progress.json` | SRS progress |
 | `kotoba-history.json` | study history |
+| `kotoba-session.json` | unfinished session snapshot (optional) |
 
 In browser mode, the app uses IndexedDB with `localStorage` as an emergency fallback.
 

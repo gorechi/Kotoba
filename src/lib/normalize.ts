@@ -53,6 +53,7 @@ import { createBaseSeedData, createSeedData } from '../data/seed'
 import { LEGACY_N5_MEANINGS } from '../data/legacy-n5'
 import { DEFAULT_LOCALE, isLocaleCode } from './i18n'
 import { DATA_VERSION } from './data-version'
+import { resolveSavedSession } from './session-restore'
 import {
   migrateData,
   migrateKanaCards,
@@ -796,10 +797,6 @@ function normalizeSettings(raw: unknown): Settings {
       if (value === 0) return 0
       return clamp(value, 1, MAX_TRASH_RETENTION_DAYS)
     })(),
-    lastDeckId:
-      typeof raw.lastDeckId === 'string' && raw.lastDeckId.trim()
-        ? raw.lastDeckId.trim()
-        : undefined,
   }
 }
 
@@ -923,6 +920,7 @@ export function normalizeData(raw: unknown): AppData {
     mergedTemplateByDeck,
   )
 
+  const activeSession = resolveSavedSession(raw.activeSession, mergedCards, mergedDecks)
   const normalized: AppData = {
     version: dataVersion(raw),
     decks: mergedDecks,
@@ -935,6 +933,7 @@ export function normalizeData(raw: unknown): AppData {
     history: normalizeHistory(raw.history),
     settings,
     createdAt: num(raw.createdAt, Date.now()),
+    ...(activeSession ? { activeSession } : {}),
   }
 
   return migrateData(normalized)

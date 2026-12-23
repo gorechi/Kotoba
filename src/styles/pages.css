@@ -913,6 +913,10 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.card-row--kanji {
+  grid-template-columns: 164px minmax(0, 1fr) auto auto;
+}
+
 .card-row:hover {
   border-color: var(--line-strong);
   box-shadow: var(--shadow-sm);
@@ -929,6 +933,28 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
+}
+
+.row-study-actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+.row-study-actions .icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.row-study-actions .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.row-study-actions .icon-btn:disabled:hover {
+  background: transparent;
+  color: var(--muted);
 }
 
 .row-jp {
@@ -974,9 +1000,25 @@
 
 .row-actions {
   display: flex;
+  align-items: center;
   gap: 2px;
   opacity: 0;
   transition: opacity 0.15s;
+}
+
+.row-action-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--line-strong) 25%,
+    var(--line-strong) 75%,
+    transparent
+  );
 }
 
 .card-row:hover .row-actions,

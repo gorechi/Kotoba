@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { DeckDetail, Decks } from './Decks'
+import { KanjiStudyProvider } from '../lib/study-launch'
 import { makeCard, makeData, makeDeck } from '../test/factories'
 import type { AppData, Deck } from '../types'
 
@@ -171,6 +172,101 @@ describe('DeckDetail: свободный просмотр', () => {
 
     const button = screen.getByText('deckDetail.browse').closest('button') as HTMLButtonElement
     expect(button.disabled).toBe(true)
+  })
+})
+
+describe('DeckDetail: сессия слов с кандзи из строки', () => {
+  it('ставит чтение и письмо справа от озвучки и запускает нужный режим', () => {
+    store.data = makeData({
+      decks: [
+        makeDeck({ id: 'kanji', name: 'Кандзи', defaultTemplate: 'kanji' }),
+        makeDeck({ id: 'word', name: 'Слова', defaultTemplate: 'word' }),
+      ],
+      cards: [
+        makeCard({ id: 'kanji-water', deckId: 'kanji', template: 'kanji', front: '水' }),
+        makeCard({ id: 'kanji-fire', deckId: 'kanji', template: 'kanji', front: '火' }),
+        makeCard({
+          id: 'word-wednesday',
+          deckId: 'word',
+          template: 'word',
+          front: '水曜',
+          kanjiForm: '水曜',
+        }),
+      ],
+    })
+    const launch = vi.fn(() => true)
+    render(
+      <KanjiStudyProvider value={launch}>
+        <DeckDetail
+          deckId="kanji"
+          onNavigate={noop}
+          onStudy={noop}
+          onBrowse={noop}
+        />
+      </KanjiStudyProvider>,
+    )
+
+    const waterRow = [...document.querySelectorAll('.card-row')].find(
+      (row) => row.querySelector('.row-front')?.textContent?.trim() === '水',
+    ) as HTMLElement
+    const frontChildren = [...(waterRow.querySelector('.row-front') as HTMLElement).children]
+    expect(frontChildren[0].getAttribute('aria-label')).toBe('session.listen')
+    expect(frontChildren[1].className).toBe('row-study-actions')
+    const reading = waterRow.querySelector(
+      'button[aria-label="kanjiForm.studyReading"]',
+    ) as HTMLButtonElement
+    const writing = waterRow.querySelector(
+      'button[aria-label="kanjiForm.studyWriting"]',
+    ) as HTMLButtonElement
+    expect(reading.disabled).toBe(false)
+    expect(writing.disabled).toBe(false)
+    const actions = waterRow.querySelector('.row-actions') as HTMLElement
+    expect(actions.children[0].className).toBe('row-action-divider')
+
+    fireEvent.click(reading)
+    expect(launch).toHaveBeenLastCalledWith('水', 'reading')
+    fireEvent.click(writing)
+    expect(launch).toHaveBeenLastCalledWith('水', 'writing')
+
+    const fireRow = [...document.querySelectorAll('.card-row')].find(
+      (row) => row.querySelector('.row-front')?.textContent?.trim() === '火',
+    ) as HTMLElement
+    const fireReading = fireRow.querySelector(
+      'button[aria-label="kanjiForm.studyReading"]',
+    ) as HTMLButtonElement
+    expect(fireReading.disabled).toBe(true)
+    expect(fireRow.querySelector('.row-study-actions')).toBeTruthy()
+  })
+
+  it('делает иконки справа от озвучки неактивными без провайдера запуска', () => {
+    store.data = makeData({
+      decks: [makeDeck({ id: 'kanji', name: 'Кандзи', defaultTemplate: 'kanji' })],
+      cards: [
+        makeCard({ id: 'kanji-water', deckId: 'kanji', template: 'kanji', front: '水' }),
+        makeCard({
+          id: 'word-wednesday',
+          deckId: 'kanji',
+          template: 'word',
+          front: '水曜',
+          kanjiForm: '水曜',
+        }),
+      ],
+    })
+    render(
+      <DeckDetail
+        deckId="kanji"
+        onNavigate={noop}
+        onStudy={noop}
+        onBrowse={noop}
+      />,
+    )
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'kanjiForm.studyReading',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true)
   })
 })
 

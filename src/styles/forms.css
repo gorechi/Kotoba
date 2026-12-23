@@ -683,43 +683,6 @@
   gap: 6px;
 }
 
-.kanji-words-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.kanji-words-head > div:first-child {
-  min-width: 0;
-}
-
-.kanji-study-actions {
-  display: flex;
-  gap: 4px;
-  flex: none;
-}
-
-.kanji-study-actions .icon-btn {
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--text-soft);
-}
-
-.kanji-study-actions .icon-btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  background: var(--surface);
-  color: var(--accent-ink);
-}
-
-.kanji-study-actions .icon-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .kanji-block-head .btn {
   align-self: flex-start;
 }

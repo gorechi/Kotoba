@@ -1,10 +1,5 @@
 import { useState } from 'react'
-import type {
-  Card,
-  CardReading,
-  KanjiReadingType,
-  StudyMode,
-} from '../../types'
+import type { Card, CardReading, KanjiReadingType } from '../../types'
 import type { KanaMode } from '../../lib/romaji'
 import { useI18n } from '../../lib/i18n-react'
 import { guessKanaMode } from '../../lib/romaji'
@@ -28,7 +23,6 @@ interface KanjiCardSectionsProps {
   validKanji: boolean
   onPreviewWord: (card: Card) => void
   onAddWord: () => void
-  onStudyWords?: (mode: StudyMode) => void
 }
 
 /** Правая колонка карточки-кандзи: чтения и слова с этим иероглифом. */
@@ -45,15 +39,10 @@ export function KanjiCardSections({
   validKanji,
   onPreviewWord,
   onAddWord,
-  onStudyWords,
 }: KanjiCardSectionsProps) {
   const { t } = useI18n()
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const kanjiKnown = hasKanjiReadings(kanji)
-  const canStudyWords =
-    validKanji &&
-    Boolean(onStudyWords) &&
-    linkedWords.some((item) => !item.suspended)
 
   return (
     <>
@@ -151,39 +140,9 @@ export function KanjiCardSections({
 
       <section className="kanji-block">
         <div className="kanji-block-head">
-          <div className="kanji-words-head">
-            <div>
-              <h3>{t('kanjiForm.words')}</h3>
-              <p className="field-hint">{t('kanjiForm.wordsHint')}</p>
-            </div>
-            {linkedWords.length > 0 && (
-              <div
-                className="kanji-study-actions"
-                role="group"
-                aria-label={t('kanjiForm.studyGroupAria')}
-              >
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => onStudyWords?.('reading')}
-                  disabled={!canStudyWords}
-                  title={t('kanjiForm.studyReading')}
-                  aria-label={t('kanjiForm.studyReading')}
-                >
-                  <Icon name="book" size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => onStudyWords?.('writing')}
-                  disabled={!canStudyWords}
-                  title={t('kanjiForm.studyWriting')}
-                  aria-label={t('kanjiForm.studyWriting')}
-                >
-                  <Icon name="pencil" size={16} />
-                </button>
-              </div>
-            )}
+          <div>
+            <h3>{t('kanjiForm.words')}</h3>
+            <p className="field-hint">{t('kanjiForm.wordsHint')}</p>
           </div>
           <button
             type="button"

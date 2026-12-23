@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { CardPreview } from './CardPreview'
+import { KanjiStudyProvider } from '../lib/study-launch'
 import { makeCard, makeDeck } from '../test/factories'
 import type { Card, Deck } from '../types'
 
@@ -94,6 +95,110 @@ describe('CardPreview', () => {
     expect(screen.getByText('kanjiForm.words')).toBeTruthy()
     expect(screen.getByText('水曜 — suiyou — среда')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'session.listen' })).toBeTruthy()
+  })
+
+  it('запускает чтение и письмо из слов с кандзи в просмотре', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'word-wednesday',
+        deckId: 'deck-1',
+        template: 'word',
+        front: '水曜',
+        kanjiForm: '水曜',
+        reading: 'suiyou',
+        meaning: 'среда',
+      }),
+    ]
+    const launch = vi.fn(() => true)
+    const onClose = vi.fn()
+    render(
+      <KanjiStudyProvider value={launch}>
+        <CardPreview
+          card={makeCard({
+            id: 'kanji-water',
+            deckId: 'deck-1',
+            template: 'kanji',
+            front: '水',
+            meaning: 'вода',
+          })}
+          onClose={onClose}
+        />
+      </KanjiStudyProvider>,
+    )
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'kanjiForm.studyReading' }),
+    )
+    expect(launch).toHaveBeenLastCalledWith('水', 'reading')
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'kanjiForm.studyWriting' }),
+    )
+    expect(launch).toHaveBeenLastCalledWith('水', 'writing')
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('делает иконки слов с кандзи неактивными без слов или запуска', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'word-suspended',
+        deckId: 'deck-1',
+        template: 'word',
+        front: '水曜',
+        kanjiForm: '水曜',
+        suspended: true,
+      }),
+    ]
+    const view = render(
+      <KanjiStudyProvider value={() => true}>
+        <CardPreview
+          card={makeCard({
+            id: 'kanji-water',
+            deckId: 'deck-1',
+            template: 'kanji',
+            front: '水',
+          })}
+          onClose={() => {}}
+        />
+      </KanjiStudyProvider>,
+    )
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'kanjiForm.studyReading',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true)
+    view.unmount()
+
+    store.data.cards = [
+      makeCard({
+        id: 'word-wednesday',
+        deckId: 'deck-1',
+        template: 'word',
+        front: '水曜',
+        kanjiForm: '水曜',
+      }),
+    ]
+    render(
+      <CardPreview
+        card={makeCard({
+          id: 'kanji-water',
+          deckId: 'deck-1',
+          template: 'kanji',
+          front: '水',
+        })}
+        onClose={() => {}}
+      />,
+    )
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'kanjiForm.studyWriting',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true)
   })
 
   it('показывает карточки кандзи для слова', () => {

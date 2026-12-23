@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeCard, makeSrs } from '../test/factories'
-import { buildKanjiWordsQueue } from './kanji-study'
+import { buildKanjiWordsQueue, studyableKanjiSet } from './kanji-study'
 
 describe('buildKanjiWordsQueue', () => {
   it('собирает слова, глаголы и прилагательные с кандзи в порядке панели', () => {
@@ -68,5 +68,27 @@ describe('buildKanjiWordsQueue', () => {
     ])
     expect(buildKanjiWordsQueue(cards, '調べる')).toEqual([])
     expect(buildKanjiWordsQueue(cards, '')).toEqual([])
+  })
+
+  it('собирает кандзи, для которых есть неприостановленные слова', () => {
+    const cards = [
+      makeCard({ id: 'word', template: 'word', front: '水曜', kanjiForm: '水曜' }),
+      makeCard({
+        id: 'verb',
+        template: 'verb',
+        front: '飲む',
+        kanjiForm: '飲む',
+      }),
+      makeCard({
+        id: 'suspended',
+        template: 'word',
+        front: '火曜',
+        kanjiForm: '火曜',
+        suspended: true,
+      }),
+      makeCard({ id: 'phrase', template: 'phrase', front: '水を飲む' }),
+    ]
+
+    expect([...studyableKanjiSet(cards)].sort()).toEqual(['水', '曜', '飲'].sort())
   })
 })

@@ -37,6 +37,8 @@ import {
 import { dueLabel } from '../lib/utils'
 import { trashCards, trashDeck } from '../lib/trash'
 import { buildUnknownKanjiIndex } from '../lib/unknown-kanji'
+import { studyableKanjiSet } from '../lib/kanji-study'
+import { useKanjiWordsStudy } from '../lib/study-launch'
 
 interface DecksProps {
   /** Вкладка по базовому шаблону колоды. */
@@ -175,6 +177,8 @@ interface DeckDetailProps {
 export function DeckDetail({ deckId, onNavigate, onStudy, onBrowse }: DeckDetailProps) {
   const { data, update, resetDeckProgress } = useStore()
   const { t } = useI18n()
+  const launchKanjiWordsStudy = useKanjiWordsStudy()
+  const studyableKanji = useMemo(() => studyableKanjiSet(data.cards), [data.cards])
   const [adding, setAdding] = useState(false)
   const [editingDeck, setEditingDeck] = useState(false)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
@@ -513,8 +517,15 @@ export function DeckDetail({ deckId, onNavigate, onStudy, onBrowse }: DeckDetail
                 : 'badge badge-muted'
             const note = cardNote(card, deck, t)
             const cardIsKanji = isKanjiTemplate(card.template)
+            const canStudyKanji =
+              cardIsKanji &&
+              Boolean(launchKanjiWordsStudy) &&
+              studyableKanji.has(card.front.trim())
             return (
-              <div className="card-row" key={card.id}>
+              <div
+                className={`card-row${cardIsKanji ? ' card-row--kanji' : ''}`}
+                key={card.id}
+              >
                 <div className="row-front">
                   <button
                     type="button"
@@ -525,6 +536,34 @@ export function DeckDetail({ deckId, onNavigate, onStudy, onBrowse }: DeckDetail
                   >
                     <Icon name="speaker" size={16} />
                   </button>
+                  {cardIsKanji && (
+                    <div
+                      className="row-study-actions"
+                      role="group"
+                      aria-label={t('kanjiForm.studyGroupAria')}
+                    >
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => launchKanjiWordsStudy?.(card.front.trim(), 'reading')}
+                        disabled={!canStudyKanji}
+                        title={t('kanjiForm.studyReading')}
+                        aria-label={t('kanjiForm.studyReading')}
+                      >
+                        <Icon name="book" size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => launchKanjiWordsStudy?.(card.front.trim(), 'writing')}
+                        disabled={!canStudyKanji}
+                        title={t('kanjiForm.studyWriting')}
+                        aria-label={t('kanjiForm.studyWriting')}
+                      >
+                        <Icon name="pencil" size={16} />
+                      </button>
+                    </div>
+                  )}
                   <FitText
                     className="row-jp"
                     text={card.front}
@@ -562,6 +601,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy, onBrowse }: DeckDetail
                 </div>
                 <span className={statusClass}>{dueLabel(card.srs.due, card.srs.introduced, now)}</span>
                 <div className="row-actions">
+                  <span className="row-action-divider" aria-hidden="true" />
                   <button
                     className="icon-btn"
                     onClick={() => setPreviewCard(card)}

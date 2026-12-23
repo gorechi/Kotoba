@@ -331,8 +331,6 @@ export interface Settings {
   backupFolder: string | null
   /** Сколько дней хранить корзину; 0 - не удалять автоматически. */
   trashRetentionDays: number
-  /** ID колоды, изучение которой запускали последней (необязательное поле). */
-  lastDeckId?: string
 }
 
 /** Удалённая карточка, которую можно восстановить. */
@@ -424,6 +422,8 @@ export interface AppData {
   history: Record<string, DayStat>
   settings: Settings
   createdAt: number
+  /** Незавершённая учебная сессия для кнопки «Продолжить». */
+  activeSession?: SavedSession
 }
 
 export interface QueueItem {
@@ -451,6 +451,42 @@ export interface CustomStudyOptions {
   sessionSize?: number
   /** Порядок карточек в наборе. */
   order?: CustomStudyOrder
+}
+
+export interface SessionStats {
+  reviews: number
+  correct: number
+  newCards: number
+  startedAt: number
+  inputAttempts: number
+  inputCorrect: number
+}
+
+export interface SessionMistake {
+  cardId: string
+  count: number
+}
+
+/** План следующей порции своей подборки после перезапуска. */
+export interface SessionChunk {
+  pool: QueueItem[]
+  size: number
+  offset: number
+}
+
+/** Полный снимок незавершённой сессии на диске. */
+export interface SavedSession {
+  deckId: string
+  /** Очередь подхода, включая уже пройденные карточки до `pos`. */
+  items: QueueItem[]
+  pos: number
+  mode: StudyMode
+  title?: string
+  custom?: CustomStudyOptions
+  stats: SessionStats
+  mistakes: SessionMistake[]
+  chunk?: SessionChunk
+  savedAt: number
 }
 
 /** Сохранённая пользовательская подборка. */

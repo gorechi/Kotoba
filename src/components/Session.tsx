@@ -1,6 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
-import type { QueueItem, Rating, RatingUndo, StudyMode } from '../types'
+import type {
+  CustomStudyOptions,
+  QueueItem,
+  Rating,
+  RatingUndo,
+  SavedSession,
+  SessionChunk,
+  SessionMistake,
+  SessionStats,
+  StudyMode,
+} from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
 import { cardMeaning, deckTitle } from '../lib/content'
@@ -14,6 +31,7 @@ import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
 import { useBrowseShortcuts } from './session/useBrowseShortcuts'
 import { requeueAgain } from '../lib/session-queue'
+import { freshSessionStats } from '../lib/session-restore'
 import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
 import {
   answerMaxLength,
@@ -29,7 +47,7 @@ import { Icon } from './Icon'
 import { CardForm } from './CardForm'
 import { useSessionShortcuts } from './session/useSessionShortcuts'
 import { SessionAnswerBody } from './session/SessionAnswerBody'
-import { SessionDoneScreen, type SessionStats } from './session/SessionDoneScreen'
+import { SessionDoneScreen } from './session/SessionDoneScreen'
 import { RATING_BY_KEY, RATING_LABEL_KEY, RATINGS } from './session/session-ratings'
 
 interface SessionProps {
@@ -37,17 +55,18 @@ interface SessionProps {
   items: QueueItem[]
   mode: StudyMode
   title?: string
+  custom?: CustomStudyOptions
   /** Свободный просмотр: без оценок, SRS, истории и экрана итогов. */
   browse?: boolean
   restartItems?: () => QueueItem[]
-  /** Вызывается после запуска следующего подхода. */
-  onRestart?: () => void
+  /** Снимок незавершённой сессии; null — сессия завершена. */
+  onSnapshot?: (snapshot: SavedSession | null) => void
+  /** Начальная точка восстановленной сессии. */
+  initialPos?: number
+  initialStats?: SessionStats
+  initialMistakes?: SessionMistake[]
+  chunk?: SessionChunk
   onClose: () => void
-}
-
-interface MistakeEntry {
-  cardId: string
-  count: number
 }
 
 interface SessionSnapshot {
@@ -58,7 +77,7 @@ interface SessionSnapshot {
   revealed: boolean
   finished: boolean
   stats: SessionStats
-  mistakes: MistakeEntry[]
+  mistakes: SessionMistake[]
   shownAt: number
   answerValue: string
   answerStatus: AnswerCheckResult | null
@@ -69,32 +88,35 @@ export function Session({
   items,
   mode,
   title,
+  custom,
   browse = false,
   restartItems,
-  onRestart,
+  onSnapshot,
+  initialPos = 0,
+  initialStats,
+  initialMistakes,
+  chunk,
   onClose,
 }: SessionProps) {
   const { data, rateCard, undoRating, update, setSettings } = useStore()
   const { t } = useI18n()
   const [queue, setQueue] = useState<QueueItem[]>(items)
-  const [pos, setPos] = useState(0)
+  const [pos, setPos] = useState(initialPos)
   const [revealed, setRevealed] = useState(false)
   const [finished, setFinished] = useState(false)
-  const [stats, setStats] = useState<SessionStats>({
-    reviews: 0,
-    correct: 0,
-    newCards: 0,
-    startedAt: Date.now(),
-    inputAttempts: 0,
-    inputCorrect: 0,
-  })
+  const [stats, setStats] = useState<SessionStats>(() =>
+    initialStats ? { ...initialStats } : freshSessionStats(),
+  )
+  const [restartPlan, setRestartPlan] = useState<SessionChunk | undefined>(chunk)
   const [answerValue, setAnswerValue] = useState('')
   const [answerStatus, setAnswerStatus] = useState<AnswerCheckResult | null>(null)
   const answerInputRef = useRef<HTMLInputElement>(null)
   const answerMainRef = useRef<HTMLButtonElement>(null)
   const focusAnswerAfterUndoRef = useRef(false)
   const [lastRating, setLastRating] = useState<SessionSnapshot | null>(null)
-  const [mistakes, setMistakes] = useState<MistakeEntry[]>([])
+  const [mistakes, setMistakes] = useState<SessionMistake[]>(() =>
+    (initialMistakes ?? []).map((entry) => ({ ...entry })),
+  )
   const [mnemonicOpen, setMnemonicOpen] = useState(false)
   const [mnemonicEditing, setMnemonicEditing] = useState(false)
   const [mnemonicDraft, setMnemonicDraft] = useState('')
@@ -532,16 +554,21 @@ export function Session({
   })
 
   const restartQueue = finished
-    ? restartItems
-      ? restartItems()
-      : buildStudyQueue(
-          data.cards,
-          data.decks,
-          deckId,
-          data.history,
-          data.settings,
-          Date.now(),
+    ? restartPlan
+      ? restartPlan.pool.slice(
+          restartPlan.offset,
+          restartPlan.offset + restartPlan.size,
         )
+      : restartItems
+        ? restartItems()
+        : buildStudyQueue(
+            data.cards,
+            data.decks,
+            deckId,
+            data.history,
+            data.settings,
+            Date.now(),
+          )
     : []
 
   const restart = () => {
@@ -550,21 +577,19 @@ export function Session({
     setPos(0)
     setRevealed(false)
     setFinished(false)
-    setStats({
-      reviews: 0,
-      correct: 0,
-      newCards: 0,
-      startedAt: Date.now(),
-      inputAttempts: 0,
-      inputCorrect: 0,
-    })
+    if (restartPlan) {
+      setRestartPlan({
+        ...restartPlan,
+        offset: restartPlan.offset + restartPlan.size,
+      })
+    }
+    setStats(freshSessionStats())
     setLastRating(null)
     setMistakes([])
     setReadingRevealed(false)
     setAnswerValue('')
     setAnswerStatus(null)
     shownAt.current = Date.now()
-    onRestart?.()
   }
 
   const mistakeRows = mistakes.flatMap((entry) => {
@@ -579,14 +604,7 @@ export function Session({
     setPos(0)
     setRevealed(false)
     setFinished(false)
-    setStats({
-      reviews: 0,
-      correct: 0,
-      newCards: 0,
-      startedAt: Date.now(),
-      inputAttempts: 0,
-      inputCorrect: 0,
-    })
+    setStats(freshSessionStats())
     setLastRating(null)
     setMistakes([])
     setReadingRevealed(false)
@@ -594,6 +612,40 @@ export function Session({
     setAnswerStatus(null)
     shownAt.current = Date.now()
   }
+
+  useLayoutEffect(() => {
+    if (browse || !onSnapshot) return
+    if (finished) {
+      onSnapshot(null)
+      return
+    }
+    if (!queue.length) return
+    onSnapshot({
+      deckId,
+      items: queue,
+      pos,
+      mode,
+      ...(title ? { title } : {}),
+      ...(custom ? { custom } : {}),
+      stats,
+      mistakes,
+      ...(restartPlan ? { chunk: restartPlan } : {}),
+      savedAt: Date.now(),
+    })
+  }, [
+    browse,
+    custom,
+    deckId,
+    finished,
+    mistakes,
+    mode,
+    onSnapshot,
+    pos,
+    queue,
+    restartPlan,
+    stats,
+    title,
+  ])
 
   const accuracy = stats.reviews ? Math.round((stats.correct / stats.reviews) * 100) : 0
   const hasInputStats = stats.inputAttempts > 0

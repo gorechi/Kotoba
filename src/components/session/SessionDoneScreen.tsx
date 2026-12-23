@@ -1,4 +1,4 @@
-import type { Card, Rating, StudyScript } from '../../types'
+import type { Card, Rating, SessionStats, StudyScript } from '../../types'
 import { useI18n } from '../../lib/i18n-react'
 import { cardMeaning } from '../../lib/content'
 import { cardSurfaces } from '../../lib/card-display'
@@ -6,15 +6,6 @@ import { formatDuration } from '../../lib/utils'
 import { speakJa } from '../../lib/tts'
 import { Icon } from '../Icon'
 import { RATING_LABEL_KEY } from './session-ratings'
-
-export interface SessionStats {
-  reviews: number
-  correct: number
-  newCards: number
-  startedAt: number
-  inputAttempts: number
-  inputCorrect: number
-}
 
 export interface MistakeRow {
   card: Card

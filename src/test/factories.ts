@@ -4,6 +4,7 @@ import type {
   DayStat,
   Deck,
   DeckStudySettings,
+  SavedSession,
   Settings,
   SrsState,
   StudyTotals,
@@ -66,6 +67,26 @@ export function makeCard(patch: Partial<Card> = {}): Card {
     order: 0,
     srs: makeSrs(),
     createdAt: 0,
+    ...patch,
+  }
+}
+
+export function makeSavedSession(patch: Partial<SavedSession> = {}): SavedSession {
+  return {
+    deckId: 'deck-1',
+    items: [{ cardId: 'card-1', isNew: false }],
+    pos: 0,
+    mode: 'reading',
+    stats: {
+      reviews: 0,
+      correct: 0,
+      newCards: 0,
+      startedAt: 1000,
+      inputAttempts: 0,
+      inputCorrect: 0,
+    },
+    mistakes: [],
+    savedAt: 2000,
     ...patch,
   }
 }

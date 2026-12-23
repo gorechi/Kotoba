@@ -109,7 +109,6 @@ describe('normalizeData: настройки', () => {
     expect(settings.trashRetentionDays).toBe(10)
     expect(settings.onboardingDone).toBe(true)
     expect(settings.tourDone).toBe(true)
-    expect(settings.lastDeckId).toBeUndefined()
     expect(settings.ttsAutoplay).toBe('off')
     expect(settings.duplicateAction).toBe('ask')
     expect(settings.studyScript).toBe('kanji')
@@ -139,16 +138,6 @@ describe('normalizeData: настройки', () => {
       normalizeData({ settings: { studyScript: 'hiragana' } }).settings
         .studyScript,
     ).toBe('kanji')
-  })
-
-  it('сохраняет id последней изученной колоды', () => {
-    expect(
-      normalizeData({ settings: { lastDeckId: ' deck-1 ' } }).settings.lastDeckId,
-    ).toBe('deck-1')
-    expect(
-      normalizeData({ settings: { lastDeckId: 42 } }).settings.lastDeckId,
-    ).toBeUndefined()
-    expect(normalizeData({ settings: {} }).settings.lastDeckId).toBeUndefined()
   })
 
   it('очищает лимиты системной колоды и ставит порядок по таблице', () => {

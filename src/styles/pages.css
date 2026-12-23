@@ -53,7 +53,7 @@
   color: var(--accent-ink);
   box-shadow:
     var(--shadow-sm),
-    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--surface) 45%, transparent);
 }
 
 .btn-ghost.continue-deck-btn:hover:not(:disabled) {
@@ -66,7 +66,7 @@
   color: var(--accent-ink);
   box-shadow:
     var(--shadow-md),
-    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--surface) 45%, transparent);
   transform: translateY(-1px);
 }
 

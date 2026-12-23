@@ -12,7 +12,8 @@ import {
   isProtectedCard as isCardProtected,
   moveCards as moveCardsToDeck,
 } from '../lib/card-ops'
-import { freshSrs, knownSrs } from '../lib/srs'
+import { knownSrs } from '../lib/srs'
+import { resetCardsProgress } from '../lib/progress-ops'
 import { trashCards } from '../lib/trash'
 import { Icon } from '../components/Icon'
 import { ConfirmDialog } from '../components/Modal'
@@ -215,12 +216,7 @@ export function CardBrowser({ focusCardId, initialQuery, onCloseFocus }: CardBro
   const resetSelectedProgress = () => {
     if (selected.size === 0) return
     const count = selected.size
-    update((current) => ({
-      ...current,
-      cards: current.cards.map((card) =>
-        selected.has(card.id) ? { ...card, srs: freshSrs() } : card,
-      ),
-    }))
+    update((current) => resetCardsProgress(current, selected))
     setNotice(t('browser.noticeReset', { n: count }))
   }
 

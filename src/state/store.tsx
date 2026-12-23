@@ -22,7 +22,12 @@ import {
 } from '../lib/storage'
 import { normalizeData } from '../lib/normalize'
 import { isLocaleCode } from '../lib/i18n'
-import { applyRating, freshSrs } from '../lib/srs'
+import {
+  rateCardData,
+  resetAllProgress,
+  resetDeckProgress as resetDeckProgressData,
+  undoRatingData,
+} from '../lib/progress-ops'
 import { dayKey } from '../lib/utils'
 import { RecoveryScreen } from '../components/RecoveryScreen'
 import { Splash } from '../components/Splash'
@@ -336,28 +341,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       input?: { correct: boolean },
     ): RatingUndo | null => {
       const prev = dataRef.current
-      const card = prev?.cards.find((item) => item.id === cardId)
-      if (!prev || !card) return null
+      if (!prev) return null
 
       const now = Date.now()
-      const historyKey = dayKey(now, prev.settings.dayStartHour)
-      const previousDay = prev.history[historyKey]
-      // Автопауза срабатывает ровно на той оценке, после которой достигнут порог.
-      const threshold = prev.settings.leechThreshold
-      const predicted = applyRating(card.srs, rating, now, prev.settings.srs)
-      const autoPaused =
-        rating === 'again' &&
-        threshold > 0 &&
-        predicted.lapses >= threshold &&
-        !card.suspended
-      const snapshot: RatingUndo = {
+      const result = rateCardData(prev, {
         cardId,
-        srs: { ...card.srs },
-        suspended: Boolean(card.suspended),
-        autoPaused,
-        historyKey,
-        day: previousDay ? { ...previousDay } : null,
-      }
+        rating,
+        elapsedMs,
+        mode,
+        input,
+        now,
+      })
+      if (!result) return null
 
       lastProgressChangeRef.current = now
       dirtyRef.current.progress = true
@@ -365,73 +360,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       setData((current) => {
         if (!current) return current
-        const index = current.cards.findIndex((item) => item.id === cardId)
-        if (index < 0) return current
-
-        const target = current.cards[index]
-        const wasNew = !target.srs.introduced
-        const nextSrs = applyRating(target.srs, rating, now, current.settings.srs)
-        if (rating === 'again') nextSrs.lastMistakeAt = now
-        const cards = current.cards.slice()
-        cards[index] = {
-          ...target,
-          srs: nextSrs,
-          suspended: autoPaused && !target.suspended ? true : target.suspended,
-        }
-
-        const elapsed = Math.min(Math.max(0, elapsedMs), 120_000)
-        const previousDayState = current.history[historyKey]
-        const day: DayStat = previousDayState
-          ? { ...previousDayState }
-          : { reviews: 0, correct: 0, newCards: 0, ms: 0 }
-        if (previousDayState?.writing) day.writing = { ...previousDayState.writing }
-        if (previousDayState?.input) day.input = { ...previousDayState.input }
-        if (previousDayState?.newByDeck) day.newByDeck = { ...previousDayState.newByDeck }
-        if (previousDayState?.reviewByDeck) {
-          day.reviewByDeck = { ...previousDayState.reviewByDeck }
-        }
-
-        day.reviews += 1
-        if (rating !== 'again') day.correct += 1
-        if (wasNew) day.newCards += 1
-        day.ms += elapsed
-
-        const reviewByDeck = day.reviewByDeck ?? {}
-        reviewByDeck[target.deckId] = (reviewByDeck[target.deckId] ?? 0) + 1
-        day.reviewByDeck = reviewByDeck
-
-        if (wasNew) {
-          const newByDeck = day.newByDeck ?? {}
-          newByDeck[target.deckId] = (newByDeck[target.deckId] ?? 0) + 1
-          day.newByDeck = newByDeck
-        }
-
-        if (mode === 'writing') {
-          const writing = day.writing ?? { reviews: 0, correct: 0, newCards: 0, ms: 0 }
-          writing.reviews += 1
-          if (rating !== 'again') writing.correct += 1
-          if (wasNew) writing.newCards += 1
-          writing.ms += elapsed
-          day.writing = writing
-        }
-
-        if (input) {
-          const inputStat = day.input ?? { reviews: 0, correct: 0, newCards: 0, ms: 0 }
-          inputStat.reviews += 1
-          if (input.correct) inputStat.correct += 1
-          if (wasNew) inputStat.newCards += 1
-          inputStat.ms += elapsed
-          day.input = inputStat
-        }
-
-        return {
-          ...current,
-          cards,
-          history: { ...current.history, [historyKey]: day },
-        }
+        const next = rateCardData(current, {
+          cardId,
+          rating,
+          elapsedMs,
+          mode,
+          input,
+          now,
+        })
+        return next ? next.data : current
       })
 
-      return snapshot
+      return result.snapshot
     },
     [],
   )
@@ -441,39 +381,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dirtyRef.current.progress = true
     dirtyRef.current.history = true
 
-    setData((prev) => {
-      if (!prev) return prev
-      const index = prev.cards.findIndex((item) => item.id === snapshot.cardId)
-      const cards = prev.cards.slice()
-      if (index >= 0) {
-        cards[index] = {
-          ...cards[index],
-          srs: { ...snapshot.srs },
-          suspended: snapshot.suspended,
-        }
-      }
-
-      const history = { ...prev.history }
-      const currentDay = history[snapshot.historyKey]
-      // Оценка работу с карточками не меняет, поэтому счётчик действий,
-      // накопленный после неё, не должен откатываться вместе с оценкой.
-      const work = Math.max(snapshot.day?.work ?? 0, currentDay?.work ?? 0)
-      if (snapshot.day) {
-        history[snapshot.historyKey] = { ...snapshot.day, work }
-      } else if (work > 0) {
-        history[snapshot.historyKey] = {
-          reviews: 0,
-          correct: 0,
-          newCards: 0,
-          ms: 0,
-          work,
-        }
-      } else {
-        delete history[snapshot.historyKey]
-      }
-
-      return { ...prev, cards, history }
-    })
+    setData((prev) => (prev ? undoRatingData(prev, snapshot) : prev))
   }, [])
 
   const setSettings = useCallback((patch: Partial<Settings>) => {
@@ -508,35 +416,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dirtyRef.current.progress = true
     dirtyRef.current.history = true
     dirtyRef.current.content = true
-    setData((prev) =>
-      prev
-        ? {
-            ...prev,
-            cards: prev.cards.map((card) => ({
-              ...card,
-              srs: freshSrs(),
-            })),
-            history: {},
-          }
-        : prev,
-    )
+    setData((prev) => (prev ? resetAllProgress(prev) : prev))
   }, [])
 
   const resetDeckProgress = useCallback((deckId: string) => {
     dirtyRef.current.progress = true
     dirtyRef.current.content = true
-    setData((prev) =>
-      prev
-        ? {
-            ...prev,
-            cards: prev.cards.map((card) =>
-              card.deckId === deckId
-                ? { ...card, srs: freshSrs() }
-                : card,
-            ),
-          }
-        : prev,
-    )
+    setData((prev) => (prev ? resetDeckProgressData(prev, deckId) : prev))
   }, [])
 
   const flush = useCallback(async (): Promise<boolean> => {

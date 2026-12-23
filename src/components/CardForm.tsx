@@ -13,7 +13,6 @@ import type {
   Card,
   CardReading,
   CardTemplate,
-  KanjiReadingType,
   PhrasePoliteness,
   VerbClass,
   VerbFormKey,
@@ -57,13 +56,8 @@ import {
 import { freshSrs } from '../lib/srs'
 import { detectKanaScript } from '../lib/kana-script'
 import { isSingleKanji } from '../lib/card-text'
-import {
-  kanjiReadingsFor,
-  normalizeReadingKana,
-  readingTypeFor,
-} from '../lib/kanji-readings'
 import { guessKanaMode, suggestReading, type KanaMode } from '../lib/romaji'
-import { convertKanaInput, finalizeKanaInput } from '../lib/cyrillic-input'
+import { finalizeKanaInput } from '../lib/cyrillic-input'
 import { toCyrillic } from '../lib/cyrillic'
 import { findDuplicateCards, duplicateOutcome } from '../lib/duplicates'
 import {
@@ -88,6 +82,7 @@ import { DuplicateCardsDialog, DuplicateDenyDialog } from './DuplicateCardsDialo
 import { CardPreview } from './CardPreview'
 import { PhraseBreakdownPanel } from './PhraseBreakdownPanel'
 import { WordKanjiPanel } from './WordKanjiPanel'
+import { useCardFormReadings } from './card-form/useCardFormReadings'
 import { useGeneratedForms } from './useGeneratedForms'
 import { BaseFormSuggestion } from './card-form/BaseFormSuggestion'
 import { CardFormSidePanel } from './card-form/CardFormSidePanel'
@@ -127,54 +122,6 @@ interface CardFormProps {
   idPrefix?: string
   onSaved?: (card: Card) => void
   onClose: () => void
-}
-
-function emptyReading(): CardReading {
-  return { id: uid('reading'), kana: '', transcription: '' }
-}
-
-function transcribeReading(
-  kana: string,
-  transcription: 'romaji' | 'cyrillic',
-): string {
-  return transcription === 'cyrillic'
-    ? toCyrillic(kana)
-    : toRomaji(kana).toLowerCase()
-}
-
-function readingsSignature(readings: CardReading[]): string {
-  return readings
-    .map((item) => `${item.kana}\u0000${item.type ?? ''}`)
-    .join('\u0001')
-}
-
-/** Чтения кандзи из KANJIDIC2 для строк формы: он, кун, имя. */
-function kanjiReadingsForForm(
-  kanji: string,
-  transcription: 'romaji' | 'cyrillic',
-): CardReading[] {
-  const source = kanjiReadingsFor(kanji)
-  const entries: Array<{ kana: string; type: KanjiReadingType }> = [
-    ...(source.on ?? []).map((kana) => ({ kana, type: 'on' as const })),
-    ...(source.kun ?? []).map((kana) => ({ kana, type: 'kun' as const })),
-    ...(source.nanori ?? []).map((kana) => ({ kana, type: 'nanori' as const })),
-  ]
-  const seen = new Set<string>()
-  const rows: CardReading[] = []
-  for (const entry of entries) {
-    const kana = normalizeReadingKana(entry.kana)
-    if (!kana) continue
-    const key = `${entry.type}\u0000${kana}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    rows.push({
-      id: uid('reading'),
-      kana,
-      transcription: transcribeReading(kana, transcription),
-      type: entry.type,
-    })
-  }
-  return rows
 }
 
 /** Общая форма карточки: поля зависят от выбранного шаблона. */
@@ -360,14 +307,24 @@ export function CardForm({
     detect: detectAdjective,
     generate: generateAdjectiveForms,
   })
-  const [readings, setReadings] = useState<CardReading[]>(() =>
-    card?.readings.length
-      ? card.readings
-      : initialReadings?.length
-        ? initialReadings
-        : [emptyReading()],
-  )
-  const [readingModes, setReadingModes] = useState<Record<string, KanaMode>>({})
+  const {
+    readings,
+    readingModes,
+    setReadingModes,
+    transcriptionFor,
+    changeReadingKana,
+    changeReadingType,
+    addReading,
+    removeReading,
+    resetRows,
+    cleanRows,
+  } = useCardFormReadings({
+    card,
+    initialReadings,
+    isKanji,
+    front,
+    defaultTranscription,
+  })
   const [linkedPreview, setLinkedPreview] = useState<Card | null>(null)
   const [breakdownPreview, setBreakdownPreview] = useState<Card | null>(null)
   const [addWordOpen, setAddWordOpen] = useState(false)
@@ -442,11 +399,6 @@ export function CardForm({
   } | null>(null)
   const frontRef = useRef<HTMLInputElement>(null)
   const savePendingRef = useRef(false)
-  const autoKanjiReadingsRef = useRef<{
-    key: string
-    readings: CardReading[]
-  } | null>(null)
-
   useEffect(() => {
     if (isKanji || isPhrase) return
     if (skipAutoReadingRef.current) {
@@ -465,34 +417,6 @@ export function CardForm({
       setReading(suggestReading(cleanFront))
     }
   }, [front, defaultTranscription, isKanji, isPhrase, card])
-
-  useEffect(() => {
-    if (card || !isKanji) return
-    const kanji = front.trim()
-    if (!isSingleKanji(kanji)) return
-    const key = `${kanji}\u0000${defaultTranscription}`
-    if (autoKanjiReadingsRef.current?.key === key) return
-
-    const generated = kanjiReadingsForForm(kanji, defaultTranscription)
-    const previous = autoKanjiReadingsRef.current
-    const isBlank = readings.every(
-      (item) =>
-        !item.kana.trim() && !item.transcription.trim() && !item.type,
-    )
-    const isPreviousAuto =
-      previous !== null &&
-      previous.key !== key &&
-      readingsSignature(readings) === readingsSignature(previous.readings)
-    if (!isBlank && !isPreviousAuto) return
-
-    if (generated.length === 0) {
-      autoKanjiReadingsRef.current = { key, readings: [] }
-      setReadings([emptyReading()])
-      return
-    }
-    autoKanjiReadingsRef.current = { key, readings: generated }
-    setReadings(generated)
-  }, [card, isKanji, front, defaultTranscription, readings])
 
   useEffect(() => {
     return () => {
@@ -790,9 +714,6 @@ export function CardForm({
     }
   }
 
-  const transcriptionFor = (kana: string) =>
-    transcribeReading(kana, defaultTranscription)
-
   const applyReadingSuggestion = (suggestion: DictionaryReading) => {
     if (isPhrase) {
       setReading(transcriptionFor(suggestion.kana))
@@ -810,58 +731,6 @@ export function CardForm({
     setError('')
     setReadingHintsOpen(false)
     readingInputRef.current?.focus()
-  }
-
-  const updateReading = (id: string, patch: Partial<CardReading>) => {
-    setReadings((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-    )
-  }
-
-  const changeReadingKana = (id: string, value: string) => {
-    const kana = convertKanaInput(value, guessKanaMode(value, 'hiragana'))
-    updateReading(id, {
-      kana,
-      transcription: transcriptionFor(kana),
-      type: readingTypeFor(front.trim(), kana),
-    })
-  }
-
-  const changeReadingType = (id: string, type?: KanjiReadingType) => {
-    updateReading(id, { type })
-  }
-
-  const addReading = () => setReadings((prev) => [...prev, emptyReading()])
-  const removeReading = (id: string) => {
-    setReadingModes((current) => {
-      if (!(id in current)) return current
-      const next = { ...current }
-      delete next[id]
-      return next
-    })
-    setReadings((prev) =>
-      prev.length > 1 ? prev.filter((item) => item.id !== id) : [emptyReading()],
-    )
-  }
-
-  const resetRows = () => {
-    autoKanjiReadingsRef.current = null
-    setReadings([emptyReading()])
-    setReadingModes({})
-  }
-
-  const cleanRows = () => {
-    const cleanReadings = readings
-      .map((item) => ({
-        ...item,
-        kana: finalizeKanaInput(
-          item.kana,
-          guessKanaMode(item.kana, 'hiragana'),
-        ).trim(),
-        transcription: item.transcription.trim(),
-      }))
-      .filter((item) => item.kana || item.transcription)
-    return { cleanReadings }
   }
 
   const commit = (

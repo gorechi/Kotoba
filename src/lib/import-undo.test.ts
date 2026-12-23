@@ -5,6 +5,7 @@ import {
   getImportSnapshot,
   setImportSnapshot,
   subscribeImportSnapshot,
+  takeImportSnapshot,
 } from './import-undo'
 
 afterEach(clearImportSnapshot)
@@ -33,5 +34,18 @@ describe('import-undo', () => {
 
   it('возвращает null до первого импорта', () => {
     expect(getImportSnapshot()).toBeNull()
+    expect(takeImportSnapshot()).toBeNull()
+  })
+
+  it('забирает снимок один раз и очищает его', () => {
+    const snapshot = makeData()
+    const listener = vi.fn()
+    subscribeImportSnapshot(listener)
+    setImportSnapshot(snapshot)
+
+    expect(takeImportSnapshot()).toBe(snapshot)
+    expect(getImportSnapshot()).toBeNull()
+    expect(takeImportSnapshot()).toBeNull()
+    expect(listener).toHaveBeenCalledTimes(2)
   })
 })

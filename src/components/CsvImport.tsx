@@ -41,10 +41,7 @@ import {
   type Delimiter,
   type TextEncoding,
 } from '../lib/delimited'
-import {
-  csvFieldsForTemplate,
-  type CsvImportField,
-} from '../lib/csv-fields'
+import { csvFieldsForTemplate } from '../lib/csv-fields'
 import {
   autoMapColumns,
   detectHeaderRow,
@@ -59,28 +56,46 @@ import {
 import {
   parseCsvReadingsList,
   validateCsvRow,
-  validationMessageKey,
   type CsvValidationCode,
   type CsvValidationIssue,
 } from '../lib/csv-validation'
 import {
-  clearImportSnapshot,
-  getImportSnapshot,
   setImportSnapshot,
+  takeImportSnapshot,
   useImportSnapshot,
 } from '../lib/import-undo'
+import {
+  CHANGE_FIELDS,
+  PREVIEW_PAGE_SIZE,
+  countRowsForBytes,
+  hashString,
+  mergeReadings,
+  mergeUniqueValues,
+  parseEnum,
+  parseFormOverrides,
+  parseTags,
+  truncate,
+  type AutoFilledField,
+  type BuiltCard,
+  type ChangeFieldKey,
+  type DuplicateAction,
+  type FieldChange,
+  type ImportField,
+  type ImportFileSettings,
+  type ImportNotice as ImportNoticeData,
+  type ImportQueueItem,
+  type MergeMode,
+  type PreviewDuplicate,
+  type PreviewFilter,
+  type PreviewRow,
+  type UpdateOptions,
+} from '../lib/csv-import-utils'
 import { Icon } from './Icon'
 import { ConfirmDialog } from './Modal'
 import { Select } from './Select'
-
-type ImportField = CsvImportField
-type AutoFilledField =
-  | 'reading'
-  | 'kanaForm'
-  | 'kanjiForm'
-  | 'verbClass'
-  | 'adjectiveClass'
-  | 'readings'
+import { CsvPreview } from './csv-import/CsvPreview'
+import { ImportNotice } from './csv-import/ImportNotice'
+import { ImportQueuePanel } from './csv-import/ImportQueuePanel'
 
 const PHRASE_POLITENESS_VALUES: PhrasePoliteness[] = ['neutral', 'polite', 'rough']
 const VERB_FORM_KEYS = VERB_FORMS.map((item) => item.key)
@@ -97,127 +112,6 @@ const ACCENTS: Record<CardTemplate, string> = {
   phrase: '#4F7C8A',
 }
 
-type DuplicateAction = 'skip' | 'update' | 'add'
-type MergeMode = 'merge' | 'replace'
-
-interface PreviewDuplicate {
-  kind: 'existing' | 'row'
-  card: Card
-  reason: DuplicateReason
-  /** Номер строки этого же файла, с которой совпала текущая. */
-  rowIndex?: number
-}
-
-type PreviewFilter = 'all' | 'new' | 'duplicate' | 'error'
-
-interface PreviewRow {
-  index: number
-  card: Card | null
-  autoFields: AutoFilledField[]
-  errors: CsvValidationIssue[]
-  warnings: CsvValidationIssue[]
-  searchText: string
-  duplicate?: PreviewDuplicate
-}
-
-interface BuiltCard {
-  card: Card | null
-  autoFields: AutoFilledField[]
-  errors: CsvValidationIssue[]
-  warnings: CsvValidationIssue[]
-}
-
-interface ImportNotice {
-  text: string
-  undo?: boolean
-}
-
-type QueueStatus = 'pending' | 'active' | 'imported' | 'error'
-
-interface ImportFileSettings {
-  template: CardTemplate
-  encodingMode: DelimitedEncoding
-  delimiterMode: 'auto' | Delimiter
-  hasHeader: boolean
-  autofillEnabled: boolean
-}
-
-interface ImportQueueItem {
-  id: string
-  name: string
-  bytes: Uint8Array
-  rowsCount: number
-  status: QueueStatus
-  error?: string
-  settings: ImportFileSettings
-  mapping?: Partial<Record<ImportField, number>>
-  autoMapped?: ImportField[]
-}
-
-const QUEUE_STATUS_KEYS: Record<QueueStatus, string> = {
-  pending: 'data.queueStatusPending',
-  active: 'data.queueStatusActive',
-  imported: 'data.queueStatusImported',
-  error: 'data.queueStatusError',
-}
-
-interface UpdateOptions {
-  readingMode: MergeMode
-  tagMode: MergeMode
-  observedFormsMode: MergeMode
-  updateTemplate: boolean
-}
-
-interface FieldChange {
-  key: ChangeFieldKey
-  labelKey: string
-  before: string
-  after: string
-}
-
-type ChangeFieldKey =
-  | 'template'
-  | 'front'
-  | 'meaning'
-  | 'reading'
-  | 'readings'
-  | 'note'
-  | 'tags'
-  | 'mnemonic'
-  | 'kanaForm'
-  | 'kanjiForm'
-  | 'literal'
-  | 'situation'
-  | 'expectedResponse'
-  | 'politeness'
-  | 'observedForms'
-  | 'verbClass'
-  | 'verbForms'
-  | 'adjectiveClass'
-  | 'adjectiveForms'
-
-const CHANGE_FIELDS: Array<{ key: ChangeFieldKey; labelKey: string }> = [
-  { key: 'template', labelKey: 'data.fieldTemplate' },
-  { key: 'front', labelKey: 'data.fieldKanaForm' },
-  { key: 'meaning', labelKey: 'data.fieldMeaning' },
-  { key: 'reading', labelKey: 'data.fieldReading' },
-  { key: 'readings', labelKey: 'data.fieldReadings' },
-  { key: 'note', labelKey: 'data.fieldNote' },
-  { key: 'tags', labelKey: 'data.fieldTags' },
-  { key: 'mnemonic', labelKey: 'data.fieldMnemonic' },
-  { key: 'kanaForm', labelKey: 'data.fieldKanaForm' },
-  { key: 'kanjiForm', labelKey: 'data.fieldKanjiForm' },
-  { key: 'literal', labelKey: 'data.fieldLiteral' },
-  { key: 'situation', labelKey: 'data.fieldSituation' },
-  { key: 'expectedResponse', labelKey: 'data.fieldExpectedResponse' },
-  { key: 'politeness', labelKey: 'data.fieldPoliteness' },
-  { key: 'observedForms', labelKey: 'data.fieldObservedForms' },
-  { key: 'verbClass', labelKey: 'data.fieldVerbClass' },
-  { key: 'verbForms', labelKey: 'data.fieldVerbForms' },
-  { key: 'adjectiveClass', labelKey: 'data.fieldAdjectiveClass' },
-  { key: 'adjectiveForms', labelKey: 'data.fieldAdjectiveForms' },
-]
-
 const ENCODING_LABEL_KEYS: Record<TextEncoding, string> = {
   'utf-8': 'data.encodingUtf8',
   'utf-16le': 'data.encodingUtf16le',
@@ -225,114 +119,6 @@ const ENCODING_LABEL_KEYS: Record<TextEncoding, string> = {
   'windows-1251': 'data.encodingWindows1251',
   shift_jis: 'data.encodingShiftJis',
   'euc-jp': 'data.encodingEucJp',
-}
-
-const PREVIEW_PAGE_SIZE = 20
-
-const PREVIEW_FILTERS: Array<{ value: PreviewFilter; labelKey: string }> = [
-  { value: 'all', labelKey: 'data.previewFilterAll' },
-  { value: 'new', labelKey: 'data.previewFilterNew' },
-  { value: 'duplicate', labelKey: 'data.previewFilterDuplicates' },
-  { value: 'error', labelKey: 'data.previewFilterErrors' },
-]
-
-function parseTags(value: string): string[] {
-  return [
-    ...new Set(
-      value
-        .split(/[,;|\n]/)
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  ]
-}
-
-function parseEnum<T extends string>(
-  value: string,
-  allowed: readonly T[],
-): { value?: T; invalid: boolean } {
-  const text = value.trim().toLowerCase()
-  if (!text) return { invalid: false }
-  if (!allowed.includes(text as T)) return { invalid: true }
-  return { value: text as T, invalid: false }
-}
-
-function parseFormOverrides<K extends string>(
-  value: string,
-  allowed: readonly K[],
-): Partial<Record<K, string>> | undefined {
-  const forms: Partial<Record<K, string>> = {}
-  for (const entry of value.split(/[,;|\n]/)) {
-    const part = entry.trim()
-    if (!part) continue
-    const separator = part.search(/[=:]/)
-    if (separator <= 0) continue
-    const key = part.slice(0, separator).trim() as K
-    const formValue = part.slice(separator + 1).trim()
-    if (!allowed.includes(key) || !formValue) continue
-    forms[key] = formValue
-  }
-  return Object.keys(forms).length ? forms : undefined
-}
-
-function mergeReadings(
-  existing: CardReading[],
-  imported: CardReading[],
-): CardReading[] {
-  const result = existing.map((item) => ({ ...item }))
-  for (const item of imported) {
-    const match = result.find((entry) => {
-      const existingKana = normalizeReadingKana(entry.kana)
-      const importedKana = normalizeReadingKana(item.kana)
-      if (existingKana || importedKana) return existingKana === importedKana
-      return entry.transcription === item.transcription
-    })
-    if (!match) {
-      result.push({ ...item })
-      continue
-    }
-    if (!match.transcription.trim() && item.transcription.trim()) {
-      match.transcription = item.transcription
-    }
-    if (!match.type && item.type) match.type = item.type
-  }
-  return result
-}
-
-function mergeUniqueValues(existing: string[], incoming: string[]): string[] {
-  return [...new Set([...existing, ...incoming])]
-}
-
-function hashString(value: string): string {
-  let hash = 5381
-  for (let index = 0; index < value.length; index += 1) {
-    hash = ((hash << 5) + hash + value.charCodeAt(index)) | 0
-  }
-  return `${value.length}:${hash}`
-}
-
-function truncate(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max - 1)}…` : value
-}
-
-function countRowsForBytes(
-  bytes: Uint8Array,
-  settings: ImportFileSettings,
-): number {
-  try {
-    const text = decodeDelimitedBytes(bytes, settings.encodingMode).text
-    if (!text.trim()) return 0
-    const delimiter =
-      settings.delimiterMode === 'auto'
-        ? detectDelimiter(text)
-        : settings.delimiterMode
-    const rows = parseDelimited(text, delimiter).filter((row) =>
-      row.some((cell) => cell.trim() !== ''),
-    )
-    return Math.max(0, rows.length - (settings.hasHeader && rows.length ? 1 : 0))
-  } catch {
-    return 0
-  }
 }
 
 export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }) {
@@ -363,7 +149,7 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   const [targetMode, setTargetMode] = useState<'new' | 'existing'>('new')
   const [targetDeckId, setTargetDeckId] = useState('')
   const [newDeckName, setNewDeckName] = useState('')
-  const [notice, setNotice] = useState<ImportNotice | null>(null)
+  const [notice, setNotice] = useState<ImportNoticeData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [backupFailed, setBackupFailed] = useState(false)
@@ -1851,10 +1637,9 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   }
 
   const undoImport = () => {
-    const snapshot = getImportSnapshot()
+    const snapshot = takeImportSnapshot()
     if (!snapshot) return
     replaceData(snapshot)
-    clearImportSnapshot()
     setNotice({ text: t('settings.noticeImportUndone') })
     setError(null)
   }
@@ -2048,96 +1833,28 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
   }
 
   const noticeElement = notice ? (
-    <div className="notice import-notice" role="status">
-      <Icon name="check" size={15} />
-      <span className="import-notice-text">{notice.text}</span>
-      {notice.undo && importSnapshot && (
-        <button type="button" className="import-notice-undo" onClick={undoImport}>
-          <Icon name="rotate" size={14} />
-          {t('settings.undoImport')}
-        </button>
-      )}
-      <button
-        type="button"
-        className="notice-close"
-        aria-label={t('common.close')}
-        onClick={() => setNotice(null)}
-      >
-        <Icon name="x" size={14} />
-      </button>
-    </div>
+    <ImportNotice
+      notice={notice}
+      canUndo={Boolean(importSnapshot)}
+      onUndo={undoImport}
+      onClose={() => setNotice(null)}
+    />
   ) : null
 
-  const importedQueueCount = queue.filter(
-    (item) => item.status === 'imported' || item.status === 'error',
-  ).length
   const queuePanel =
     queue.length > 0 && (queue.length > 1 || !file) ? (
-      <section className="data-queue">
-        <div className="data-queue-head">
-          <div>
-            <strong>{t('data.queueTitle')}</strong>
-            <span>
-              {t('data.queueProgress', {
-                done: importedQueueCount,
-                total: queue.length,
-              })}
-            </span>
-          </div>
-          <div className="data-queue-actions">
-            {activeQueueId && queue.length > 1 && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-small"
-                onClick={applySettingsToQueue}
-                disabled={busy}
-              >
-                {t('data.queueApplyAll')}
-              </button>
-            )}
-            {!file && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-small"
-                onClick={() => {
-                  setQueue([])
-                  setActiveQueueId(null)
-                }}
-              >
-                {t('data.queueClear')}
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="data-queue-list">
-          {queue.map((item) => (
-            <div
-              className={`data-queue-item is-${item.status}`}
-              key={item.id}
-            >
-              <div className="data-queue-item-main">
-                <strong>{item.name}</strong>
-                <span>
-                  {item.error
-                    ? item.error
-                    : t('data.rowsCount', { n: item.rowsCount })}{' '}
-                  · {t(QUEUE_STATUS_KEYS[item.status])}
-                </span>
-              </div>
-              {item.status === 'pending' && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-small"
-                  onClick={() => openQueueItem(item)}
-                  disabled={busy}
-                >
-                  {t('data.queueOpen')}
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
+      <ImportQueuePanel
+        queue={queue}
+        activeQueueId={activeQueueId}
+        hasFile={Boolean(file)}
+        busy={busy}
+        onApplySettings={applySettingsToQueue}
+        onClear={() => {
+          setQueue([])
+          setActiveQueueId(null)
+        }}
+        onOpen={openQueueItem}
+      />
     ) : null
 
   const hiddenInput = (
@@ -2570,292 +2287,39 @@ export function CsvImport({ initialTemplate }: { initialTemplate: CardTemplate }
         </div>
 
         {table.rows.length > 0 && (
-          <section className="import-preview">
-            <div className="import-preview-head">
-              <div>
-                <strong>{t('data.previewTitle')}</strong>
-                <span>
-                  {t('data.previewCount', {
-                    shown: previewRows.length,
-                    total: filteredPreviewRows.length,
-                  })}
-                </span>
-              </div>
-              {duplicatesLoading ? (
-                <span className="import-preview-clean">
-                  {t('data.duplicatesChecking')}
-                </span>
-              ) : duplicateCount > 0 ? (
-                <div className="import-preview-default">
-                  <span>{t('data.duplicateAction')}</span>
-                  <Select
-                    value={duplicateMode}
-                    aria-label={t('data.duplicateAction')}
-                    onChange={(event) =>
-                      setDuplicateMode(event.target.value as DuplicateAction)
-                    }
-                  >
-                    <option value="skip">{t('data.duplicateSkip')}</option>
-                    <option value="update">{t('data.duplicateUpdate')}</option>
-                    <option value="add">{t('data.duplicateAdd')}</option>
-                  </Select>
-                </div>
-              ) : (
-                <span className="import-preview-clean">{t('data.noDuplicates')}</span>
-              )}
-            </div>
-
-            {!duplicatesLoading && (
-              <div className="import-preview-summary">
-                <div className="import-preview-summary-row">
-                  <span>
-                    {t('data.previewSummaryNew', {
-                      n: importSummary.newCount,
-                    })}
-                  </span>
-                  <span>
-                    {t('data.previewSummaryDuplicates', {
-                      n: importSummary.duplicateCount,
-                    })}
-                  </span>
-                  <span>
-                    {t('data.previewSummaryErrors', {
-                      n: importSummary.errorCount,
-                    })}
-                  </span>
-                  {importSummary.warningCount > 0 && (
-                    <span>
-                      {t('data.previewSummaryWarnings', {
-                        n: importSummary.warningCount,
-                      })}
-                    </span>
-                  )}
-                </div>
-                <div className="import-preview-summary-row import-preview-summary-row--plan">
-                  <strong>
-                    {t('data.previewWillAdd', { n: importSummary.willAdd })}
-                  </strong>
-                  <strong>
-                    {t('data.previewWillUpdate', {
-                      n: importSummary.willUpdate,
-                    })}
-                  </strong>
-                  <strong>
-                    {t('data.previewWillSkip', { n: importSummary.willSkip })}
-                  </strong>
-                </div>
-                {importSummary.errorTypes.length > 0 && (
-                  <div className="import-preview-error-types">
-                    {importSummary.errorTypes.map(({ code, count }) => (
-                      <span className="import-preview-error-type" key={code}>
-                        {t(validationMessageKey(code))}: {count}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="import-preview-toolbar">
-              <div
-                className="segmented import-preview-filters"
-                role="group"
-                aria-label={t('data.previewFilterLabel')}
-              >
-                {PREVIEW_FILTERS.map((filter) => (
-                  <button
-                    type="button"
-                    key={filter.value}
-                    className={previewFilter === filter.value ? 'active' : ''}
-                    aria-pressed={previewFilter === filter.value}
-                    onClick={() => {
-                      setPreviewFilter(filter.value)
-                      setPreviewPage(1)
-                    }}
-                  >
-                    {t(filter.labelKey)}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="search"
-                className="import-preview-search"
-                value={previewQuery}
-                onChange={(event) => {
-                  setPreviewQuery(event.target.value)
-                  setPreviewPage(1)
-                }}
-                placeholder={t('data.previewSearchPlaceholder')}
-                aria-label={t('data.previewSearch')}
-              />
-            </div>
-
-            <div className="import-preview-table">
-              <div className="import-preview-row import-preview-row--head">
-                <span>{t('data.previewRow')}</span>
-                <span>{t('data.previewCard')}</span>
-                <span>{t('data.previewStatus')}</span>
-              </div>
-              {previewRows.length === 0 ? (
-                <p className="hint import-preview-empty">
-                  {t('data.previewNoMatches')}
-                </p>
-              ) : (
-                previewRows.map((info) => {
-                  const action = actionFor(info)
-                  const extra = info.card ? previewExtra(info.card) : []
-                  const changes = previewChanges(info)
-                  return (
-                    <div className="import-preview-row" key={info.index}>
-                      <span className="import-preview-index">{info.index + 1}</span>
-                      <div className="import-preview-card">
-                        {info.card ? (
-                          <>
-                            <strong>{info.card.front}</strong>
-                            {template === 'kanji' ? (
-                              <>
-                                {previewReading(info.card) && (
-                                  <span className="import-preview-readings">
-                                    {previewReading(info.card)}
-                                  </span>
-                                )}
-                                {info.card.meaning && (
-                                  <span>
-                                    {t('data.fieldMeaning')}: {info.card.meaning}
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              <span>
-                                {[previewReading(info.card), info.card.meaning]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </span>
-                            )}
-                            {extra.length > 0 && (
-                              <span className="import-preview-extra">
-                                {extra.join(' · ')}
-                              </span>
-                            )}
-                            {info.autoFields.length > 0 && (
-                              <span className="import-preview-auto">
-                                {t('data.autofillPreview', {
-                                  fields: info.autoFields
-                                    .map((field) => t(autoFieldLabelKey(field)))
-                                    .join(', '),
-                                })}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="import-preview-invalid">
-                            {t('data.previewInvalid')}
-                          </span>
-                        )}
-                        {info.errors.length > 0 && (
-                          <div className="import-preview-issues">
-                            {info.errors.map((issue, issueIndex) => (
-                              <span
-                                className="import-preview-issue is-error"
-                                key={`${issue.code}-${issueIndex}`}
-                              >
-                                {t(validationMessageKey(issue.code))}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                        {info.warnings.length > 0 && (
-                          <div className="import-preview-issues import-preview-issues--warning">
-                            {info.warnings.map((issue, issueIndex) => (
-                              <span
-                                className="import-preview-issue is-warning"
-                                key={`${issue.code}-${issueIndex}`}
-                              >
-                                {t(validationMessageKey(issue.code))}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      {info.duplicate ? (
-                        <div className="import-preview-duplicate-wrap">
-                          <div className="import-preview-duplicate">
-                            <span className="import-preview-duplicate-meta">
-                              <span>{duplicateLabel(info.duplicate)}</span>
-                              <span className="import-preview-reason">
-                                {duplicateReasonLabel(info.duplicate.reason)}
-                              </span>
-                            </span>
-                            <Select
-                              value={action}
-                              aria-label={t('data.duplicateAction')}
-                              onChange={(event) =>
-                                setRowActions((current) => ({
-                                  ...current,
-                                  [info.index]: event.target.value as DuplicateAction,
-                                }))
-                              }
-                            >
-                              <option value="skip">{t('data.duplicateSkip')}</option>
-                              <option value="update">{t('data.duplicateUpdate')}</option>
-                              <option value="add">{t('data.duplicateAdd')}</option>
-                            </Select>
-                          </div>
-                          {changes.length > 0 && (
-                            <div className="import-preview-changes">
-                              {changes.map((change) => (
-                                <span
-                                  className="import-preview-change"
-                                  key={change.key}
-                                >
-                                  <strong>{t(change.labelKey)}</strong>:{' '}
-                                  {change.before || '—'} → {change.after || '—'}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="import-preview-clean">
-                          {info.card ? t('data.duplicateNew') : t('data.previewInvalid')}
-                        </span>
-                      )}
-                    </div>
-                  )
-                })
-              )}
-            </div>
-            {previewTotalPages > 1 && (
-              <div className="import-preview-pager">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-small"
-                  disabled={previewCurrentPage <= 1}
-                  onClick={() =>
-                    setPreviewPage(Math.max(1, previewCurrentPage - 1))
-                  }
-                >
-                  {t('data.previewPrev')}
-                </button>
-                <span>
-                  {t('data.previewPageInfo', {
-                    page: previewCurrentPage,
-                    total: previewTotalPages,
-                  })}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-small"
-                  disabled={previewCurrentPage >= previewTotalPages}
-                  onClick={() =>
-                    setPreviewPage(Math.min(previewTotalPages, previewCurrentPage + 1))
-                  }
-                >
-                  {t('data.previewNext')}
-                </button>
-              </div>
-            )}
-          </section>
+          <CsvPreview
+            template={template}
+            previewRows={previewRows}
+            filteredTotal={filteredPreviewRows.length}
+            previewFilter={previewFilter}
+            onPreviewFilterChange={(nextFilter) => {
+              setPreviewFilter(nextFilter)
+              setPreviewPage(1)
+            }}
+            previewQuery={previewQuery}
+            onPreviewQueryChange={(nextQuery) => {
+              setPreviewQuery(nextQuery)
+              setPreviewPage(1)
+            }}
+            previewCurrentPage={previewCurrentPage}
+            previewTotalPages={previewTotalPages}
+            onPreviewPageChange={setPreviewPage}
+            duplicateMode={duplicateMode}
+            onDuplicateModeChange={setDuplicateMode}
+            duplicatesLoading={duplicatesLoading}
+            duplicateCount={duplicateCount}
+            importSummary={importSummary}
+            actionFor={actionFor}
+            onRowActionChange={(index, action) =>
+              setRowActions((current) => ({ ...current, [index]: action }))
+            }
+            previewExtra={previewExtra}
+            previewChanges={previewChanges}
+            previewReading={previewReading}
+            autoFieldLabelKey={autoFieldLabelKey}
+            duplicateLabel={duplicateLabel}
+            duplicateReasonLabel={duplicateReasonLabel}
+          />
         )}
 
         {table.rows.length === 0 && <p className="form-error">{t('data.noDataRows')}</p>}

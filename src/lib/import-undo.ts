@@ -28,6 +28,15 @@ export function clearImportSnapshot(): void {
   emit()
 }
 
+/** Возвращает снимок для отката и сразу очищает его, чтобы не откатить дважды. */
+export function takeImportSnapshot(): AppData | null {
+  const snapshot = importSnapshot
+  if (snapshot === null) return null
+  importSnapshot = null
+  emit()
+  return snapshot
+}
+
 export function subscribeImportSnapshot(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)

@@ -12,7 +12,7 @@ interface AnswerTarget {
   forms: string[]
 }
 
-interface AnswerDiffSegment {
+export interface AnswerDiffSegment {
   text: string
   mismatch: boolean
 }

@@ -24,7 +24,7 @@
 
 - **Everything stays with you.** Decks, progress, and history are stored on your computer. Nothing is sent to a server.
 - **Works offline.** Fonts and card data are bundled with the app; the only network request is the update check.
-- **Gentle by design.** Small batches of new cards, calm animations, and a Zen mode for review without interface noise.
+- **Gentle by design.** Small batches of new cards, calm animations, and no pressure — you study at your own pace.
 - **Yours to shape.** Built-in decks are ready to study, and custom decks and cards take a couple of clicks.
 - **Three languages.** The interface is available in English, Russian, and Spanish and can be switched at any time.
 
@@ -42,11 +42,13 @@ Kotoba also runs in the browser for development — see [Development](#developme
 | Screen | What it is for |
 | --- | --- |
 | **Study** | Today’s review, your decks, and custom study sets |
-| **Kana / Kanji** | Built-in and custom decks with their cards |
+| **Decks** | Built-in and custom decks by template: kana, kanji, words, verbs, adjectives, phrases |
 | **Cards** | Search, filter, and organize the whole collection |
+| **Library** | Texts, reading, translation, and cards from words and phrases |
+| **Problems** | Cards with frequent or recent mistakes |
 | **Kana map** | Progress for every hiragana and katakana character |
 | **Statistics** | Streak, accuracy, activity, and progress by deck |
-| **Data** | CSV/TSV import and backups |
+| **Data** | CSV/TSV import, deck transfer, backups, and trash |
 | **Settings** | Goals, appearance, study pace, speech, and updates |
 | **Help** | Friendly step-by-step guides |
 
@@ -60,18 +62,19 @@ Kotoba also runs in the browser for development — see [Development](#developme
 - **Spaced repetition** — a card returns after 10 minutes, 12 hours, 1 day, 3 days, and so on, based on your rating. New cards are introduced in small portions to avoid overload.
 - **Mistake review** — at the end of a session you see the cards you marked “Again”, with reading, translation, and a listen button. “Practice mistakes again” starts a session with just those cards.
 - **Undo** — pressed the wrong rating? Use the Undo button or `Ctrl+Z`; progress and statistics are restored.
-- **Zen mode** — full-screen review without interface. The card shows the Japanese side, flips to the translation after 10 seconds, then fades into the next card. Start it from the menu or let it begin automatically after a configurable idle period.
-- **Custom study** — ready-made sets for overdue cards, new cards, JLPT N5/N4, kanji only, a tag, a 50-card marathon, and mistakes from the last week. Build and save your own sets with filters for deck, type, JLPT, tag, and size.
+- **Free browse** — open a deck or a custom set in view mode: all cards in deck order, no ratings, progress, or SRS changes; flip with Space and move with ←/→ or the on-screen buttons.
+- **Custom study** — ready-made sets for overdue cards, new cards, known characters, kanji only, a tag, a 50-card marathon, mistakes from the last week, and problem cards. Build and save your own sets with filters for deck, type, writing system, tag, size, session size, and order.
 
 ### Decks and cards
 
-- **Custom decks and cards** — word or character, reading, translation, and a note. Rename, recolor, or delete a deck at any time. Kana and kanji decks are kept separate.
+- **Custom decks and cards** — kana, kanji, words, verbs, adjectives, and phrases. Word-like cards store kana and kanji spellings, kanji cards keep typed readings, verbs and adjectives have generated forms that can be corrected by hand, and phrases store translation, literal meaning, politeness, situation, and expected response. Rename, recolor, or delete a deck at any time. Decks are grouped by template.
 - **Kana input without a Japanese keyboard** — type romaji and the field turns it into kana. Use the `abc / あ / ア` toggles, the extra characters panel, and “Add and keep going” to enter a batch of cards quickly.
 - **Tags** — add arbitrary labels when creating or editing a card. The app suggests tags already used in the deck, and tags can be used as filters.
 - **Cards screen** — search, filter by deck, type, status, tag, or mnemonic, sort, drag cards between decks, and use bulk actions: move, suspend, mark as known, reset progress, add a tag, or delete.
 - **Kana map** — a grid of hiragana and katakana with per-character progress, status colors, and a mnemonic indicator. Click a character to study just that card.
-- **Mnemonics** — save a personal association for a character on the front of a kana card. It is hidden by default and opens with the lightbulb button.
-- **CSV/TSV import** — separate kana and kanji import flows. Choose a file, pick or create a deck, and map columns to card fields.
+- **Mnemonics** — save a personal association for any card. It is hidden by default and opens with the lightbulb button; you can also add or edit it during a session.
+- **CSV/TSV import** — paste from a spreadsheet or queue several files, detect encoding and delimiter, map columns automatically or by hand, autofill readings and forms with dictionary hints, validate rows, browse a paginated preview with duplicate handling, and undo an import or keep a safety copy before applying it.
+- **Deck transfer** — export and import `.kotoba-deck.json`; import previews templates and damaged cards, lets you pick cards, add them to a new or existing deck, and resolve duplicates with skip / update / add.
 
 ### Progress and comfort
 
@@ -82,7 +85,7 @@ Kotoba also runs in the browser for development — see [Development](#developme
 - **Themes** — light, dark, or system.
 - **Collapsible sidebar** — collapse the navigation into an icon-only rail to give the cards more room. Hover an icon to see its name; the collapsed state is remembered between launches.
 - **Text-to-speech** — the speaker button reads Japanese with the system voice (`ja-JP`). A Japanese voice must be installed in Windows: Settings → Time & Language → Language & region → add Japanese with the speech component. If no Japanese voice is found, the app shows a hint instead of playing the wrong voice.
-- **Help center** — nine friendly guides grouped into **System** and **Learning**: speech setup, import/export, CSV import, system setup, custom sets, the Cards screen, kana and kanji cards, and Reading/Writing modes.
+- **Help center** — step-by-step guides grouped into **System** and **Learning**: speech setup, backup and deck transfer, CSV import, system setup, custom sets, the Cards screen, kana and kanji cards, card templates, verb/adjective forms, study modes and screen, kana map, statistics, library, and problem cards.
 - **Update checks** — Kotoba checks GitHub Releases on startup and from Settings. If a newer version exists, Settings shows an **“Update available”** badge with a link to the release page. Nothing is downloaded or installed automatically.
 - **Backups** — export and import the full JSON backup, open the data folder, or reset progress from **Data → Backups**.
 - **Data recovery** — if a data file is damaged, Kotoba keeps the damaged file aside, tries the `.bak` copy, and otherwise offers to import a backup or start fresh instead of silently overwriting your progress.
@@ -93,7 +96,7 @@ Kotoba also runs in the browser for development — see [Development](#developme
 ## Getting started
 
 1. Download and run the installer from [Releases](https://github.com/gorechi/Kotoba/releases/latest).
-2. Open **Study** and start with Hiragana or Katakana, or go to **Kanji** for N5/N4.
+2. Open **Study** and start with Hiragana or Katakana, or go to **Decks → Kanji** for N5/N4.
 3. Choose **Reading** or **Writing** next to the Study button.
 4. Set a comfortable daily goal in **Settings** — 5–10 new cards per day is a good start.
 5. If the speaker stays silent, open **Help → How to enable speech** for the Windows voice setup.
@@ -116,7 +119,7 @@ Kotoba checks for updates when it starts and whenever you press **Settings → U
 
 ## Adding cards
 
-The “Word or character” field works in `あ` mode by default — type in Latin letters:
+Kana-style fields work in `あ` mode by default — type in Latin letters (kanji fields accept Japanese text directly):
 
 | Typed | Result |
 | --- | --- |
@@ -157,9 +160,13 @@ In browser mode, the app uses IndexedDB with `localStorage` as an emergency fall
 
 To move your studies to another computer, use **Data → Backups → Export**, then import the file on the other machine. To open the folder directly, use **Data → Backups → Data folder**.
 
-## CSV and TSV import
+## CSV/TSV and deck import
 
-Open **Data**, choose the **Kana** or **Kanji** tab, and upload a CSV or TSV file. The app can detect the delimiter, treat the first row as headers, and map file columns to card fields. Only cards are imported; study progress and history are not affected.
+Open **Data** and choose **Words** or **Kanji**. You can choose one or several `.csv` / `.tsv` files or paste a table copied from Excel or Google Sheets. The importer detects the encoding and delimiter, treats the first row as headers, maps columns by header names, and fills missing readings and forms from the dictionary and analyzer when autofill is on.
+
+The preview shows validation errors and warnings, duplicates with `skip / update / add` actions, and a paginated card list. Only cards are imported; study progress and history are not affected. Before applying an import in Electron Kotoba keeps a `kotoba-before-import-*.json` safety copy, and the import can be undone from the notification.
+
+**Data → Backups** also exports and imports `.kotoba-deck.json` decks. The import preview shows the deck template, card distribution, and damaged cards; you can choose cards, target a new or an existing deck, and decide what to do with duplicates.
 
 ## Development
 
@@ -190,17 +197,17 @@ The installer is an NSIS package: it lets the user choose the installation folde
 ### Project structure
 
 ```
-electron/          main process, preload, GitHub update check
+electron/          main process, file storage, backups, update check, preload
 src/
-  components/      study card, deck and card forms, modals, sidebar
+  components/      study card, deck and card forms, modals, sidebar, import panels
   data/            kana and kanji seed data, help guides
   lib/             SRS, statistics, study queues, validation,
-                   romaji→kana, CSV/TSV parsing, updates, version
-  pages/           Home, Decks, Cards, Library, Search results,
-                   Kana map, Statistics, Data, Settings, Help
+                   romaji→kana, CSV/TSV parsing, duplicates, updates, version
+  pages/           Home, Decks, Cards, Library, Search results, Problems,
+                   Unknown kanji, Kana map, Statistics, Data, Settings, Help
   state/           data store and autosave
-  styles.css       themes and all styles
-scripts/           dev launcher and icon generation
+  styles/          themes and component styles (entry: styles.css)
+scripts/           dev launcher, dictionary and icon build scripts
 build/             application icons
 ```
 

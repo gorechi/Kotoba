@@ -10,12 +10,10 @@ import {
   furiganaVisible,
 } from '../lib/furigana'
 import { isKanjiTemplate, isPhraseTemplate } from '../lib/card-templates'
-import { phrasePolitenessLabelKey } from '../lib/phrase-card'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
 import { useBrowseShortcuts } from './session/useBrowseShortcuts'
 import { requeueAgain } from '../lib/session-queue'
-import { formatDuration } from '../lib/utils'
 import { speakJa, ttsAutoplayEnabled } from '../lib/tts'
 import {
   answerMaxLength,
@@ -27,22 +25,12 @@ import {
   type AnswerCheckResult,
 } from '../lib/answer-check'
 import { FitText } from './FitText'
-import { ReadingTypeBadge } from './ReadingTypeBadge'
 import { Icon } from './Icon'
 import { CardForm } from './CardForm'
-import { CardFormsView } from './CardFormsView'
 import { useSessionShortcuts } from './session/useSessionShortcuts'
-
-const RATINGS: { rating: Rating; labelKey: string; key: string }[] = [
-  { rating: 'again', labelKey: 'session.ratings.again', key: '1' },
-  { rating: 'hard', labelKey: 'session.ratings.hard', key: '2' },
-  { rating: 'good', labelKey: 'session.ratings.good', key: '3' },
-  { rating: 'easy', labelKey: 'session.ratings.easy', key: '4' },
-]
-
-const RATING_BY_KEY: Record<string, Rating> = Object.fromEntries(
-  RATINGS.map((item) => [item.key, item.rating]),
-)
+import { SessionAnswerBody } from './session/SessionAnswerBody'
+import { SessionDoneScreen, type SessionStats } from './session/SessionDoneScreen'
+import { RATING_BY_KEY, RATING_LABEL_KEY, RATINGS } from './session/session-ratings'
 
 interface SessionProps {
   deckId: string
@@ -55,15 +43,6 @@ interface SessionProps {
   /** Вызывается после запуска следующего подхода. */
   onRestart?: () => void
   onClose: () => void
-}
-
-interface SessionStats {
-  reviews: number
-  correct: number
-  newCards: number
-  startedAt: number
-  inputAttempts: number
-  inputCorrect: number
 }
 
 interface MistakeEntry {
@@ -83,13 +62,6 @@ interface SessionSnapshot {
   shownAt: number
   answerValue: string
   answerStatus: AnswerCheckResult | null
-}
-
-const RATING_LABEL_KEY: Record<Rating, string> = {
-  again: 'session.ratings.again',
-  hard: 'session.ratings.hard',
-  good: 'session.ratings.good',
-  easy: 'session.ratings.easy',
 }
 
 export function Session({
@@ -630,117 +602,6 @@ export function Session({
     : 0
   const doneAccuracy = hasInputStats ? inputAccuracy : accuracy
 
-  const renderAnswerBody = (writing: boolean) => {
-    if (!card) return null
-    if (isPhrase) {
-      return (
-        <div className={`answer phrase-answer${writing ? ' answer-writing' : ''}`}>
-          {writing && <div className="phrase-answer-front">{frontPrimary}</div>}
-          {card.reading && (
-            <div className="answer-reading">{card.reading}</div>
-          )}
-          {meaningText && (
-            <div className="answer-meaning">{meaningText}</div>
-          )}
-          <div className="phrase-answer-meta">
-            <div className="phrase-answer-detail">
-              <span>{t('phraseForm.politeness')}:{' '}</span>
-              <strong>
-                {t(phrasePolitenessLabelKey(card.politeness ?? 'neutral'))}
-              </strong>
-            </div>
-            {card.situation && (
-              <div className="phrase-answer-detail">
-                <span>{t('phraseForm.situation')}:{' '}</span>
-                <strong>{card.situation}</strong>
-              </div>
-            )}
-          </div>
-          {card.note && <p className="answer-note">{card.note}</p>}
-        </div>
-      )
-    }
-    if (isKanji) {
-      return (
-        <div className={`answer kanji-answer${writing ? ' answer-writing' : ''}`}>
-          {writing && (
-            <div className="face-furigana answer-furigana">
-              {frontFuriganaReading}
-            </div>
-          )}
-          {writing && (
-            <FitText
-              className="answer-jp"
-              text={frontPrimary}
-              maxFontSize={110}
-              minFontSize={20}
-            />
-          )}
-          {meaningText && <div className="answer-meaning">{meaningText}</div>}
-          {card.readings.length > 0 && (
-            <div className="kanji-readings">
-              {card.readings.map((item) => (
-                <div className="kanji-reading" key={item.id}>
-                  {item.kana && <span className="kanji-reading-kana">{item.kana}</span>}
-                  {item.transcription && (
-                    <span className="kanji-reading-transcription">{item.transcription}</span>
-                  )}
-                  <ReadingTypeBadge kanji={card.front} reading={item} />
-                </div>
-              ))}
-            </div>
-          )}
-          {card.note && <p className="answer-note">{card.note}</p>}
-          {!writing &&
-            !meaningText &&
-            card.readings.length === 0 &&
-            !card.note && <div className="answer-meaning">{frontPrimary}</div>}
-        </div>
-      )
-    }
-    return (
-      <div className={`answer${writing ? ' answer-writing' : ''}`}>
-        {writing && (
-          <div className="face-furigana answer-furigana">
-            {frontFuriganaReading}
-          </div>
-        )}
-        {writing && (
-          <FitText
-            className="answer-jp"
-            text={frontPrimary}
-            maxFontSize={110}
-            minFontSize={20}
-          />
-        )}
-        {card.reading && (
-          <div className="answer-reading">
-            {transcriptionDiff
-              ? transcriptionDiff.map((segment, index) => (
-                  <span
-                    key={index}
-                    className={segment.mismatch ? 'answer-diff-mismatch' : undefined}
-                  >
-                    {segment.text}
-                  </span>
-                ))
-              : card.reading}
-          </div>
-        )}
-        {meaningText && <div className="answer-meaning">{meaningText}</div>}
-        {card.note && <p className="answer-note">{card.note}</p>}
-        {cardShowsForms && (
-          <CardFormsView card={card} compact scriptMode={studyScript} />
-        )}
-        {!writing &&
-          !cardShowsForms &&
-          !card.reading &&
-          !meaningText &&
-          !card.note && <div className="answer-meaning">{frontPrimary}</div>}
-      </div>
-    )
-  }
-
   return (
     <div className={`session${browse ? ' session-browse' : ''}`}>
       <header className="session-head">
@@ -811,120 +672,19 @@ export function Session({
       </header>
 
       {finished && !browse ? (
-        <div className="session-done">
-          <div className="done-jp" aria-hidden="true">
-            できました
-          </div>
-          <div className="done-icon">
-            <Icon name="sparkles" size={28} />
-          </div>
-          <h1>{t('session.doneTitle')}</h1>
-          <p className="done-sub">{t('session.doneSub')}</p>
-
-          <div className="done-stats">
-            <div>
-              <strong>{stats.reviews}</strong>
-              <span>{t('session.cards')}</span>
-            </div>
-            <div>
-              <strong>{doneAccuracy}%</strong>
-              <span>{hasInputStats ? t('session.inputAccuracy') : t('session.accuracy')}</span>
-            </div>
-            <div>
-              <strong>{stats.newCards}</strong>
-              <span>{t('session.new')}</span>
-            </div>
-            <div>
-              <strong>{formatDuration(Date.now() - stats.startedAt)}</strong>
-              <span>{t('session.time')}</span>
-            </div>
-          </div>
-
-          {mistakeRows.length > 0 && (
-            <div className="mistake-review">
-              <div className="mistake-head">
-                <h2>{t('session.mistakesTitle')}</h2>
-                <span className="badge badge-soft">{mistakeRows.length}</span>
-              </div>
-              <p className="mistake-sub">{t('session.mistakesSub')}</p>
-              <div className="mistake-list">
-                {mistakeRows.map(({ card: mistakeCard, count, isKanji: mistakeKanji }) => (
-                  <div className="mistake-row" key={mistakeCard.id}>
-                    <span className="mistake-front">
-                      {cardSurfaces(mistakeCard, studyScript).primary}
-                    </span>
-                    <span className="mistake-meta">
-                      {mistakeKanji ? (
-                        mistakeCard.readings
-                          .map((item) => item.kana)
-                          .filter(Boolean)
-                          .join('、') && (
-                          <span className="mistake-reading">
-                            {mistakeCard.readings
-                              .map((item) => item.kana)
-                              .filter(Boolean)
-                              .join('、')}
-                          </span>
-                        )
-                      ) : (
-                        mistakeCard.reading && (
-                          <span className="mistake-reading">{mistakeCard.reading}</span>
-                        )
-                      )}
-                      {cardMeaning(mistakeCard, t) && (
-                        <span className="mistake-meaning">{cardMeaning(mistakeCard, t)}</span>
-                      )}
-                    </span>
-                    {count > 1 && <span className="mistake-count">×{count}</span>}
-                    <button
-                      type="button"
-                      className="icon-btn mistake-say"
-                      onClick={() =>
-                        speakJa(
-                          mistakeKanji && mistakeCard.readings[0]?.kana
-                            ? mistakeCard.readings[0].kana
-                            : cardSurfaces(mistakeCard, studyScript).primary,
-                        )
-                      }
-                      title={t('session.listen')}
-                      aria-label={t('session.listenAria', {
-                        front: cardSurfaces(mistakeCard, studyScript).primary,
-                      })}
-                    >
-                      <Icon name="speaker" size={15} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="done-actions">
-            {lastRating && (
-              <button className="btn btn-ghost btn-lg" onClick={undoLastRating}>
-                <Icon name="rotate" size={16} />
-                {t('session.undo', { rating: t(RATING_LABEL_KEY[lastRating.rating]) })}
-              </button>
-            )}
-            <button
-              className={`btn btn-lg ${mistakeRows.length > 0 ? 'btn-ghost' : 'btn-primary'}`}
-              onClick={onClose}
-            >
-              {t('session.doneButton')}
-            </button>
-            {mistakeRows.length > 0 && (
-              <button className="btn btn-primary btn-lg" onClick={practiceMistakes}>
-                <Icon name="rotate" size={16} />
-                {t('session.practiceMistakes')}
-              </button>
-            )}
-            {restartQueue.length > 0 && (
-              <button className="btn btn-ghost btn-lg" onClick={restart}>
-                {t('session.another')}
-              </button>
-            )}
-          </div>
-        </div>
+        <SessionDoneScreen
+          stats={stats}
+          doneAccuracy={doneAccuracy}
+          hasInputStats={hasInputStats}
+          mistakeRows={mistakeRows}
+          studyScript={studyScript}
+          lastRating={lastRating?.rating ?? null}
+          canRestart={restartQueue.length > 0}
+          onUndo={undoLastRating}
+          onClose={onClose}
+          onPracticeMistakes={practiceMistakes}
+          onRestart={restart}
+        />
       ) : card ? (
         <div className={`session-body${browse ? ' session-body-browse' : ''}`}>
           <div className="flashcard-wrap">
@@ -1170,7 +930,18 @@ export function Session({
                   )}
                   {!isWriting && <span className="face-jp-small">{frontPrimary}</span>}
                 </div>
-                {renderAnswerBody(isWriting)}
+                <SessionAnswerBody
+                  card={card}
+                  writing={isWriting}
+                  isPhrase={isPhrase}
+                  isKanji={isKanji}
+                  frontPrimary={frontPrimary}
+                  frontFuriganaReading={frontFuriganaReading}
+                  meaningText={meaningText}
+                  transcriptionDiff={transcriptionDiff}
+                  cardShowsForms={cardShowsForms}
+                  studyScript={studyScript}
+                />
                 <div className="face-bottom">
                   <button
                     className="icon-btn speak"

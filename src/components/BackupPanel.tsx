@@ -12,6 +12,7 @@ import {
 import {
   clearImportSnapshot,
   setImportSnapshot,
+  takeImportSnapshot,
   useImportSnapshot,
 } from '../lib/import-undo'
 import { Icon } from './Icon'
@@ -259,9 +260,9 @@ export function BackupPanel() {
   }
 
   const undoImport = () => {
-    if (!importSnapshot) return
-    replaceData(importSnapshot)
-    clearImportSnapshot()
+    const snapshot = takeImportSnapshot()
+    if (!snapshot) return
+    replaceData(snapshot)
     setNotice(t('settings.noticeImportUndone'))
   }
 

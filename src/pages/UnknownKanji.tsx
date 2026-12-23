@@ -58,8 +58,13 @@ export function UnknownKanji({ onNavigate }: UnknownKanjiProps) {
         <>
           <section className="panel unknown-kanji-toolbar">
             <div className="unknown-kanji-summary">
-              <span>{t('unknownKanji.summaryKanji', { n: entries.length })}</span>
-              <span>{t('unknownKanji.summaryWords', { n: wordsCount })}</span>
+              <span>
+                {t('unknownKanji.summaryKanji')}{' '}
+                <strong>{entries.length}</strong>
+              </span>
+              <span>
+                {t('unknownKanji.summaryWords')} <strong>{wordsCount}</strong>
+              </span>
             </div>
             <span className="unknown-kanji-watermark" aria-hidden="true">
               {entries[0]?.kanji}

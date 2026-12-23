@@ -104,8 +104,13 @@ describe('UnknownKanji', () => {
     render(<UnknownKanji onNavigate={vi.fn()} />)
 
     expect(screen.getByText('unknownKanji.title')).toBeTruthy()
-    expect(screen.getByText('unknownKanji.summaryKanji(3)')).toBeTruthy()
-    expect(screen.getByText('unknownKanji.summaryWords(3)')).toBeTruthy()
+    const summary = document.querySelector('.unknown-kanji-summary')
+    expect(summary?.textContent).toContain('unknownKanji.summaryKanji')
+    expect(summary?.textContent).toContain('unknownKanji.summaryWords')
+    expect([...(summary?.querySelectorAll('strong') ?? [])].map((el) => el.textContent)).toEqual([
+      '3',
+      '3',
+    ])
 
     const rows = [...document.querySelectorAll('.unknown-kanji-row')]
     expect(rows).toHaveLength(3)

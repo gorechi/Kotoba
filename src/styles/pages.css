@@ -43,6 +43,32 @@
   flex-wrap: wrap;
 }
 
+.btn-ghost.continue-deck-btn {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 11%, var(--surface)),
+    color-mix(in srgb, var(--accent) 4%, var(--surface))
+  );
+  color: var(--accent-ink);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+}
+
+.btn-ghost.continue-deck-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 16%, var(--surface)),
+    color-mix(in srgb, var(--accent) 7%, var(--surface))
+  );
+  color: var(--accent-ink);
+  box-shadow:
+    var(--shadow-md),
+    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+}
+
 .hero-goal {
   display: inline-flex;
   align-items: center;

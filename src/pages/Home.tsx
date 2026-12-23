@@ -89,7 +89,7 @@ export function Home({
             {continueDeck && (
               <button
                 type="button"
-                className="btn btn-ghost btn-lg"
+                className="btn btn-ghost btn-lg continue-deck-btn"
                 onClick={() =>
                   onNavigate({ name: 'deck', deckId: continueDeck.id })
                 }

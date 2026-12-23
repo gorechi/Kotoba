@@ -1,6 +1,7 @@
 import { toRomaji } from 'wanakana'
 import type { Card } from '../types'
 import { isSingleKanji } from './card-text'
+import { isWordLikeTemplate } from './card-templates'
 import { toCyrillic } from './cyrillic'
 import { findDuplicateCards } from './duplicates'
 import { normalizeReadingKana } from './kanji-readings'
@@ -31,6 +32,8 @@ export interface PhraseBreakdownToken extends PhraseBreakdownBaseToken {
 export interface PhraseBreakdownOptions {
   transcription?: HintTranscription
   preferredDeckId?: string
+  /** Не привязывать слова разбора к этой карточке (например, к самой фразе). */
+  excludeCardId?: string
 }
 
 const CACHE_LIMIT = 64
@@ -299,12 +302,18 @@ export async function buildPhraseBreakdown(
   const base = await analyzePhraseBreakdown(text, transcription)
   if (base.length === 0) return []
 
+  const candidateCards = cards.filter(
+    (card) =>
+      card.id !== options.excludeCardId &&
+      (isWordLikeTemplate(card.template) || card.template === 'kanji'),
+  )
+
   return Promise.all(
     base.map(async (token) => {
       if (!token.proposal) return { ...token, card: null }
       let matches: Card[] = []
       try {
-        matches = await findDuplicateCards(cards, token.proposal.front, {
+        matches = await findDuplicateCards(candidateCards, token.proposal.front, {
           kanaForm: token.proposal.kanaForm,
           kanjiForm:
             token.proposal.template === 'kanji'

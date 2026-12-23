@@ -184,4 +184,50 @@ describe('buildPhraseBreakdown', () => {
 
     expect(token.card?.id).toBe('tanaka')
   })
+
+  it('не привязывает слово разбора к карточке фразы с тем же текстом', async () => {
+    const phrase = makeCard({
+      id: 'phrase-please',
+      template: 'phrase',
+      front: 'お願いします',
+      reading: 'onegaishimasu',
+      meaning: 'пожалуйста',
+    })
+    const [token] = await buildPhraseBreakdown('お願いします', [phrase])
+
+    expect(token.surface).toBe('お願いします')
+    expect(token.card).toBeNull()
+  })
+
+  it('предпочитает карточку слова карточке фразы', async () => {
+    const phrase = makeCard({
+      id: 'phrase-please',
+      template: 'phrase',
+      front: 'お願いします',
+    })
+    const word = makeCard({
+      id: 'word-please',
+      template: 'word',
+      front: 'お願いします',
+      kanaForm: 'おねがいします',
+      meaning: 'пожалуйста',
+    })
+    const [token] = await buildPhraseBreakdown('お願いします', [phrase, word])
+
+    expect(token.card?.id).toBe('word-please')
+  })
+
+  it('исключает текущую карточку из поиска слова', async () => {
+    const word = makeCard({
+      id: 'word-please',
+      template: 'word',
+      front: 'お願いします',
+      kanaForm: 'おねがいします',
+    })
+    const [token] = await buildPhraseBreakdown('お願いします', [word], {
+      excludeCardId: 'word-please',
+    })
+
+    expect(token.card).toBeNull()
+  })
 })

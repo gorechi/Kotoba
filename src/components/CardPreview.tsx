@@ -82,6 +82,7 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
     data.settings.defaultTranscription,
     card.deckId,
     Boolean(breakdownText.trim()),
+    card.id,
   )
   const usesBreakdown = isPhrase
     ? Boolean(breakdownText.trim())

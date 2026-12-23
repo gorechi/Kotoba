@@ -251,6 +251,37 @@ describe('CardPreview', () => {
     15000,
   )
 
+  it('не открывает саму карточку фразы из её разбора', async () => {
+    const phrase = makeCard({
+      id: 'phrase-please',
+      deckId: 'deck-1',
+      template: 'phrase',
+      front: 'お願いします',
+      reading: 'onegaishimasu',
+      meaning: 'пожалуйста',
+    })
+    store.data.cards = [phrase]
+
+    render(<CardPreview card={phrase} onClose={() => {}} />)
+
+    await waitFor(
+      () => {
+        const surfaces = Array.from(
+          document.querySelectorAll('.phrase-breakdown-surface'),
+        ).map((item) => item.textContent)
+        expect(surfaces).toEqual(['お願いします'])
+      },
+      { timeout: 10000 },
+    )
+
+    expect(
+      document.querySelector(
+        '.phrase-breakdown-item:not(.phrase-breakdown-item--missing):not(.phrase-breakdown-item--static)',
+      ),
+    ).toBeNull()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  }, 15000)
+
   it('ставит кандзи выше форм прилагательного', () => {
     store.data.cards = [
       makeCard({

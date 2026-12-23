@@ -24,6 +24,7 @@ export function usePhraseBreakdown(
   transcription: HintTranscription,
   preferredDeckId: string | undefined,
   enabled: boolean,
+  excludeCardId?: string,
 ): PhraseBreakdownState {
   const value = enabled ? text.trim() : ''
   const [state, setState] = useState<{
@@ -44,6 +45,7 @@ export function usePhraseBreakdown(
       void buildPhraseBreakdown(value, cards, {
         transcription,
         preferredDeckId,
+        excludeCardId,
       })
         .then((tokens) => {
           if (cancelled) return
@@ -60,7 +62,7 @@ export function usePhraseBreakdown(
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [value, cards, transcription, preferredDeckId])
+  }, [value, cards, transcription, preferredDeckId, excludeCardId])
 
   const ready = state?.text === value
   return {

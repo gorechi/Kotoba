@@ -409,6 +409,7 @@ export function CardForm({
     defaultTranscription,
     selectedDeckId || undefined,
     Boolean(breakdownText.trim()),
+    card?.id,
   )
   const usesBreakdown = isPhrase
     ? true

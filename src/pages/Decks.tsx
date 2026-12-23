@@ -569,7 +569,6 @@ export function DeckDetail({ deckId, onNavigate, onStudy, onBrowse }: DeckDetail
                     text={card.front}
                     maxFontSize={27}
                     minFontSize={9}
-                    title={card.front}
                   />
                 </div>
                 <div className="row-info">

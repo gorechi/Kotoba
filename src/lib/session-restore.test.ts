@@ -111,6 +111,24 @@ describe('resolveSavedSession', () => {
     expect(resolveSavedSession(null, [card1], [deck])).toBeUndefined()
   })
 
+  it('сохраняет метку сессии слов с кандзи только для одного кандзи', () => {
+    const raw = makeSavedSession({
+      deckId: 'all',
+      title: 'Слова с 水',
+      relatedKanji: '水',
+    })
+    expect(
+      resolveSavedSession(raw, [card1], [] )?.relatedKanji,
+    ).toBe('水')
+    expect(
+      resolveSavedSession(
+        { ...raw, relatedKanji: '水曜' },
+        [card1],
+        [],
+      )?.relatedKanji,
+    ).toBeUndefined()
+  })
+
   it('сохраняет план следующей порции и сдвигает его после чистки', () => {
     const raw = makeSavedSession({
       items,

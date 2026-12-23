@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { CardForm } from './CardForm'
+import { KanjiStudyProvider } from '../lib/study-launch'
 import { toCyrillic } from '../lib/cyrillic'
 import { makeCard, makeDeck } from '../test/factories'
 import type { Card, Deck } from '../types'
@@ -457,6 +458,88 @@ describe('CardForm', () => {
       expect.arrayContaining(['水', '水曜', '水浴びる', '水っぽい']),
     )
     expect(fronts).not.toContain('火')
+  })
+
+  it('запускает сессию чтения и письма из слов с кандзи', () => {
+    store.data.cards = [
+      makeCard({
+        id: 'word-wednesday',
+        deckId: 'deck-1',
+        front: '水曜',
+        template: 'word',
+        meaning: 'среда',
+      }),
+    ]
+    const launch = vi.fn(() => true)
+    const onClose = vi.fn()
+
+    render(
+      <KanjiStudyProvider value={launch}>
+        <CardForm
+          deckId="deck-1"
+          initialTemplate="kanji"
+          initialFront="水"
+          onClose={onClose}
+        />
+      </KanjiStudyProvider>,
+    )
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'kanjiForm.studyReading' }),
+    )
+    expect(launch).toHaveBeenLastCalledWith('水', 'reading')
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'kanjiForm.studyWriting' }),
+    )
+    expect(launch).toHaveBeenLastCalledWith('水', 'writing')
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('не показывает запуск сессии без слов с кандзи и блокирует при приостановленных', () => {
+    store.data.cards = []
+    const view = render(
+      <KanjiStudyProvider value={() => true}>
+        <CardForm
+          deckId="deck-1"
+          initialTemplate="kanji"
+          initialFront="水"
+          onClose={() => {}}
+        />
+      </KanjiStudyProvider>,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'kanjiForm.studyReading' }),
+    ).toBeNull()
+
+    view.unmount()
+    store.data.cards = [
+      makeCard({
+        id: 'word-suspended',
+        deckId: 'deck-1',
+        front: '水曜',
+        template: 'word',
+        suspended: true,
+      }),
+    ]
+    render(
+      <KanjiStudyProvider value={() => true}>
+        <CardForm
+          deckId="deck-1"
+          initialTemplate="kanji"
+          initialFront="水"
+          onClose={() => {}}
+        />
+      </KanjiStudyProvider>,
+    )
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'kanjiForm.studyReading',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true)
   })
 
   it('открывает карточку слова из списка', () => {

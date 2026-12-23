@@ -92,6 +92,7 @@ import { useReadingSuggestions } from './useReadingSuggestions'
 import { usePhraseReading } from './usePhraseReading'
 import { usePhraseBreakdown } from './usePhraseBreakdown'
 import type { TextCardProposal } from '../lib/text-card'
+import { useKanjiWordsStudy } from '../lib/study-launch'
 import { Modal } from './Modal'
 
 interface CardFormProps {
@@ -145,6 +146,7 @@ export function CardForm({
 }: CardFormProps) {
   const { data, update, trackWork } = useStore()
   const { t } = useI18n()
+  const launchKanjiWordsStudy = useKanjiWordsStudy()
   const [selectedDeckId, setSelectedDeckId] = useState(() =>
     allowDeckChange ? (initialDeckId ?? '') : deckId,
   )
@@ -1089,6 +1091,11 @@ export function CardForm({
       validKanji={validKanji}
       onPreviewWord={setLinkedPreview}
       onAddWord={() => setAddWordOpen(true)}
+      onStudyWords={(mode) => {
+        if (!launchKanjiWordsStudy) return
+        if (!launchKanjiWordsStudy(front.trim(), mode)) return
+        onClose()
+      }}
     />
   ) : null
 

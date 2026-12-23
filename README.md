@@ -64,6 +64,7 @@ Kotoba also runs in the browser for development — see [Development](#developme
 - **Undo** — pressed the wrong rating? Use the Undo button or `Ctrl+Z`; progress and statistics are restored.
 - **Free browse** — open a deck or a custom set in view mode: all cards in deck order, no ratings, progress, or SRS changes; flip with Space and move with ←/→ or the on-screen buttons.
 - **Continue button** - the home screen resumes the last unfinished session from the exact card where you stopped, including the queue, position, statistics, and mistakes. It survives closing the session, an app crash, or a restart, and disappears after the session is completed normally.
+- **Words with a kanji** - in a kanji card's right panel, the book and pencil buttons start a Reading or Writing session with all word, verb, and adjective cards containing that kanji.
 - **Custom study** — ready-made sets for overdue cards, new cards, known characters, kanji only, a tag, a 50-card marathon, mistakes from the last week, and problem cards. Build and save your own sets with filters for deck, type, writing system, tag, size, session size, and order.
 
 ### Decks and cards

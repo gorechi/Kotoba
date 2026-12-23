@@ -346,7 +346,7 @@ export function CustomStudy({
                       aria-label={t('customStudy.editSet')}
                       onClick={() => openBuilder(set)}
                     >
-                      <Icon name="pencil" size={13} />
+                      <Icon name="square-pen" size={13} />
                     </button>
                     <button
                       type="button"

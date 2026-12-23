@@ -180,7 +180,7 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
             title={t('kanaMap.editMnemonics')}
             onClick={() => setEditMode((current) => !current)}
           >
-            <Icon name="pencil" size={15} />
+            <Icon name="square-pen" size={15} />
             {t('kanaMap.editMnemonics')}
           </button>
         </div>

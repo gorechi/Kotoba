@@ -707,7 +707,7 @@ export function Session({
               title={t('session.editCard')}
               aria-label={t('session.editCard')}
             >
-              <Icon name="pencil" size={17} />
+              <Icon name="square-pen" size={17} />
             </button>
             <button
               type="button"
@@ -924,7 +924,7 @@ export function Session({
                               title={t('session.mnemonicEdit')}
                               aria-label={t('session.mnemonicEdit')}
                             >
-                              <Icon name="pencil" size={15} />
+                              <Icon name="square-pen" size={15} />
                             </button>
                           </div>
                         )}

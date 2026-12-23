@@ -132,7 +132,7 @@ export function Texts() {
           title={t('texts.editText')}
           aria-label={t('texts.editText')}
         >
-          <Icon name="pencil" size={15} />
+          <Icon name="square-pen" size={15} />
         </button>
         <button
           type="button"

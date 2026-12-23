@@ -1101,7 +1101,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 onClick={editGloss}
               >
                 <span>{t('texts.glossEdit')}</span>
-                <Icon name="pencil" size={14} />
+                <Icon name="square-pen" size={14} />
               </button>
               <div className="context-menu-separator" role="separator" />
               <button

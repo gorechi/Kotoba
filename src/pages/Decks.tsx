@@ -331,7 +331,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy, onBrowse }: DeckDetail
                 title={t('deckDetail.editDeck')}
                 aria-label={t('deckDetail.editDeck')}
               >
-                <Icon name="pencil" size={17} />
+                <Icon name="square-pen" size={17} />
               </button>
             )}
             <button
@@ -578,7 +578,7 @@ export function DeckDetail({ deckId, onNavigate, onStudy, onBrowse }: DeckDetail
                         title={t('deckDetail.edit')}
                         aria-label={t('deckDetail.editCardAria')}
                       >
-                        <Icon name="pencil" size={16} />
+                        <Icon name="square-pen" size={16} />
                       </button>
                       <button
                         className="icon-btn danger"

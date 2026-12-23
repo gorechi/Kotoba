@@ -120,7 +120,7 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
         <>
           {onEdit && (
             <button className="btn btn-ghost" onClick={onEdit}>
-              <Icon name="pencil" size={15} />
+              <Icon name="square-pen" size={15} />
               {t('search.editCard')}
             </button>
           )}

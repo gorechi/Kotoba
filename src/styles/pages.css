@@ -115,12 +115,18 @@
   transform: rotate(-90deg);
 }
 
+.hero-goal-ring .goal-ring-track,
+.hero-goal-ring .goal-ring-value {
+  stroke-width: 5.6;
+}
+
 .hero-goal-percent {
   position: relative;
   font-size: 9px;
   font-weight: 650;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  transform: translateX(1px);
 }
 
 .hero-goal-copy {

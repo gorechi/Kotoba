@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import type { Card, CardTemplate, Route } from '../types'
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
@@ -36,6 +36,7 @@ import {
 } from '../lib/deck-settings'
 import { dueLabel } from '../lib/utils'
 import { trashCards, trashDeck } from '../lib/trash'
+import { buildUnknownKanjiIndex } from '../lib/unknown-kanji'
 
 interface DecksProps {
   /** Вкладка по базовому шаблону колоды. */
@@ -53,6 +54,10 @@ export function Decks({ tab = 'kana', onNavigate, onStudy }: DecksProps) {
   const decks = data.decks
     .filter((deck) => deck.defaultTemplate === tab)
     .sort((a, b) => Number(b.builtin) - Number(a.builtin) || a.createdAt - b.createdAt)
+  const unknownKanji = useMemo(
+    () => (tab === 'kanji' ? buildUnknownKanjiIndex(data.cards) : null),
+    [data.cards, tab],
+  )
 
   return (
     <div className="page">
@@ -77,6 +82,28 @@ export function Decks({ tab = 'kana', onNavigate, onStudy }: DecksProps) {
         value={tab}
         onChange={(next) => onNavigate({ name: 'decks', tab: next })}
       />
+
+      {unknownKanji && unknownKanji.entries.length > 0 && (
+        <button
+          type="button"
+          className="unknown-kanji-strip"
+          onClick={() => onNavigate({ name: 'unknownKanji' })}
+        >
+          <span className="unknown-kanji-strip-icon">
+            <Icon name="search" size={17} />
+          </span>
+          <span className="unknown-kanji-strip-copy">
+            <strong>{t('unknownKanji.title')}</strong>
+            <span>
+              {t('unknownKanji.stripMeta', {
+                kanji: unknownKanji.entries.length,
+                words: unknownKanji.unknownByCard.size,
+              })}
+            </span>
+          </span>
+          <Icon name="arrow-right" size={16} />
+        </button>
+      )}
 
       {decks.length === 0 && (
         <p className="empty-note">{t('decks.empty')}</p>

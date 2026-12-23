@@ -74,7 +74,11 @@ export function Sidebar({
 
   const isActive = (id: string) => {
     if (id === 'decks') {
-      return route.name === 'decks' || route.name === 'deck'
+      return (
+        route.name === 'decks' ||
+        route.name === 'deck' ||
+        route.name === 'unknownKanji'
+      )
     }
     return route.name === id
   }

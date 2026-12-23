@@ -42,6 +42,9 @@ const ProblemCards = lazy(() =>
   import('./pages/ProblemCards').then((module) => ({ default: module.ProblemCards })),
 )
 const Texts = lazy(() => import('./pages/Texts').then((module) => ({ default: module.Texts })))
+const UnknownKanji = lazy(() =>
+  import('./pages/UnknownKanji').then((module) => ({ default: module.UnknownKanji })),
+)
 import { effectiveStudyMode, sessionSizeForDeck } from './lib/deck-settings'
 import {
   practiceQueue,
@@ -497,6 +500,7 @@ function Shell() {
                 onStudy={startStudy}
               />
             )}
+            {route.name === 'unknownKanji' && <UnknownKanji onNavigate={navigate} />}
             {route.name === 'cards' && (
               <CardBrowser
                 focusCardId={route.cardId}

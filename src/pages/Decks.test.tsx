@@ -173,3 +173,44 @@ describe('DeckDetail: свободный просмотр', () => {
     expect(button.disabled).toBe(true)
   })
 })
+
+describe('Decks: кандзи без карточек', () => {
+  it('показывает полосу на вкладке кандзи и открывает обзор', () => {
+    const onNavigate = vi.fn()
+    store.data = makeData({
+      decks: [makeDeck({ id: 'kanji', defaultTemplate: 'kanji' })],
+      cards: [
+        makeCard({ id: 'water', template: 'word', front: '水' }),
+        makeCard({ id: 'swim', template: 'verb', front: '水泳' }),
+      ],
+    })
+    render(<Decks tab="kanji" onNavigate={onNavigate} onStudy={noop} />)
+
+    const strip = screen.getByText('unknownKanji.title').closest('button') as HTMLButtonElement
+    expect(strip.textContent).toContain('unknownKanji.stripMeta')
+    fireEvent.click(strip)
+    expect(onNavigate).toHaveBeenCalledWith({ name: 'unknownKanji' })
+  })
+
+  it('не показывает полосу на других вкладках и когда кандзи без карточек нет', () => {
+    store.data = makeData({
+      decks: [makeDeck({ id: 'kanji', defaultTemplate: 'kanji' })],
+      cards: [
+        makeCard({ id: 'water', template: 'word', front: '水' }),
+        makeCard({ id: 'kanji-water', template: 'kanji', front: '水' }),
+      ],
+    })
+    const { rerender } = render(<Decks tab="word" onNavigate={noop} onStudy={noop} />)
+    expect(screen.queryByText('unknownKanji.title')).toBeNull()
+
+    rerender(<Decks tab="kanji" onNavigate={noop} onStudy={noop} />)
+    expect(screen.queryByText('unknownKanji.title')).toBeNull()
+
+    store.data = makeData({
+      decks: [makeDeck({ id: 'kanji', defaultTemplate: 'kanji' })],
+      cards: [makeCard({ id: 'water', template: 'word', front: '水' })],
+    })
+    rerender(<Decks tab="kanji" onNavigate={noop} onStudy={noop} />)
+    expect(screen.getByText('unknownKanji.title')).toBeTruthy()
+  })
+})

@@ -136,6 +136,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'decks'; tab?: CardTemplate }
   | { name: 'deck'; deckId: string }
+  | { name: 'unknownKanji' }
   | { name: 'cards'; cardId?: string; returnTo?: Route }
   | { name: 'search' }
   | { name: 'texts' }

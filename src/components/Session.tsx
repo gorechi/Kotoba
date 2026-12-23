@@ -56,6 +56,7 @@ interface SessionProps {
   mode: StudyMode
   title?: string
   custom?: CustomStudyOptions
+  relatedKanji?: string
   /** Свободный просмотр: без оценок, SRS, истории и экрана итогов. */
   browse?: boolean
   restartItems?: () => QueueItem[]
@@ -89,6 +90,7 @@ export function Session({
   mode,
   title,
   custom,
+  relatedKanji,
   browse = false,
   restartItems,
   onSnapshot,
@@ -627,6 +629,7 @@ export function Session({
       mode,
       ...(title ? { title } : {}),
       ...(custom ? { custom } : {}),
+      ...(relatedKanji ? { relatedKanji } : {}),
       stats,
       mistakes,
       ...(restartPlan ? { chunk: restartPlan } : {}),
@@ -642,6 +645,7 @@ export function Session({
     onSnapshot,
     pos,
     queue,
+    relatedKanji,
     restartPlan,
     stats,
     title,
@@ -703,7 +707,7 @@ export function Session({
               title={t('session.editCard')}
               aria-label={t('session.editCard')}
             >
-              <Icon name="pencil" size={17} />
+              <Icon name="square-pen" size={17} />
             </button>
             <button
               type="button"
@@ -920,7 +924,7 @@ export function Session({
                               title={t('session.mnemonicEdit')}
                               aria-label={t('session.mnemonicEdit')}
                             >
-                              <Icon name="pencil" size={15} />
+                              <Icon name="square-pen" size={15} />
                             </button>
                           </div>
                         )}

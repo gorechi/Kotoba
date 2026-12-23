@@ -584,7 +584,8 @@
 }
 
 .browser-preview-grid span,
-.browser-preview-section > span {
+.browser-preview-section > span,
+.browser-preview-section-head > span {
   color: var(--muted);
   font-size: 10px;
   font-weight: 600;
@@ -602,6 +603,40 @@
 
 .browser-preview-section {
   margin-top: 14px;
+}
+
+.browser-preview-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+}
+
+.kanji-study-actions {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.kanji-study-actions .icon-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-soft);
+}
+
+.kanji-study-actions .icon-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+.kanji-study-actions .icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .browser-preview-section p {

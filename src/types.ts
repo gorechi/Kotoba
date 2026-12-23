@@ -483,6 +483,8 @@ export interface SavedSession {
   mode: StudyMode
   title?: string
   custom?: CustomStudyOptions
+  /** Сессия слов, в которых встречается этот кандзи. */
+  relatedKanji?: string
   stats: SessionStats
   mistakes: SessionMistake[]
   chunk?: SessionChunk

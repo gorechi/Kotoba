@@ -30,6 +30,7 @@ import { CardForm } from './CardForm'
 import { PhraseBreakdownPanel } from './PhraseBreakdownPanel'
 import { WordKanjiPanel } from './WordKanjiPanel'
 import { usePhraseBreakdown } from './usePhraseBreakdown'
+import { useKanjiWordsStudy } from '../lib/study-launch'
 import type { TextCardProposal } from '../lib/text-card'
 
 interface CardPreviewProps {
@@ -44,6 +45,7 @@ interface CardPreviewProps {
 export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
   const { t } = useI18n()
   const { data } = useStore()
+  const launchKanjiWordsStudy = useKanjiWordsStudy()
   const [furiganaOpen, setFuriganaOpen] = useState(false)
   const [kanjiPreview, setKanjiPreview] = useState<Card | null>(null)
   const [createKanji, setCreateKanji] = useState<string | null>(null)
@@ -63,6 +65,9 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
   const linkedWords = isKanji
     ? linkedWordsForKanji(data.cards, card.front)
     : []
+  const canStudyLinkedWords =
+    Boolean(launchKanjiWordsStudy) &&
+    linkedWords.some((item) => !item.suspended)
   const wordKanjiLinks = isWordLikeTemplate(card.template)
     ? kanjiCardsForWord(
         data.cards,
@@ -120,7 +125,7 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
         <>
           {onEdit && (
             <button className="btn btn-ghost" onClick={onEdit}>
-              <Icon name="pencil" size={15} />
+              <Icon name="square-pen" size={15} />
               {t('search.editCard')}
             </button>
           )}
@@ -272,7 +277,43 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
         )}
         {linkedWords.length > 0 && (
           <div className="browser-preview-section">
-            <span>{t('kanjiForm.words')}</span>
+            <div className="browser-preview-section-head">
+              <span>{t('kanjiForm.words')}</span>
+              <div
+                className="kanji-study-actions"
+                role="group"
+                aria-label={t('kanjiForm.studyGroupAria')}
+              >
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => {
+                    if (launchKanjiWordsStudy?.(card.front.trim(), 'reading')) {
+                      onClose()
+                    }
+                  }}
+                  disabled={!canStudyLinkedWords}
+                  title={t('kanjiForm.studyReading')}
+                  aria-label={t('kanjiForm.studyReading')}
+                >
+                  <Icon name="book" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => {
+                    if (launchKanjiWordsStudy?.(card.front.trim(), 'writing')) {
+                      onClose()
+                    }
+                  }}
+                  disabled={!canStudyLinkedWords}
+                  title={t('kanjiForm.studyWriting')}
+                  aria-label={t('kanjiForm.studyWriting')}
+                >
+                  <Icon name="pencil" size={16} />
+                </button>
+              </div>
+            </div>
             <ul>
               {linkedWords.map((item) => {
                 const meaning = cardMeaning(item, t)

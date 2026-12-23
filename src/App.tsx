@@ -16,6 +16,7 @@ import { Icon } from './components/Icon'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Onboarding } from './components/Onboarding'
 import { ContextMenu } from './components/ContextMenu'
+import { TooltipLayer } from './components/TooltipLayer'
 import { Tour } from './components/Tour'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { Home } from './pages/Home'
@@ -73,6 +74,8 @@ import {
 import { checkForUpdates, type UpdateState } from './lib/updates'
 import { APP_VERSION } from './lib/version'
 import { resolveSavedSession } from './lib/session-restore'
+import { buildKanjiWordsQueue } from './lib/kanji-study'
+import { KanjiStudyProvider } from './lib/study-launch'
 import { TOUR_STEPS } from './lib/tour'
 import { preloadPosDictionary } from './lib/analysis'
 
@@ -103,6 +106,7 @@ interface RunningSession {
   mode: StudyMode
   title?: string
   custom?: CustomStudyOptions
+  relatedKanji?: string
   browse?: boolean
   chunk?: SessionChunk
   /** Точка восстановления сохранённой сессии. */
@@ -374,6 +378,23 @@ function Shell() {
     return true
   }
 
+  const startKanjiWordsStudy = useCallback(
+    (kanji: string, mode: StudyMode): boolean => {
+      const value = kanji.trim()
+      const items = buildKanjiWordsQueue(data.cards, value)
+      if (!items.length) return false
+      setSession({
+        deckId: 'all',
+        items,
+        mode,
+        title: t('kanjiForm.studyTitle', { kanji: value }),
+        relatedKanji: value,
+      })
+      return true
+    },
+    [data.cards, t],
+  )
+
   const resumeSavedSession = useCallback(() => {
     const saved = resolveSavedSession(data.activeSession, data.cards, data.decks)
     if (!saved) return
@@ -386,6 +407,7 @@ function Shell() {
       initialMistakes: saved.mistakes,
       ...(saved.title ? { title: saved.title } : {}),
       ...(saved.custom ? { custom: saved.custom } : {}),
+      ...(saved.relatedKanji ? { relatedKanji: saved.relatedKanji } : {}),
       ...(saved.chunk ? { chunk: saved.chunk } : {}),
     })
   }, [data.activeSession, data.cards, data.decks])
@@ -428,7 +450,8 @@ function Shell() {
   }
 
   return (
-    <>
+    <KanjiStudyProvider value={startKanjiWordsStudy}>
+      <>
       {loadNotice && saveState.status !== 'error' && (
         <div className="app-banner" role="status">
           <Icon name="alert" size={16} />
@@ -463,8 +486,12 @@ function Shell() {
           mode={session.mode}
           title={session.title}
           custom={session.custom}
+          relatedKanji={session.relatedKanji}
           browse={session.browse}
           restartItems={() => {
+            if (session.relatedKanji) {
+              return buildKanjiWordsQueue(data.cards, session.relatedKanji)
+            }
             if (session.custom) {
               return buildCustomStudyQueue(
                 data.cards,
@@ -646,7 +673,8 @@ function Shell() {
           </button>
         </div>
       )}
-    </>
+      </>
+    </KanjiStudyProvider>
   )
 }
 
@@ -657,6 +685,7 @@ export default function App() {
         <I18nProvider>
           <Shell />
           <ContextMenu />
+          <TooltipLayer />
         </I18nProvider>
       </StoreProvider>
     </ErrorBoundary>

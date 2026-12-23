@@ -1,3 +1,4 @@
+import { isSingleKanji } from './card-text'
 import type {
   Card,
   CustomStudyKind,
@@ -193,6 +194,8 @@ export function resolveSavedSession(
   if (newPos >= items.length) return undefined
 
   const title = str(raw.title) || undefined
+  const relatedKanjiRaw = str(raw.relatedKanji)
+  const relatedKanji = isSingleKanji(relatedKanjiRaw) ? relatedKanjiRaw : undefined
   const mode = STUDY_MODES.includes(raw.mode as StudyMode)
     ? (raw.mode as StudyMode)
     : 'reading'
@@ -206,6 +209,7 @@ export function resolveSavedSession(
     mode,
     ...(title ? { title } : {}),
     ...(custom ? { custom } : {}),
+    ...(relatedKanji ? { relatedKanji } : {}),
     stats: normalizeStats(raw.stats, savedAt),
     mistakes,
     ...(chunk ? { chunk } : {}),

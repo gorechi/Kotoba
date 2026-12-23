@@ -245,7 +245,7 @@ export function SearchResults({ query }: SearchResultsProps) {
                             title={t('search.editCard')}
                             aria-label={`${t('search.editCard')}: ${card.front}`}
                           >
-                            <Icon name="pencil" size={16} />
+                            <Icon name="square-pen" size={16} />
                           </button>
                         )}
                       </div>

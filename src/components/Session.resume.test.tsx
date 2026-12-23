@@ -67,6 +67,7 @@ function setup(options: {
   initialStats?: SavedSession['stats']
   initialMistakes?: SavedSession['mistakes']
   chunk?: SessionChunk
+  relatedKanji?: string
   browse?: boolean
 }) {
   store.data = makeData({
@@ -85,6 +86,7 @@ function setup(options: {
       initialStats={options.initialStats}
       initialMistakes={options.initialMistakes}
       chunk={options.chunk}
+      relatedKanji={options.relatedKanji}
       onClose={() => {}}
     />,
   )
@@ -175,6 +177,13 @@ describe('Session: восстановление сессии', () => {
 
     const snapshot = onSnapshot.mock.calls.at(-1)?.[0] as SavedSession
     expect(snapshot.chunk).toEqual(chunk)
+  })
+
+  it('сохраняет метку сессии слов с кандзи', () => {
+    const onSnapshot = vi.fn()
+    setup({ onSnapshot, relatedKanji: '水' })
+    const snapshot = onSnapshot.mock.calls.at(-1)?.[0] as SavedSession
+    expect(snapshot.relatedKanji).toBe('水')
   })
 
   it('не сохраняет свободный просмотр', () => {

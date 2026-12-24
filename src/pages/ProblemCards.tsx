@@ -126,7 +126,6 @@ export function ProblemCards({ onStudy, onOpenCard }: ProblemCardsProps) {
                   )}
                 </div>
                 <span className="problem-lapses">
-                  <Icon name="alert" size={14} />
                   {t('problemCards.lapses', { n: card.srs.lapses })}
                 </span>
                 <div className="problem-actions">

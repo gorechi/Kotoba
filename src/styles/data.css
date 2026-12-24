@@ -1687,9 +1687,6 @@
 }
 
 .problem-lapses {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   color: var(--red);
   font-size: 11.5px;
   white-space: nowrap;

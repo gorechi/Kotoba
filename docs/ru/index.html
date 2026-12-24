@@ -624,11 +624,11 @@
             </p>
 
             <ul class="check-list">
-              <li>Карточки можно создавать без японской клавиатуры: ромадзи превращается в кану; есть режимы <code>abc / あ / ア</code>, панель дополнительных знаков и «Добавить и продолжить»</li>
+              <li>Карточки можно создавать без японской клавиатуры: ромадзи и кириллица превращаются в кану; есть режимы <code>あ</code> / <code>ア</code>, панель дополнительных знаков и «Добавить и ещё» — подробнее ниже</li>
               <li>Экран «Карточки»: поиск по слову, чтению, переводу, заметке или мнемонике; фильтры по колоде, шаблону, статусу, тегу и мнемонике; сортировка, перетаскивание между колодами и массовые действия — перенос, приостановка, «знаю», сброс прогресса, тег, удаление</li>
               <li>Теги подсказываются по текущей колоде и работают как фильтры; дубликаты проверяются до сохранения</li>
               <li>Свободный просмотр листает колоду или набор по порядку без оценок, SRS, прогресса и истории</li>
-              <li>Корзина хранит удалённые карточки и колоды заданное время, поэтому удаление можно отменить</li>
+              <li>Корзина хранит удалённые карточки и тексты заданное время, поэтому удаление можно отменить — подробнее ниже</li>
             </ul>
 
             <div class="template-strip" aria-label="Шаблоны карточек">
@@ -653,6 +653,271 @@
             </div>
             <p class="hand-note note-cards">встроенные и свои карточки в одной библиотеке</p>
           </div>
+        </div>
+
+        <div class="wrap card-spotlights">
+          <article class="spotlight reveal" aria-labelledby="spotlight-kana-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Ввод без японской раскладки</p>
+              <h3 id="spotlight-kana-title">
+                Ромадзи и кириллица<br /><em>становятся каной.</em>
+              </h3>
+              <p>
+                Японская клавиатура не нужна, чтобы добавлять и редактировать
+                карточки. В полях с каной латиница и кириллица превращаются в
+                кану по мере ввода: <code>mizu</code> или <code>мидзу</code>
+                становятся <b lang="ja">みず</b>, <code>gakkou</code> или
+                <code>гаккоу</code> — <b lang="ja">がっこう</b>, а
+                <code>ko-hi-</code> в режиме катаканы —
+                <b lang="ja">コーヒー</b>. Уже набранные кана и кандзи остаются
+                на месте.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Переключатель <code>あ</code> / <code>ア</code> переводит уже
+                  набранный текст между хираганой и катаканой, а панель
+                  дополнительных знаков вставляет <code>っ</code>,
+                  <code>ゃ</code>, <code>ゅ</code>, <code>ょ</code>,
+                  <code>ー</code> и другие малые и специальные знаки в позицию
+                  курсора.
+                </li>
+                <li>
+                  Удвоенные согласные дают <code>っ</code> (<code>кка</code> →
+                  <span lang="ja">っか</span>), долгие гласные понимаются
+                  (<code>ко:хи:</code> в катакане → <span lang="ja">コーヒー</span>,
+                  <code>ка:</code> в хирагане → <span lang="ja">かあ</span>),
+                  <code>нъа</code> сохраняет <span lang="ja">ん</span> перед
+                  гласной, а латинские знаки препинания превращаются в японские.
+                </li>
+                <li>
+                  Те же правила работают в учёбе: включите иконку клавиатуры в
+                  режиме чтения и отвечайте ромадзи, каной или кириллицей
+                  (<code>taberu</code>, <span lang="ja">たべる</span>,
+                  <code>табэру</code>). Одна опечатка в длинном ответе
+                  показывается как «Почти верно» с подсветкой расхождения, а
+                  точность ввода считается в статистике отдельно.
+                </li>
+                <li>
+                  Поле чтения само подставляет ромадзи или кириллицу по выбранной
+                  транскрипции, пока вы не начнёте править его вручную.
+                  «Добавить и ещё» или <kbd>Ctrl</kbd>+<kbd>Enter</kbd> сохраняет
+                  карточку и оставляет форму открытой для следующей.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="kana-demo" data-kana-demo>
+                <div class="kana-demo-head">
+                  <div>
+                    <span class="kana-demo-label">Написание каной</span>
+                    <span class="kana-demo-sub">поле карточки</span>
+                  </div>
+                  <div class="kana-demo-modes" role="group" aria-label="Режим ввода">
+                    <button
+                      type="button"
+                      class="kana-demo-mode is-active"
+                      data-kana-mode="hiragana"
+                      aria-pressed="true"
+                    >
+                      あ
+                    </button>
+                    <button
+                      type="button"
+                      class="kana-demo-mode"
+                      data-kana-mode="katakana"
+                      aria-pressed="false"
+                    >
+                      ア
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  class="kana-demo-input"
+                  type="text"
+                  data-kana-input
+                  aria-label="Попробуйте ввод ромадзи или кириллицей"
+                  placeholder="Например, mizu или мидзу"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                />
+
+                <div
+                  class="kana-demo-signs"
+                  role="group"
+                  aria-label="Дополнительные знаки"
+                  data-kana-signs
+                ></div>
+
+                <div class="kana-demo-examples">
+                  <span>Примеры:</span>
+                  <button type="button" data-kana-example="mizu">mizu</button>
+                  <button type="button" data-kana-example="мидзу">мидзу</button>
+                  <button type="button" data-kana-example="gakkou">gakkou</button>
+                  <button type="button" data-kana-example="гаккоу">гаккоу</button>
+                  <button
+                    type="button"
+                    data-kana-example="ко:хи:"
+                    data-kana-mode-target="katakana"
+                  >
+                    ко:хи:
+                  </button>
+                </div>
+
+                <p class="kana-demo-hint">
+                  Печатайте ромадзи или кириллицей — кана появится сразу.
+                  Готовые кана и кандзи не меняются.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight spotlight--reverse reveal" aria-labelledby="spotlight-trash-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Корзина</p>
+              <h3 id="spotlight-trash-title">
+                Удаление<br /><em>можно отменить.</em>
+              </h3>
+              <p>
+                Удалённые карточки и тексты не исчезают сразу: они попадают в
+                «Данные → Корзина». Там видно, откуда запись, когда её удалили и
+                что с ней произошло; карточку можно вернуть в исходную колоду
+                одной кнопкой, а текст — в библиотеку и в его историю, если она
+                ещё существует.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Срок хранения по умолчанию — 10 дней; в настройках можно выбрать
+                  от 1 до 10 дней или «Не удалять». Просроченные записи очищаются
+                  автоматически, а повторы схлопываются, оставляя самую свежую
+                  копию.
+                </li>
+                <li>
+                  Если колоды, из которой удалили карточку, уже нет, Котоба не
+                  потеряет карточку — попросит выбрать новую колоду при
+                  восстановлении.
+                </li>
+                <li>
+                  При удалении колоды её карточки попадают в корзину по одной —
+                  сама колода не хранится, поэтому карточки можно восстановить
+                  частично в другую колоду. Встроенные защищённые колоды и
+                  карточки удалить нельзя.
+                </li>
+                <li>
+                  Удалить навсегда одну запись или очистить всю корзину можно
+                  только после подтверждения. Пока запись в корзине, её чтение,
+                  колода или история и дата удаления остаются видны.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="trash-demo" data-trash-demo>
+                <div class="trash-demo-head">
+                  <div>
+                    <span class="trash-demo-path">Данные → Корзина</span>
+                    <span class="trash-demo-sub">хранится 10 дней</span>
+                  </div>
+                  <span class="trash-demo-count" data-trash-count>2 записи</span>
+                </div>
+
+                <ul class="trash-demo-list" data-trash-list>
+                  <li class="trash-demo-item" data-trash-item>
+                    <span class="trash-demo-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                        <path d="M5 4h9l5 5v11H5z" />
+                        <path d="M14 4v5h5" />
+                      </svg>
+                    </span>
+                    <div class="trash-demo-main">
+                      <div class="trash-demo-title">
+                        <b lang="ja">水</b><span>みず</span>
+                      </div>
+                      <div class="trash-demo-meta">
+                        Колода «Мои слова» · удалено сегодня
+                      </div>
+                    </div>
+                    <div class="trash-demo-actions">
+                      <button
+                        type="button"
+                        class="trash-demo-restore"
+                        data-trash-restore
+                        data-restored="Карточка «水» восстановлена в колоде «Мои слова»."
+                      >
+                        Восстановить
+                      </button>
+                      <button
+                        type="button"
+                        class="trash-demo-delete"
+                        data-trash-delete
+                        aria-label="Удалить карточку 水 навсегда"
+                        title="Удалить навсегда"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </li>
+
+                  <li class="trash-demo-item" data-trash-item>
+                    <span class="trash-demo-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                        <path d="M5 4h14v16H5z" />
+                        <path d="M8 9h8M8 13h6M8 17h4" />
+                      </svg>
+                    </span>
+                    <div class="trash-demo-main">
+                      <div class="trash-demo-title">
+                        <b>Прогулка по Киото</b>
+                      </div>
+                      <div class="trash-demo-meta">
+                        История «Учебные тексты» · удалено вчера
+                      </div>
+                    </div>
+                    <div class="trash-demo-actions">
+                      <button
+                        type="button"
+                        class="trash-demo-restore"
+                        data-trash-restore
+                        data-restored="Текст «Прогулка по Киото» восстановлен."
+                      >
+                        Восстановить
+                      </button>
+                      <button
+                        type="button"
+                        class="trash-demo-delete"
+                        data-trash-delete
+                        aria-label="Удалить текст «Прогулка по Киото» навсегда"
+                        title="Удалить навсегда"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+
+                <p class="trash-demo-empty" data-trash-empty hidden>Корзина пуста.</p>
+                <p class="trash-demo-notice" data-trash-notice aria-live="polite"></p>
+
+                <div class="trash-demo-foot">
+                  <p>
+                    Если исходной колоды уже нет, Котоба попросит выбрать новую.
+                  </p>
+                  <button type="button" class="trash-demo-reset" data-trash-reset hidden>
+                    Показать снова
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 

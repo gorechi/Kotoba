@@ -371,4 +371,505 @@
     const initial = words.find((word) => word.classList.contains('is-active')) ?? words[0]
     if (initial) selectWord(initial)
   }
+
+  // Compact kana conversion for the live card-field demo.
+  const pairMap = (source) =>
+    Object.fromEntries(
+      source
+        .trim()
+        .split(/\s+/)
+        .map((pair) => {
+          const index = pair.indexOf(':')
+          return [pair.slice(0, index), pair.slice(index + 1)]
+        }),
+    )
+
+  const ROMAJI_KANA = pairMap(`
+    a:あ i:い u:う e:え o:お
+    ka:か ki:き ku:く ke:け ko:こ
+    kya:きゃ kyu:きゅ kyo:きょ
+    sa:さ si:し shi:し su:す se:せ so:そ
+    sha:しゃ shu:しゅ sho:しょ sya:しゃ syu:しゅ syo:しょ
+    ta:た ti:ち chi:ち tu:つ tsu:つ te:て to:と
+    cha:ちゃ chu:ちゅ cho:ちょ tya:ちゃ tyu:ちゅ tyo:ちょ
+    na:な ni:に nu:ぬ ne:ね no:の
+    nya:にゃ nyu:にゅ nyo:にょ
+    ha:は hi:ひ fu:ふ hu:ふ he:へ ho:ほ
+    hya:ひゃ hyu:ひゅ hyo:ひょ
+    ma:ま mi:み mu:む me:め mo:も
+    mya:みゃ myu:みゅ myo:みょ
+    ya:や yu:ゆ yo:よ
+    ra:ら ri:り ru:る re:れ ro:ろ
+    rya:りゃ ryu:りゅ ryo:りょ
+    wa:わ wo:を
+    ga:が gi:ぎ gu:ぐ ge:げ go:ご
+    gya:ぎゃ gyu:ぎゅ gyo:ぎょ
+    za:ざ ji:じ zi:じ zu:ず ze:ぜ zo:ぞ
+    ja:じゃ ju:じゅ jo:じょ zya:じゃ zyu:じゅ zyo:じょ
+    da:だ di:ぢ du:づ de:で do:ど
+    ba:ば bi:び bu:ぶ be:べ bo:ぼ
+    bya:びゃ byu:びゅ byo:びょ
+    pa:ぱ pi:ぴ pu:ぷ pe:ぺ po:ぽ
+    pya:ぴゃ pyu:ぴゅ pyo:ぴょ
+    fa:ふぁ fi:ふぃ fe:ふぇ fo:ふぉ
+    vu:ゔ
+  `)
+
+  const CYRILLIC_KANA = pairMap(`
+    а:あ и:い у:う э:え е:え о:お я:や ю:ゆ ё:よ й:い
+    ка:か ки:き ку:く кэ:け ке:け ко:こ
+    са:さ си:し ши:し су:す сэ:せ се:せ со:そ
+    та:た ти:ち чи:ち цу:つ тэ:て те:て то:と
+    на:な ни:に ну:ぬ нэ:ね не:ね но:の
+    ха:は хи:ひ фу:ふ хэ:へ хе:へ хо:ほ
+    ма:ま ми:み му:む мэ:ме ме:め мо:も
+    ра:ら ри:り ру:る рэ:ре ре:ре ро:ро
+    ва:わ во:を ву:ゔ
+    га:が ги:ぎ гу:ぐ гэ:ге ге:ге го:ご
+    дза:ざ дзи:じ дзу:ず дзэ:ぜ дзе:ぜ дзо:ぞ
+    за:ざ зи:じ зу:ず зэ:ぜ зе:ぜ зо:ぞ
+    да:だ дэ:で де:で до:ど
+    ба:ば би:び бу:ぶ бэ:бе бе:бе бо:бо
+    па:па пи:пи пу:пу пэ:пе пе:пе по:по
+    кя:きゃ кю:きゅ кё:きょ
+    ся:しゃ сю:しゅ сё:しょ
+    тя:ちゃ тю:ちゅ тё:ちょ
+    ня:にゃ ню:にゅ нё:にょ
+    хя:ひゃ хю:ひゅ хё:ひょ
+    мя:みゃ мю:みゅ мё:みょ
+    ря:りゃ рю:りゅ рё:りょ
+    гя:ぎゃ гю:ぎゅ гё:ぎょ
+    дзя:じゃ дзю:じゅ дзё:じょ
+    зя:じゃ зю:じゅ зё:じょ
+    бя:びゃ бю:びゅ бё:びょ
+    пя:ぴゃ пю:ぴゅ пё:ぴょ
+    фа:ふぁ фи:ふぃ фэ:ふぇ фе:ふぇ фо:ふぉ
+    ше:しぇ же:じぇ че:ちぇ
+  `)
+
+  const CYRILLIC_MODE_KANA = {
+    ди: { hiragana: 'ぢ', katakana: 'でぃ' },
+    ду: { hiragana: 'づ', katakana: 'どぅ' },
+  }
+  const CYRILLIC_VOWEL_SOUND = {
+    а: 'a',
+    и: 'i',
+    у: 'u',
+    э: 'e',
+    е: 'e',
+    о: 'o',
+    я: 'a',
+    ю: 'u',
+    ё: 'o',
+    й: 'i',
+  }
+  const CYRILLIC_VOWELS = new Set(Object.keys(CYRILLIC_VOWEL_SOUND))
+  const CYRILLIC_PLAIN_VOWELS = new Set(['а', 'и', 'у', 'э', 'е', 'о'])
+  const CYRILLIC_SEPARATORS = new Set(['ъ', 'ь', "'", '-'])
+  const CYRILLIC_DOUBLED = new Set('бвгджзклмпрстфхцчшщ'.split(''))
+  const HIRAGANA_LONG_VOWEL = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' }
+  const PUNCTUATION_KANA = {
+    ',': '、',
+    '.': '。',
+    '?': '？',
+    '!': '！',
+    ':': '：',
+    ';': '；',
+    '(': '（',
+    ')': '）',
+    '[': '［',
+    ']': '］',
+    '{': '｛',
+    '}': '｝',
+    '~': '〜',
+    '/': '・',
+  }
+
+  function hiraganaToKatakana(value) {
+    return [...value]
+      .map((char) => {
+        const code = char.codePointAt(0)
+        return code >= 0x3041 && code <= 0x3096
+          ? String.fromCodePoint(code + 0x60)
+          : char
+      })
+      .join('')
+  }
+
+  function katakanaToHiragana(value) {
+    return [...value]
+      .map((char) => {
+        const code = char.codePointAt(0)
+        return code >= 0x30a1 && code <= 0x30f6
+          ? String.fromCodePoint(code - 0x60)
+          : char
+      })
+      .join('')
+  }
+
+  function cyrillicKana(key, mode) {
+    const special = CYRILLIC_MODE_KANA[key]
+    if (special) return special[mode]
+    return CYRILLIC_KANA[key]
+  }
+
+  function convertCyrillicRun(run, mode) {
+    const text = run.toLowerCase()
+    let out = ''
+    let lastVowel = null
+    let index = 0
+
+    const push = (kana, key) => {
+      out += kana
+      lastVowel = key ? CYRILLIC_VOWEL_SOUND[key.slice(-1)] ?? null : null
+    }
+
+    while (index < text.length) {
+      const char = text[index]
+
+      if (CYRILLIC_SEPARATORS.has(char)) {
+        index += 1
+        continue
+      }
+
+      if (char === ':') {
+        if (mode === 'katakana') out += 'ー'
+        else if (lastVowel) out += HIRAGANA_LONG_VOWEL[lastVowel] ?? ''
+        lastVowel = null
+        index += 1
+        continue
+      }
+
+      if (char === 'н') {
+        const next = text[index + 1]
+        if (next && CYRILLIC_SEPARATORS.has(next)) {
+          out += 'ん'
+          lastVowel = null
+          index += 2
+          continue
+        }
+        if (next && CYRILLIC_VOWELS.has(next)) {
+          const kana = cyrillicKana(text.slice(index, index + 2), mode)
+          if (kana) {
+            push(kana, text.slice(index, index + 2))
+            index += 2
+            continue
+          }
+        }
+        out += 'ん'
+        lastVowel = null
+        index += 1
+        continue
+      }
+
+      if (CYRILLIC_VOWELS.has(char)) {
+        const sound = CYRILLIC_VOWEL_SOUND[char]
+        if (
+          CYRILLIC_PLAIN_VOWELS.has(char) &&
+          sound &&
+          lastVowel === sound
+        ) {
+          out += mode === 'katakana' ? 'ー' : HIRAGANA_LONG_VOWEL[sound] ?? ''
+          lastVowel = null
+          index += 1
+          continue
+        }
+        const kana = CYRILLIC_KANA[char]
+        if (kana) {
+          push(kana, char)
+          index += 1
+          continue
+        }
+      }
+
+      if (
+        CYRILLIC_DOUBLED.has(char) &&
+        text[index + 1] === char &&
+        CYRILLIC_VOWELS.has(text[index + 2] ?? '')
+      ) {
+        out += 'っ'
+        lastVowel = null
+        index += 1
+        continue
+      }
+
+      const three = text.slice(index, index + 3)
+      const kana3 = cyrillicKana(three, mode)
+      if (kana3) {
+        push(kana3, three)
+        index += 3
+        continue
+      }
+
+      const two = text.slice(index, index + 2)
+      const kana2 = cyrillicKana(two, mode)
+      if (kana2) {
+        push(kana2, two)
+        index += 2
+        continue
+      }
+
+      out += char
+      lastVowel = null
+      index += 1
+    }
+
+    return out
+  }
+
+  function convertRomajiRun(run, mode) {
+    const text = run.toLowerCase()
+    const vowels = 'aeiou'
+    let out = ''
+    let index = 0
+
+    while (index < text.length) {
+      const char = text[index]
+
+      if (char === "'") {
+        index += 1
+        continue
+      }
+
+      if (char === '-') {
+        out += mode === 'katakana' ? 'ー' : '-'
+        index += 1
+        continue
+      }
+
+      if (char === 'n') {
+        const next = text[index + 1]
+        if (next === 'n') {
+          out += 'ん'
+          index += 1
+          continue
+        }
+        if (next === "'") {
+          out += 'ん'
+          index += 2
+          continue
+        }
+        const three = text.slice(index, index + 3)
+        if (ROMAJI_KANA[three]) {
+          out += ROMAJI_KANA[three]
+          index += 3
+          continue
+        }
+        const two = text.slice(index, index + 2)
+        if (ROMAJI_KANA[two]) {
+          out += ROMAJI_KANA[two]
+          index += 2
+          continue
+        }
+        if (!next || !/[a-z]/.test(next)) {
+          out += 'ん'
+          index += 1
+          continue
+        }
+        out += 'ん'
+        index += 1
+        continue
+      }
+
+      const three = text.slice(index, index + 3)
+      if (ROMAJI_KANA[three]) {
+        out += ROMAJI_KANA[three]
+        index += 3
+        continue
+      }
+
+      const two = text.slice(index, index + 2)
+      if (ROMAJI_KANA[two]) {
+        out += ROMAJI_KANA[two]
+        index += 2
+        continue
+      }
+
+      if (
+        /[a-z]/.test(char) &&
+        text[index + 1] === char &&
+        vowels.includes(text[index + 2] ?? '')
+      ) {
+        out += 'っ'
+        index += 1
+        continue
+      }
+
+      const single = ROMAJI_KANA[char]
+      if (single) {
+        out += single
+        index += 1
+        continue
+      }
+
+      out += text.slice(index)
+      break
+    }
+
+    return out
+  }
+
+  function convertKanaDemo(value, mode) {
+    if (!value) return value
+    const prepared = value
+      .replace(/[んン](?=(?:[aiueo]|y[auo]))/gi, 'n')
+      .replace(/[んン](?=[а-яё])/gi, 'н')
+
+    let result = prepared
+      .replace(/[A-Za-z][A-Za-z'-]*/g, (run) => convertRomajiRun(run, mode))
+      .replace(/[А-Яа-яЁё][А-Яа-яЁё'\-:]*/g, (run) =>
+        convertCyrillicRun(run, mode),
+      )
+
+    result = result.replace(/[,\.\?!:;\(\)\[\]\{\}~\/]/g, (char) => {
+      return PUNCTUATION_KANA[char] ?? char
+    })
+
+    return mode === 'katakana' ? hiraganaToKatakana(result) : result
+  }
+
+  const KANA_SIGNS = {
+    hiragana: ['っ', 'ゃ', 'ゅ', 'ょ', 'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'ゔ'],
+    katakana: ['ッ', 'ャ', 'ュ', 'ョ', 'ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ヴ', 'ー'],
+  }
+
+  for (const demo of document.querySelectorAll('[data-kana-demo]')) {
+    const input = demo.querySelector('[data-kana-input]')
+    const modeButtons = [...demo.querySelectorAll('[data-kana-mode]')]
+    const signsWrap = demo.querySelector('[data-kana-signs]')
+    const examples = [...demo.querySelectorAll('[data-kana-example]')]
+    if (!(input instanceof HTMLInputElement)) continue
+
+    let mode = 'hiragana'
+
+    const renderSigns = () => {
+      if (!signsWrap) return
+      signsWrap.replaceChildren()
+      for (const sign of KANA_SIGNS[mode]) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'kana-demo-sign'
+        button.dataset.kanaSign = sign
+        button.textContent = sign
+        const verb = document.documentElement.lang === 'ru' ? 'Вставить' : 'Insert'
+        button.setAttribute('aria-label', `${verb} ${sign}`)
+        button.addEventListener('click', () => {
+          const start = input.selectionStart ?? input.value.length
+          const end = input.selectionEnd ?? start
+          const next = input.value.slice(0, start) + sign + input.value.slice(end)
+          input.value = next
+          input.focus()
+          input.setSelectionRange(start + sign.length, start + sign.length)
+        })
+        signsWrap.append(button)
+      }
+    }
+
+    const setMode = (next, convertExisting = true) => {
+      if (next !== 'hiragana' && next !== 'katakana') return
+      if (convertExisting && input.value) {
+        const converted =
+          next === 'katakana'
+            ? hiraganaToKatakana(convertKanaDemo(input.value, next))
+            : katakanaToHiragana(convertKanaDemo(input.value, next))
+        input.value = converted
+      }
+      mode = next
+      for (const button of modeButtons) {
+        const active = button.dataset.kanaMode === mode
+        button.classList.toggle('is-active', active)
+        button.setAttribute('aria-pressed', String(active))
+      }
+      renderSigns()
+    }
+
+    for (const button of modeButtons) {
+      button.addEventListener('click', () => {
+        setMode(button.dataset.kanaMode)
+        input.focus()
+      })
+    }
+
+    input.addEventListener('input', () => {
+      const raw = input.value
+      const converted = convertKanaDemo(raw, mode)
+      if (converted !== raw) {
+        input.value = converted
+        input.setSelectionRange(converted.length, converted.length)
+      }
+    })
+
+    for (const chip of examples) {
+      chip.addEventListener('click', () => {
+        const targetMode = chip.dataset.kanaModeTarget
+        if (targetMode) setMode(targetMode)
+        const raw = chip.dataset.kanaExample || ''
+        input.value = convertKanaDemo(raw, mode)
+        input.focus()
+        input.setSelectionRange(input.value.length, input.value.length)
+      })
+    }
+
+    setMode('hiragana', false)
+  }
+
+  // Trash demo: restore or delete entries and watch the list update.
+  for (const demo of document.querySelectorAll('[data-trash-demo]')) {
+    const items = [...demo.querySelectorAll('[data-trash-item]')]
+    const count = demo.querySelector('[data-trash-count]')
+    const empty = demo.querySelector('[data-trash-empty]')
+    const notice = demo.querySelector('[data-trash-notice]')
+    const reset = demo.querySelector('[data-trash-reset]')
+    if (!items.length) continue
+
+    const isRu = document.documentElement.lang === 'ru'
+    const countLabel = (value) => {
+      if (!isRu) return `${value} ${value === 1 ? 'item' : 'items'}`
+      const mod10 = value % 10
+      const mod100 = value % 100
+      const word =
+        mod10 === 1 && mod100 !== 11
+          ? 'запись'
+          : mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)
+            ? 'записи'
+            : 'записей'
+      return `${value} ${word}`
+    }
+
+    const syncTrash = () => {
+      const visible = items.filter((item) => !item.hidden).length
+      if (count) count.textContent = countLabel(visible)
+      if (empty) empty.hidden = visible > 0
+      if (reset) reset.hidden = visible === items.length
+    }
+
+    for (const item of items) {
+      const restore = item.querySelector('[data-trash-restore]')
+      const remove = item.querySelector('[data-trash-delete]')
+      restore?.addEventListener('click', () => {
+        item.hidden = true
+        if (notice) notice.textContent = restore.dataset.restored || ''
+        syncTrash()
+        reset?.focus()
+      })
+      remove?.addEventListener('click', () => {
+        item.hidden = true
+        if (notice) {
+          notice.textContent = isRu
+            ? 'Запись удалена навсегда.'
+            : 'Item deleted forever.'
+        }
+        syncTrash()
+        reset?.focus()
+      })
+    }
+
+    reset?.addEventListener('click', () => {
+      for (const item of items) item.hidden = false
+      if (notice) notice.textContent = ''
+      syncTrash()
+    })
+
+    syncTrash()
+  }
 })()

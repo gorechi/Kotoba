@@ -59,6 +59,8 @@ describe('landing pages', () => {
         'data-typing-demo',
         'data-kanji-explorer',
         'data-reader-demo',
+        'data-kana-demo',
+        'data-trash-demo',
       ]) {
         expect(html).toContain(hook)
       }

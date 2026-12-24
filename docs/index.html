@@ -622,11 +622,11 @@
             </p>
 
             <ul class="check-list">
-              <li>Create cards without a Japanese keyboard: type romaji and the field turns into kana; use <code>abc / あ / ア</code> modes, extra character buttons and “Add and keep going”</li>
+              <li>Create cards without a Japanese keyboard: romaji and Cyrillic turn into kana; use <code>あ</code> / <code>ア</code> modes, the extra-signs strip and “Add and another” — details below</li>
               <li>Cards screen: search by word, reading, translation, note or mnemonic; filter by deck, template, status, tag or mnemonic; sort, drag cards between decks, and use bulk move, suspend, mark as known, reset progress, add a tag or delete</li>
               <li>Tags are suggested from the deck and work as filters; duplicates are checked before saving</li>
               <li>Free browse shows a deck or custom set in order without ratings, SRS, progress or history changes</li>
-              <li>Trash keeps deleted cards and decks for a configurable period, so a deletion can be undone</li>
+              <li>Trash keeps deleted cards and texts for a configurable period, so a deletion can be undone — details below</li>
             </ul>
 
             <div class="template-strip" aria-label="Card templates">
@@ -651,6 +651,269 @@
             </div>
             <p class="hand-note note-cards">built-in cards and your own in one library</p>
           </div>
+        </div>
+
+        <div class="wrap card-spotlights">
+          <article class="spotlight reveal" aria-labelledby="spotlight-kana-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Typing without a Japanese keyboard</p>
+              <h3 id="spotlight-kana-title">
+                Romaji and Cyrillic<br /><em>turn into kana.</em>
+              </h3>
+              <p>
+                You do not need a Japanese keyboard to add or edit cards. In kana
+                fields, Latin romaji and Cyrillic are converted as you type:
+                <code>mizu</code> or <code>мидзу</code> becomes
+                <b lang="ja">みず</b>, <code>gakkou</code> or
+                <code>гаккоу</code> becomes <b lang="ja">がっこう</b>, and
+                <code>ko-hi-</code> in katakana mode becomes
+                <b lang="ja">コーヒー</b>. Characters already typed in kana or
+                kanji stay untouched.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  The <code>あ</code> / <code>ア</code> switch converts text you
+                  have already typed between hiragana and katakana; the
+                  extra-signs strip inserts <code>っ</code>, <code>ゃ</code>,
+                  <code>ゅ</code>, <code>ょ</code>, <code>ー</code> and other
+                  small or special kana at the cursor.
+                </li>
+                <li>
+                  Doubled consonants become <code>っ</code> (<code>kka</code> →
+                  <span lang="ja">っか</span>), long vowels are understood
+                  (<code>ко:хи:</code> in katakana → <span lang="ja">コーヒー</span>,
+                  <code>ка:</code> in hiragana → <span lang="ja">かあ</span>),
+                  <code>нъа</code> keeps <span lang="ja">ん</span> before a
+                  vowel, and Latin punctuation becomes Japanese punctuation.
+                </li>
+                <li>
+                  The same rules work in study: turn on the keyboard icon in
+                  Reading mode and answer with romaji, kana or Cyrillic
+                  (<code>taberu</code>, <span lang="ja">たべる</span>,
+                  <code>табэру</code>). A single typo in a longer answer is shown
+                  as “Almost correct” with the differing character highlighted,
+                  and typing accuracy is tracked separately in stats.
+                </li>
+                <li>
+                  The reading field suggests romaji or Cyrillic according to your
+                  chosen transcription until you edit it by hand. “Add and
+                  another” or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves the card and
+                  keeps the form open for the next one.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="kana-demo" data-kana-demo>
+                <div class="kana-demo-head">
+                  <div>
+                    <span class="kana-demo-label">Kana spelling</span>
+                    <span class="kana-demo-sub">card field</span>
+                  </div>
+                  <div class="kana-demo-modes" role="group" aria-label="Input mode">
+                    <button
+                      type="button"
+                      class="kana-demo-mode is-active"
+                      data-kana-mode="hiragana"
+                      aria-pressed="true"
+                    >
+                      あ
+                    </button>
+                    <button
+                      type="button"
+                      class="kana-demo-mode"
+                      data-kana-mode="katakana"
+                      aria-pressed="false"
+                    >
+                      ア
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  class="kana-demo-input"
+                  type="text"
+                  data-kana-input
+                  aria-label="Try typing romaji or Cyrillic"
+                  placeholder="For example, mizu or мидзу"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                />
+
+                <div
+                  class="kana-demo-signs"
+                  role="group"
+                  aria-label="Extra signs"
+                  data-kana-signs
+                ></div>
+
+                <div class="kana-demo-examples">
+                  <span>Try:</span>
+                  <button type="button" data-kana-example="mizu">mizu</button>
+                  <button type="button" data-kana-example="мидзу">мидзу</button>
+                  <button type="button" data-kana-example="gakkou">gakkou</button>
+                  <button type="button" data-kana-example="гаккоу">гаккоу</button>
+                  <button
+                    type="button"
+                    data-kana-example="ко:хи:"
+                    data-kana-mode-target="katakana"
+                  >
+                    ко:хи:
+                  </button>
+                </div>
+
+                <p class="kana-demo-hint">
+                  Type romaji or Cyrillic and kana appears immediately. Existing
+                  kana and kanji are left as they are.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight spotlight--reverse reveal" aria-labelledby="spotlight-trash-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Trash</p>
+              <h3 id="spotlight-trash-title">
+                Deleting is<br /><em>reversible.</em>
+              </h3>
+              <p>
+                Deleted cards and texts do not disappear immediately: they go to
+                Data → Trash. There you can see where an item came from and when
+                it was deleted. A card can be returned to its original deck with
+                one button, and a text returns to the library and to its story if
+                that story still exists.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Items are kept for 10 days by default; in settings you can
+                  choose 1–10 days or “Never delete”. Expired entries are pruned
+                  automatically, and duplicates collapse to the newest copy.
+                </li>
+                <li>
+                  If the deck a card was deleted from no longer exists, Kotoba
+                  will not lose the card — it asks which deck to restore it into.
+                </li>
+                <li>
+                  Deleting a deck moves its cards to Trash individually — the deck
+                  itself is not stored, so cards can be restored partially into
+                  another deck. Built-in protected decks and cards cannot be
+                  deleted.
+                </li>
+                <li>
+                  Deleting one entry forever or emptying the whole Trash always
+                  asks for confirmation. While an item is in Trash, its reading,
+                  deck or story and deletion date stay visible.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="trash-demo" data-trash-demo>
+                <div class="trash-demo-head">
+                  <div>
+                    <span class="trash-demo-path">Data → Trash</span>
+                    <span class="trash-demo-sub">kept for 10 days</span>
+                  </div>
+                  <span class="trash-demo-count" data-trash-count>2 items</span>
+                </div>
+
+                <ul class="trash-demo-list" data-trash-list>
+                  <li class="trash-demo-item" data-trash-item>
+                    <span class="trash-demo-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                        <path d="M5 4h9l5 5v11H5z" />
+                        <path d="M14 4v5h5" />
+                      </svg>
+                    </span>
+                    <div class="trash-demo-main">
+                      <div class="trash-demo-title">
+                        <b lang="ja">水</b><span>みず</span>
+                      </div>
+                      <div class="trash-demo-meta">
+                        Deck “My words” · deleted today
+                      </div>
+                    </div>
+                    <div class="trash-demo-actions">
+                      <button
+                        type="button"
+                        class="trash-demo-restore"
+                        data-trash-restore
+                        data-restored="Card “水” restored to “My words”."
+                      >
+                        Restore
+                      </button>
+                      <button
+                        type="button"
+                        class="trash-demo-delete"
+                        data-trash-delete
+                        aria-label="Delete card 水 forever"
+                        title="Delete forever"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </li>
+
+                  <li class="trash-demo-item" data-trash-item>
+                    <span class="trash-demo-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                        <path d="M5 4h14v16H5z" />
+                        <path d="M8 9h8M8 13h6M8 17h4" />
+                      </svg>
+                    </span>
+                    <div class="trash-demo-main">
+                      <div class="trash-demo-title">
+                        <b>Kyoto walk</b>
+                      </div>
+                      <div class="trash-demo-meta">
+                        Story “Study texts” · deleted yesterday
+                      </div>
+                    </div>
+                    <div class="trash-demo-actions">
+                      <button
+                        type="button"
+                        class="trash-demo-restore"
+                        data-trash-restore
+                        data-restored="Text “Kyoto walk” restored."
+                      >
+                        Restore
+                      </button>
+                      <button
+                        type="button"
+                        class="trash-demo-delete"
+                        data-trash-delete
+                        aria-label="Delete text Kyoto walk forever"
+                        title="Delete forever"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+
+                <p class="trash-demo-empty" data-trash-empty hidden>Trash is empty.</p>
+                <p class="trash-demo-notice" data-trash-notice aria-live="polite"></p>
+
+                <div class="trash-demo-foot">
+                  <p>
+                    If the original deck is gone, Kotoba asks which deck to
+                    restore the card into.
+                  </p>
+                  <button type="button" class="trash-demo-reset" data-trash-reset hidden>
+                    Show again
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 

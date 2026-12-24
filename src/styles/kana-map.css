@@ -1,6 +1,13 @@
 /* ============================================================
    Карта каны
    ============================================================ */
+.kana-map-edit-toggle.active,
+.kana-map-edit-toggle.active:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent-ink);
+}
+
 .kana-map-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(120px, 1fr));

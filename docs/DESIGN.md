@@ -410,7 +410,7 @@ The images are generated from `src/styles/base.css` by `npm run palette:build`; 
 - The weekly recap and upcoming-week bars use `--heat-3`; empty values use `--line`.
 - The activity calendar uses the full `--heat-0`…`--heat-4` scale for activity levels.
 - Progress indicators, completion states, and positive deltas use `--green`.
-- Exceptions are allowed only when colour carries its own meaning: the deck colour in the deck list, or another colour determined by the logic of the coloured element (a semantic status, an accent highlight of a state). Colour on this screen is not used decoratively.
+- Exceptions are allowed only when colour carries its own meaning: the deck colour in the deck list, or another colour determined by the logic of the coloured element (a semantic status, an accent highlight of a state). For example, the streak flame at the top keeps its accent colour. Colour on this screen is not used decoratively.
 
 ## 6. Texts and tone
 

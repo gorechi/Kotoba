@@ -4,7 +4,7 @@ A working document for discussion and prioritization. Here we record not only â€
 
 - **Updated:** 2026-12-23
 - **Current version:** 1.16.2
-- **Sources:** `docs/IMPROVEMENTS.md`, feature discussions, analysis of similar apps, and external review.
+- **Sources:** feature discussions, analysis of similar apps, and external review.
 
 Statuses:
 

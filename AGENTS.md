@@ -92,7 +92,7 @@ Completion criterion: the branch was created from a clean `main`, unnecessary co
 - Working notes for a feature (`docs/<FEATURE>.md`) exist only while the feature is in progress.
 - After acceptance and merging into `main`, the file is deleted; history remains in git.
 - Permanent decisions move to `ARCHITECTURE.md` or `DESIGN.md`, coverage to `TESTING.md`, unfinished items to `BACKLOG.md`.
-- The live documents in `docs/` are: architecture, design, testing, backlog, improvements, and site materials.
+- The live documents in `docs/` are: architecture, design, testing, backlog, localization, and site materials.
 - Localization rules and the guide for adding a new language live in [`docs/LOCALIZATION.md`](docs/LOCALIZATION.md).
 
 ## Backlog and data

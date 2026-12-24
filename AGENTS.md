@@ -93,7 +93,7 @@ Completion criterion: the branch was created from a clean `main`, unnecessary co
 - After acceptance and merging into `main`, the file is deleted; history remains in git.
 - Permanent decisions move to `ARCHITECTURE.md` or `DESIGN.md`, coverage to `TESTING.md`, unfinished items to `BACKLOG.md`.
 - The live documents in `docs/` are: architecture, design, testing, backlog, improvements, and site materials.
-- Localization rules and the guide for adding a new language live in [`LOCALIZATION.md`](LOCALIZATION.md).
+- Localization rules and the guide for adding a new language live in [`docs/LOCALIZATION.md`](docs/LOCALIZATION.md).
 
 ## Backlog and data
 

@@ -215,7 +215,7 @@ build/             application icons
 
 On load, data passes through `src/lib/normalize.ts`: corrupted or incomplete JSON is restored, built-in decks are put back in place, and progress is not lost.
 
-Architecture, data invariants, and the rules for adding features live in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Interface decisions are in [`docs/DESIGN.md`](docs/DESIGN.md), testing in [`docs/TESTING.md`](docs/TESTING.md), and priorities in [`docs/BACKLOG.md`](docs/BACKLOG.md). Localization rules and the guide for adding a new language are in [`LOCALIZATION.md`](LOCALIZATION.md).
+Architecture, data invariants, and the rules for adding features live in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Interface decisions are in [`docs/DESIGN.md`](docs/DESIGN.md), testing in [`docs/TESTING.md`](docs/TESTING.md), and priorities in [`docs/BACKLOG.md`](docs/BACKLOG.md). Localization rules and the guide for adding a new language are in [`docs/LOCALIZATION.md`](docs/LOCALIZATION.md).
 
 ### Tech stack
 

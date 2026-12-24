@@ -3,7 +3,7 @@
 This document records how the application is structured and the rules by which it changes. It exists so new features do not break old concepts or force the same work to be redone. When a decision changes, update the existing item rather than adding a contradictory one.
 
 **Updated:** 2026-12-16.
-**Related documents:** [BACKLOG.md](BACKLOG.md), [DESIGN.md](DESIGN.md), [TESTING.md](TESTING.md), [LOCALIZATION.md](../LOCALIZATION.md).
+**Related documents:** [BACKLOG.md](BACKLOG.md), [DESIGN.md](DESIGN.md), [TESTING.md](TESTING.md), [LOCALIZATION.md](LOCALIZATION.md).
 
 ## 1. Boundaries and principles
 

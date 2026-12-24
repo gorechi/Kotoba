@@ -177,51 +177,34 @@
 
 .legend-dot {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  border: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
   flex: none;
 }
 
 .legend-dot.reading {
-  background: transparent;
+  background: var(--heat-2);
 }
 
 .legend-dot.writing {
-  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
+  background: var(--heat-4);
 }
 
 .legend-dot.input {
-  background: var(--surface-2);
-}
-
-[data-theme='dark'] .legend-dot.writing {
-  background: var(--bg-deep);
-}
-
-[data-theme='dark'] .legend-dot.input {
-  background: color-mix(in srgb, var(--bg-deep) 60%, var(--surface-2));
+  background: var(--heat-3);
 }
 
 .chart-bar-reading {
-  background: transparent;
+  background: var(--heat-2);
 }
 
 .chart-bar-writing {
-  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
+  background: var(--heat-4);
 }
 
 .chart-bar-input {
-  background: var(--surface-2);
-}
-
-[data-theme='dark'] .chart-bar-writing {
-  background: var(--bg-deep);
-}
-
-[data-theme='dark'] .chart-bar-input {
-  background: color-mix(in srgb, var(--bg-deep) 60%, var(--surface-2));
+  background: var(--heat-3);
 }
 
 .mode-stats {
@@ -237,7 +220,7 @@
   padding: 14px 16px;
   border-radius: 13px;
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
+  background: var(--surface-2);
 }
 
 .mode-stats strong {
@@ -256,14 +239,6 @@
 .input-panel .mode-stats > div {
   border-color: var(--line);
   background: var(--surface-2);
-}
-
-[data-theme='dark'] .mode-stats > div {
-  background: var(--bg-deep);
-}
-
-[data-theme='dark'] .input-panel .mode-stats > div {
-  background: color-mix(in srgb, var(--bg-deep) 60%, var(--surface-2));
 }
 
 @media (max-width: 820px) {

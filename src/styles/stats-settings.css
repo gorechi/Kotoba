@@ -131,7 +131,6 @@
   inset: 0;
   display: flex;
   flex-direction: column-reverse;
-  border: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
   border-radius: inherit;
   overflow: hidden;
 }
@@ -140,10 +139,6 @@
   flex: none;
   width: 100%;
   min-height: 2px;
-}
-
-.chart-bar-segment + .chart-bar-segment {
-  border-bottom: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
 }
 
 .chart-bar.empty {
@@ -718,18 +713,12 @@
   width: 100%;
   max-width: 40px;
   border-radius: 6px 6px 2px 2px;
-  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
-  border: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
+  background: var(--heat-3);
   min-height: 3px;
 }
 
 .recap-bar.is-empty {
   background: var(--line);
-  border-color: transparent;
-}
-
-[data-theme='dark'] .recap-bar:not(.is-empty) {
-  background: var(--bg-deep);
 }
 
 .recap-day {
@@ -856,17 +845,11 @@
   max-width: 32px;
   min-height: 3px;
   border-radius: 6px 6px 3px 3px;
-  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
-  border: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
+  background: var(--heat-3);
 }
 
 .upcoming-bar.is-empty {
   background: var(--line);
-  border-color: transparent;
-}
-
-[data-theme='dark'] .upcoming-bar:not(.is-empty) {
-  background: var(--bg-deep);
 }
 
 .upcoming-label {

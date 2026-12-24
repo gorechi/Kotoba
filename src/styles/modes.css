@@ -54,10 +54,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.mode-switch-btn.writing.active {
-  color: var(--blue);
-}
-
 .page-head-actions {
   display: flex;
   align-items: center;

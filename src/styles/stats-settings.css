@@ -120,7 +120,7 @@
   width: 100%;
   max-width: 34px;
   border-radius: 7px 7px 3px 3px;
-  background: var(--accent);
+  background: transparent;
   position: relative;
   min-height: 3px;
   transition: height 0.4s ease;
@@ -129,8 +129,18 @@
 .chart-bar-fill {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column-reverse;
   border-radius: inherit;
   overflow: hidden;
+}
+
+.chart-bar-segment {
+  flex: none;
+  width: 100%;
+  min-height: 2px;
+  outline: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
+  outline-offset: -1px;
 }
 
 .chart-bar.empty {

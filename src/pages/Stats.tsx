@@ -263,6 +263,7 @@ export function Stats() {
             const inputShare = point.reviews
               ? (point.inputReviews / point.reviews) * 100
               : 0
+            const readingShare = Math.max(0, 100 - writingShare - inputShare)
             return (
               <div
                 className={`chart-col${point.key === todayKey ? ' today' : ''}`}
@@ -280,21 +281,24 @@ export function Stats() {
                     className={`chart-bar${point.reviews === 0 ? ' empty' : ''}`}
                     style={{ height: `${height}%` }}
                   >
-                    {(point.writingReviews > 0 || point.inputReviews > 0) && (
+                    {point.reviews > 0 && (
                       <span className="chart-bar-fill">
                         {point.writingReviews > 0 && (
                           <span
-                            className="chart-bar-writing"
+                            className="chart-bar-segment chart-bar-writing"
                             style={{ height: `${writingShare}%` }}
                           />
                         )}
                         {point.inputReviews > 0 && (
                           <span
-                            className="chart-bar-input"
-                            style={{
-                              height: `${inputShare}%`,
-                              bottom: `${writingShare}%`,
-                            }}
+                            className="chart-bar-segment chart-bar-input"
+                            style={{ height: `${inputShare}%` }}
+                          />
+                        )}
+                        {point.readingReviews > 0 && (
+                          <span
+                            className="chart-bar-segment chart-bar-reading"
+                            style={{ height: `${readingShare}%` }}
                           />
                         )}
                       </span>

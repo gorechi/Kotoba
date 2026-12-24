@@ -1671,57 +1671,63 @@
       </section>
 
       <section class="section about-section" id="about" aria-labelledby="about-title">
-        <div class="wrap split">
-          <div class="feature-copy reveal">
+        <div class="wrap about-layout">
+          <div class="about-head reveal">
             <p class="kicker">08 — How Kotoba is made</p>
-            <h2 id="about-title">A personal project,<br /><em>built with AI tools.</em></h2>
-            <p>
-              Kotoba is a hobby project, not a company or a commercial product. A
-              significant part of the code was written with AI tools — the
-              so-called “vibe coding”. I set the tasks, made the product
-              decisions, checked the result and tested the app myself. The code is
-              open under MIT; where the built-in content uses dictionary data, the
-              licenses are listed in the repository.
+            <h2 id="about-title">A personal project,<br /><em>built with an AI assistant.</em></h2>
+            <p class="about-intro">
+              Kotoba is my personal project. I built it for myself, to study
+              Japanese calmly, and published the source code — if it helps
+              someone else too, that is a bonus.
             </p>
-            <p>
-              There is no subscription, advertising, telemetry or growth team
-              behind it. It exists because I wanted a calm study tool for myself,
-              and I share it in case it is useful to someone else.
-            </p>
-            <ul class="check-list">
-              <li>Human decisions, review and testing</li>
-              <li>AI-assisted code, open under MIT</li>
-              <li>No account, no cloud, no tracking</li>
-            </ul>
           </div>
 
-          <div class="about-visual reveal">
-            <article class="about-card tilt-frame" data-tilt>
-              <div class="about-card-head">
-                <span class="about-stamp" aria-hidden="true">人</span>
-                <div>
-                  <b>Human in the loop</b>
-                  <span>product, review, testing</span>
-                </div>
-              </div>
-              <div class="about-flow" aria-label="How the work is done">
-                <span>idea</span>
-                <i aria-hidden="true">→</i>
-                <span>tasks</span>
-                <i aria-hidden="true">→</i>
-                <span>AI drafts</span>
-                <i aria-hidden="true">→</i>
-                <span>review</span>
-                <i aria-hidden="true">→</i>
-                <span>tests</span>
-              </div>
-              <p class="about-hand">Honest about the tools.<br />Careful about the result.</p>
-              <div class="about-rows">
-                <div><span>Code license</span><b>MIT</b></div>
-                <div><span>Built-in dictionary content</span><b>CC BY-SA 4.0</b></div>
-                <div><span>Your data</span><b>Local JSON files</b></div>
-              </div>
-            </article>
+          <div class="about-columns">
+            <div class="about-copy reveal">
+              <p>
+                A significant part of the code and copy was written together with
+                an AI assistant. I set the tasks, made the decisions, checked
+                behaviour and tested the app; the assistant helped write code and
+                wording. You can check everything yourself: the code is open under
+                MIT, and the change history and dictionary licences (CC BY-SA
+                4.0) are in the repository.
+              </p>
+              <p>
+                There is nothing hidden behind it: no subscription, no
+                advertising, no telemetry. The app works offline and keeps your
+                data in ordinary files on your computer.
+              </p>
+            </div>
+
+            <aside class="ai-note reveal" aria-label="From the AI assistant">
+              <p class="ai-note-label">From the AI assistant</p>
+              <p class="ai-note-opening">
+                The author asked me to introduce myself. I am an AI assistant, a
+                language model.
+              </p>
+              <p>
+                I help write code and text: I suggest options, draft pieces,
+                explain errors. In Kotoba I worked alongside the author — on his
+                tasks, with his review and edits.
+              </p>
+              <p>
+                The human decides what to build, what to keep and when to release.
+                He tests the app and is responsible for the result. I am not the
+                author of Kotoba and do not claim to be.
+              </p>
+              <p>
+                You can check this in the open repository: the code and change
+                history are available to everyone.
+              </p>
+              <p class="ai-note-sign">— AI assistant</p>
+            </aside>
+          </div>
+
+          <div class="about-facts reveal" aria-label="Project facts">
+            <div><span>Code</span><b>MIT</b></div>
+            <div><span>Dictionary data</span><b>CC BY-SA 4.0</b></div>
+            <div><span>Your data</span><b>Local JSON files</b></div>
+            <div><span>Account</span><b>Not needed</b></div>
           </div>
         </div>
       </section>

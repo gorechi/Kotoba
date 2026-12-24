@@ -337,24 +337,6 @@ A step-by-step interactive tutorial on a demo text: how to read, open translatio
   - provide “Back”, “Skip”, and relaunch;
   - keyboard and careful rollback of demo text and demo cards.
 
-### 13. Update the landing page for new features `landing-update`
-
-The landing page (`docs/index.html` and `docs/ru/index.html`) shows an old picture of the application. We need to update the text and screenshots for card templates, verb and adjective forms, settings, and other changes.
-
-- **Status:** `ready`.
-- **Complexity:** S–M.
-- **Decision:** active backlog, together with the nearest release.
-- **What to consider:**
-  - retake landing screenshots for the new card form, preview with forms, and settings;
-  - show templates (kana, kanji, word, verb, adjective) and form generation without turning the landing into documentation;
-  - show part-of-speech checking via the dictionary and protection from false forms; do not promise detail, translations, or senses;
-  - do not promise features that do not exist yet: radicals, card statistics, and other backlog items;
-  - check meta tags, OG images, alt texts, and download links;
-  - keep a calm tone and the current structure; add new sections only if the feature is unclear without them;
-  - check mobile layout and dark theme in screenshots;
-  - update screenshots after UI stabilizes, not in the middle of edits;
-  - as a separate step, document landing design principles in `docs/DESIGN.md`: tone, structure, typography, screenshots, and animations, so updates do not diverge.
-
 ---
 
 ## Deep backlog
@@ -865,3 +847,4 @@ Not doing because it already exists or no longer makes sense.
 - **2026-12-23** — full unfinished-session restore implemented, tested by the user, and merged into `main`; the “Continue” button resumes the saved session from the same card and replaces `lastDeckId`.
 - **2026-12-23** — starting study of words with kanji from card preview and the deck row, a separate edit icon, and app-style tooltips implemented, tested by the user, and merged into `main`.
 - **2026-12-23** — daily goal ring polish on Home tested and merged into `main`; version 1.16.2 released.
+- **2026-12-24** — landing rework, new interactive demos, author letter, English documentation, and the localization guide completed, tested by the user, and merged into `main`; the `landing-update` item was removed from the active backlog.

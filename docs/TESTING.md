@@ -1,144 +1,143 @@
-# Автотесты Котобы
+# Kotoba automated tests
 
-Документ описывает стратегию, текущее покрытие и правила добавления тестов.
+This document describes the strategy, current coverage, and rules for adding tests.
 
-## Зачем
+## Why
 
-Главные риски проекта — не в вёрстке, а в тихих ошибках:
+The main risks in this project are not in the layout but in silent failures:
 
-- SRS неправильно пересчитывает интервалы;
-- миграция данных портит старые карточки;
-- импорт резервной копии затирает прогресс;
-- фильтры подборок и сессий выдают не те карточки.
+- SRS recalculates intervals incorrectly;
+- a data migration corrupts old cards;
+- importing a backup overwrites progress;
+- set and session filters return the wrong cards.
 
-Именно эти места покрываются в первую очередь.
+These are the places covered first.
 
-## Стек
+## Stack
 
-- **Vitest 5** — работает на той же конфигурации Vite, без отдельного сборщика.
-- **Окружение `node`** — для чистой логики. Компонентные тесты используют `jsdom` и Testing Library.
-- **V8 coverage** — встроенный отчёт без дополнительной инфраструктуры.
-- Фикстуры — `src/test/factories.ts`.
+- **Vitest 5** — runs on the same Vite configuration, without a separate bundler.
+- **`node` environment** — for pure logic. Component tests use `jsdom` and Testing Library.
+- **V8 coverage** — built-in report without additional infrastructure.
+- Fixtures — `src/test/factories.ts`.
 
-## Команды
+## Commands
 
 ```bash
-npm test            # один прогон
-npm run test:watch  # режим наблюдения
+npm test            # one run
+npm run test:watch  # watch mode
 npm run test:coverage
-npm run check       # типы + тесты
+npm run check       # types + tests
 ```
 
-Тесты не входят в `npm run build`: сборка остаётся быстрой, а полная проверка — это `npm run check`.
+Tests are not part of `npm run build`: the build stays fast, while the full check is `npm run check`.
 
-## Где лежат тесты
+## Where tests live
 
-Рядом с модулями: `src/lib/srs.test.ts`, `src/lib/normalize.test.ts` и так далее.
-Интеграционные тесты Electron лежат там же (`src/lib/electron-storage.test.ts`, `src/lib/electron-backup.test.ts`) и работают с временными папками.
-Тесты не импортируются приложением и не попадают в бандл.
+Next to the modules: `src/lib/srs.test.ts`, `src/lib/normalize.test.ts`, and so on.
+Electron integration tests live in the same place (`src/lib/electron-storage.test.ts`, `src/lib/electron-backup.test.ts`) and work with temporary folders.
+Tests are not imported by the app and do not enter the bundle.
 
-## Что уже покрыто
+## What is already covered
 
-- **SRS:** все оценки, границы ease, максимальный интервал, ручное «выучено», форматирование интервалов.
-- **Операции с прогрессом:** оценка карточки и снимок отмены, откат с сохранением счётчика работы, сброс прогресса всей коллекции, колоды и выбранных карточек.
-- **Данные:** нормализация и миграции, настройки, история, корзина, свои наборы, письменность карточек.
-- **Резервные копии:** валидация файла, замена и объединение.
-- **Импорт CSV/TSV:** определение разделителя, кавычки, переводы строк, BOM, кодировки; автоопределение и ручной выбор UTF-8, UTF-16, Windows-1251, Shift-JIS/CP932 и EUC-JP, фикстуры японского текста в CP932/EUC-JP, пересчёт таблицы и повторное автосопоставление при смене кодировки; автосопоставление английских, русских и японских заголовков, нормализация регистра/разделителей, определение строки заголовков, подсказка по порядку для файла без заголовков, сохранение ручного маппинга при смене шаблона; поля маппинга по шаблонам, импорт фразы со всеми контекстными полями, `kanaForm`/`kanjiForm`, мнемоники, классов/форм/встреченных форм, старый CSV без новых колонок; автозаполнение чтений и форм слова/фразы/глагола/прилагательного из словаря и анализатора, транскрипция, сохранение явного чтения, отключение автозаполнения, пометка автополей в предпросмотре; дубли по всей коллекции по лемме/форме/статье с причиной и колодой, омонимы не склеиваются, повторы строк файла и действия skip/update/add; безопасное обновление только размеченных непустых полей, сохранение шаблона без явной галочки, объединение/замена тегов, чтений и встреченных форм, предпросмотр «было → станет»; несколько чтений кандзи с типами и без, авто-подстановка из KANJIDIC2, старые колонки одного чтения, пустые колонки без пустых чтений, неизвестные enum-значения, добавление/замена чтений при обновлении, типы чтений и шаблонные поля в предпросмотре; снимок данных и отмена CSV-импорта, страховочная копия и подтверждение при ошибке копирования, общий снимок с импортом резервной копии; валидация строк по шаблону (один кандзи, перевод/чтение, enum вежливости и классов, типы и формат чтений, мягкие предупреждения), причины пропуска и сводка по типам ошибок; постраничный предпросмотр 100+ строк, фильтры «Все / Новые / Дубликаты / Ошибки», поиск по строкам, шаблонные поля фразы и чтения кандзи, обновление плана импорта при смене действия для дубликатов; вставка TSV/CSV из буфера с кавычками и переводом строки, очередь нескольких файлов со статусами и счётчиками строк, последовательная обработка, сохранение остальных файлов при ошибке одного, индивидуальные настройки файла и применение настроек ко всей очереди; утилиты разбора тегов, enum-полей, ручных форм, объединения чтений и подсчёта строк.
-- **Чтения в форме карточки:** пустые чтения, транскрипция ромадзи и кириллицей, подпись изменений каны и типа, автогенерация чтений KANJIDIC2 с типами.
-- **Корзина:** удаление карточек и колод, карточки удалённой колоды по одной, выбор колоды при восстановлении, срок хранения, «никогда».
-- **Колоды:** объединение, разделение, перенос между установками, права встроенных колод; предпросмотр импорта колоды с шаблоном, распределением и дублями, выбор карточек «все / только новые / вручную», импорт в новую или существующую колоду, действия skip/update/add для дублей, сохранение SRS/порядка/ID существующих карточек, защита целевых колод.
-- **Кандзи без карточек:** сбор знаков из слов по `kanjiForm`/`front`, исключение знаков с карточками кандзи, сортировка по числу слов и порядок примеров, полоса на вкладке «Кандзи» и переход на обзор, пустое состояние, полупрозрачный знак-водяной знак, создание карточки кандзи, модалка со словами и открытие предпросмотра слова.
-- **Экспорт карточек в CSV:** колонки по шаблонам без `jlpt`/`frequency`, UTF-8 BOM и CRLF, экранирование кавычек/запятых/переводов строк, чтения кандзи с типами, формы глаголов/прилагательных, совместимость заголовков с автосопоставлением импорта, панель экспорта колоды или всех карточек в Electron и браузере, ошибка сохранения; round-trip «экспорт → импорт» для слова, кандзи, фразы и глагола.
-- **Восстановление сессии:** снимок `activeSession` (очередь, позиция, режим, статистика, ошибки, своя подборка и план порций), сохранение после каждого перехода и очистка при обычном завершении, восстановление позиции/статистики/ошибок в `Session`, скрытие «Продолжить» без активной сессии и для удалённых/пустых/некорректных данных, отдельная часть `session` в IndexedDB/`localStorage` и Electron без `.bak`, игнорирование повреждённого файла сессии.
-- **Раздел «Колоды»:** вкладки по шаблонам, фильтрация колод, создание из вкладки с предвыбранным шаблоном, кнопка и плитка создания.
-- **Сессии:** очередь с дневными лимитами, порядок, практика.
-- **Ввод ответа:** ромадзи, кана и кириллица, варианты долгих гласных, пунктуация, опечатки «почти верно», эталоны по шаблонам, поток сессии (проверка, автоматическая оценка, ручная правка, пропуск, отмена, фокус, Escape), отдельная статистика ввода.
-- **Свои наборы:** все фильтры, включая письменность.
-- **Статистика:** календарь активности, серия, точность, прогнозы, рекорды, нагрузка.
-- **Транскрипции и пунктуация:** ромадзи, кириллица, японские знаки и отсутствие лишних дефисов.
-- **Ввод каны:** ромадзи и кириллица, ёон, っ, ー, ん и разделители.
-- **Локали:** наличие строк во всех языках и формы множественного числа.
-- **Выпадающий список:** выбор мышью и клавиатурой, отключённые пункты, группы `optgroup` с подписями и разделителями, закрытие по Escape.
-- **Боковое меню:** aria-состояние, сохранение свёрнутости, подписи остаются в разметке.
-- **Просмотр карточки и озвучка:** общая модалка просмотра, слова с этим кандзи и кнопка произнесения.
-- **Автоплей озвучки:** режимы «выключено / только в чтении / всегда» и значение по умолчанию.
-- **Теги:** поле на всю ширину, подсказки после добавления первого тега, список в портале.
-- **Дубликаты карточек:** глобальная настройка, поиск по написанию, по словарной статье, чтению и части речи (`食べる` / `食べた`, `行く` / `行きます`), разделение омонимов `はし` с разными значениями, неизвестные слова по точной форме, окно обработки и режим запрета.
-- **Морфология:** нормализованные токены kuromojin, поиск базовой формы глаголов и прилагательных, составные глаголы, ложные кандидаты, проверка соответствия шаблону и правило одного кандзи.
-- **Часть речи и лемма:** контекстный разбор в предложении, чтение формы и леммы, составные формы, часть речи из словаря, одиночный кандзи, неизвестное слово, интеграция с читалкой и переводом, клавиатурный вызов разбора.
-- **Токенизация текста:** склейка спрягаемых форм и вспомогательных глаголов, частицы и знаки без кликабельности, неизвестные слова, точное покрытие и UTF-16-смещения, суффиксы и する-глаголы, кэш по версии, длинный текст через worker, границы автоматических подчёркиваний, клавиатурный обход слов в читалке.
-- **Пометки по словарю:** поиск карточки по словарной лемме токена (`食べた`, `行きました`, `食べちゃった`), сохранение смещений, пропуск частиц и служебных слов через словарь, все подходящие карточки при нескольких леммах, приоритет точных и ручных пометок.
-- **Чтения по словарю:** манифест и корректность `readings.json`, частотные чтения первыми (`赤` → `あか`, `白` → только `しろ`), несколько чтений (`端`, `上`), пометка `usuallyKana`, кана-ввод без омонимичных чтений, пустой результат для неизвестного слова, синхронный путь после загрузки; fallback для производной формы без отдельной статьи (`優しさ` → `やさしさ`, при этом `未知語` без формы не получает выдуманное чтение); подсказки в форме карточки: иконка в поле «Чтение», открытие/закрытие хинта, порядок и выбор чтения, кириллица, перенос кандзи из поля каны, отсутствие автоподстановки и иконки для неизвестных/кана-слов.
-- **Фуригана:** раскладка чтения по кандзи (`食べる`, `古い`, `お茶`, `食べ物`, `日本語`), катакана и пунктуация, fallback при несовпадении, чтение из карточки слова и кандзи, чтение токена; `FuriganaText` не меняет `textContent`; режимы `off` / `button` / `always`, переключатель в сессии, просмотре карточки и читалке, фуригана в тексте и переводе, сохранение исходного текста при пометках и фуригане.
-- **Словарь частей речи:** воспроизводимая сборка core-индекса, проверочные слова, карта вариантов, `common` по конкретной форме, редкое чтение `白`, проверка шаблона через JMdict, состояния unknown/ambiguous, уточнение класса форм после ответа словаря.
-- **Карточная модель:** миграция кана-карточек в «Слово», `kanaForm`/`kanjiForm`, дубликаты по формам, `front` как главная форма, старые бэкапы.
-- **Возможности шаблонов:** реестр полей, форм и проверок; списки пользовательских и слово-подобных шаблонов выводятся из него.
-- **Миграции данных:** цепочка версий `v1 → v2 → v3`, превращение кана-карточек в слова, разовая починка шаблонов, сохранность SRS и корзины; загрузка старого бэкапа версии 2.
-- **Защита данных:** перенос в защищённую колоду и из неё, удаление системных карточек и колод, сохранение карточки системной колоды через форму.
-- **Поиск по текстам:** заголовок, источник, история и тело, фрагмент вокруг совпадения, пустой запрос; общий хук открытия читалки; морфологический поиск по лемме, чтению, части речи и последовательности слов (`食べました` → `食べる` / `食べた`, `いただきます` → `いただく`, поиск по чтению), неизвестные слова без морфологического режима, отсутствие ложных совпадений по подстроке (`食べ` не находит `食べ物`), подсветка и причина совпадения в результатах, переиндексация после редактирования текста, кеш в памяти.
-- **Морфологический поиск:** запрос разбирается тем же анализатором, фраза сопоставляется последовательностью токенов, а лемма/часть речи/статья берутся из JMdict; индекс текста ленивый и живёт только в памяти; карточки проверяются на лету по `front`/`kanaForm`/`kanjiForm` (`食べました` → `食べる`, поиск по чтению, `食べ` не находит `食べ物`, неизвестные слова — по точному написанию), причина совпадения показывается в «Карточках» и общем поиске, подстрочный поиск по остальным полям сохранён.
-- **Письменность в изучении:** режимы кана/кандзи/обе, fallback на доступную форму, формы в выбранной письменности, настройка `studyScript`.
-- **Свободный просмотр:** очередь колоды берёт все карточки в порядке колоды, включая приостановленные и не назначенные, и не меняет исходный порядок; вход «Смотреть» на странице колоды и у наборов; в просмотре нет оценок, прогресса, ввода, инструментов правки и экрана итогов; переворот, переходы вперёд-назад, клавиши `←`/`→`, пробел, `S`, `Esc`; `rateCard`, `update`, `trackWork` не вызываются.
-- **Системная кана:** флаг колоды, отсутствие лимитов, порядок «по таблице / случайно», запрет редактирования/перемещения/удаления, редактор только для мнемоники и заметки.
-- **Форма карточки:** «Написание каной» без переключателя и знаков, «Написание кандзи» справа, чтение ниже, отсутствие JLPT и частоты; правая колонка открыта у новой карточки любого шаблона с самого начала, показывает пустые состояния для слова без кандзи, пустой фразы и сохраняет тот же DOM-узел при появлении кандзи или слов.
-- **Выпадающие списки:** тест запрещает нативный `<select>` в исходниках; все списки — через компонент `Select`.
-- **Глобальный поиск:** отдельная страница результатов по карточкам и текстам, пустые состояния, просмотр и редактирование карточки, чтение текста, системная колода без редактирования; Ctrl+K фокусирует поле в сайдбаре.
-- **Карточка кандзи:** чтения только каной с поповером знаков, слова с кандзи из карточек «Слово»/«Глагол»/«Прилагательное», выбор колоды, квадратное поле и блокировка шаблона «Кандзи» для неверного слова; при создании кандзи из слова колода пустая и обязательная, в списке только колоды кандзи.
-- **Сессия слов с кандзи:** сборка очереди из слов/глаголов/прилагательных в порядке панели, исключение приостановленных и посторонних карточек, флаги `isNew`, иконки чтения и письма в блоке «Слова с этим кандзи» в просмотре карточки и в строке карточки кандзи внутри колоды (справа от озвучки, перед иероглифом; разделитель перед глазиком), неактивные иконки без слов и без провайдера запуска без изменения ширины строки, запуск нужного режима с закрытием просмотра, отсутствие запуска в форме редактирования, сохранение `relatedKanji` в снимке незавершённой сессии и восстановление после «Продолжить».
-- **Подсказки:** `TooltipLayer` убирает системный `title` на время показа, показывает собственный тултип с задержкой при наведении и сразу при фокусе с клавиатуры, не показывает после фокуса от клика мышью, скрывает по `Escape` и восстанавливает `title`/`aria-describedby` после ухода и размонтирования.
-- **Типы чтений кандзи:** индекс KANJIDIC2, катакана и окуригана, он/кун/имя, неизвестное чтение, ручной выбор, сохранение типа при загрузке; автозаполнение чтений новой карточки (`願` → `がん`, `ねがう`, `ねがい`), обновление нетронутых чтений при смене кандзи, сохранение ручных правок и чтений существующей карточки.
-- **Проверка чтения:** предупреждение после потери фокуса или смены типа для чтения, которого нет у кандзи; нет предупреждения для кандзи вне словаря; исправление снимает подсказку.
-- **Слово → кандзи:** карточки кандзи в правой панели слова, глагола и прилагательного, порядок и дедупликация иероглифов, выделение отсутствующей карточки, создание из формы и из просмотра; выбор колоды при создании кандзи ограничен колодами кандзи и не предзаполняется.
-- **Контекстное меню:** копирование выделенного текста, вырезание, вставка и выделение в полях.
-- **Карточки из текста:** предложение из `WordHint` (базовая форма, шаблон, кана/кандзи, чтение, одиночный кандзи с чтениями он/кун), поиск дубликатов по лемме/кане/написанию, фильтрация и группировка колод по шаблону, защищённые колоды, предзаполнение формы, пустая заметка, отсутствие предвыбора колоды, создание из контекстного меню в тексте и переводе; для фразы — выбор выделенной фразы или предложения, пустая заметка и отсутствие сохранённого происхождения, подстановка перевода полного предложения, нормализованный поиск дублей с показом существующей карточки, ручная пометка после сохранения.
-- **Карточка-фраза:** шаблон `phrase` в реестре, фильтрах, колодах, CSV и массовой смене; поля фразы, чтения, естественного/дословного перевода, вежливости, ситуации и ожидаемого ответа; чтение фразы не подставляется автоматически: подсказка по токенам применяется только по выбору пользователя, не заменяет саму фразу и разделяет слова пробелами без знаков препинания; пустые поля формы без примеров-заполнителей; создание и редактирование в форме; многострочный показ в изучении и просмотре; на обороте в изучении вежливость и ситуация идут отдельными строками «Подпись: значение», дословный перевод и ожидаемый ответ скрыты; создание из выделенного текста без автозаполнения заметки; нормализация полей и отсутствие миграции старых карточек; прежние шаблоны не ломаются.
-- **Разбор фразы на слова:** `お疲れ様です` показывает `お疲れ様` и `です` с чтением и частью речи, частицы и окончания не засоряют список (`飲みます` — одно слово, `勉強します` — один глагол `勉強する`, `を` скрыта), «です» без создания карточки, неизвестное слово кликабельно без выдуманной части речи, кэш разбора, транскрипция ромадзи и кириллицей, поиск существующей карточки по лемме/формам с предпочтением своей колоды, открытие просмотра и создание карточки с предзаполнением из правой панели формы и просмотра; слова не привязываются к карточке-фразе или к самой открытой карточке.
-- **Пометки в тексте:** создание через контекстное меню выделения, скрытый глаз без пометок, запрет создания при выключенном глазе; хранение леммы, части речи и статьи JMdict, подсветка всех форм слова в исходном написании (`食べた` / `食べます` / `食べさせられた`), обновление и удаление по любой форме, разделение омонимов и частей речи, приоритет точных и длинных терминов, неизвестные слова по написанию, работа в режиме чтения и перевода, нормализация старых и новых пометок.
-- **Тур по приложению:** приветствие, подсветка разделов, шаги, пропуск, финал и сохранение прохождения.
-- **Сохранение и восстановление Electron:** атомарная запись через `.tmp`, `.bak` и прямая запись при ошибке переименования; ошибка записи не портит предыдущую версию и переживает перезапуск; восстановление из `.bak` с сохранением `.corrupt-*`; блокировка при невосстановимом повреждении с запоминанием причины в `kotoba-recovery.json` и снятием после восстановления; пропавший `content` при наличии прогресса блокируется; чтение старого `kotoba-data.json`; повреждённые настройки не блокируют загрузку; `backupBeforeImport` с отметкой времени, коллизиями имён, ошибкой записи и откатом из копии; авто-копии, хранение последних 7, `on-close`, расписание и пользовательская папка.
+- **SRS:** all ratings, ease bounds, maximum interval, manual “known”, and interval formatting.
+- **Progress operations:** rating a card and the undo snapshot, rollback preserving the work counter, resetting progress for the whole collection, a deck, and selected cards.
+- **Data:** normalization and migrations, settings, history, trash, custom sets, and card script.
+- **Backups:** file validation, replace and merge modes.
+- **CSV/TSV import:** delimiter detection, quotes, line breaks, BOM, encodings; auto-detection and manual selection of UTF-8, UTF-16, Windows-1251, Shift-JIS/CP932, and EUC-JP; Japanese text fixtures in CP932/EUC-JP, table recalculation and repeated auto-mapping when the encoding changes; header auto-mapping, case/separator normalization, header-row detection, order suggestion for files without headers, preserving manual mapping when changing the template; mapping fields by template, phrase import with all contextual fields, `kanaForm`/`kanjiForm`, mnemonics, verb/adjective classes/forms/observed forms, old CSV without new columns; auto-filling readings and forms for words/phrases/verbs/adjectives from the dictionary and analyzer, transcription, preserving an explicit reading, disabling auto-fill, marking auto-filled fields in the preview; duplicates across the whole collection by lemma/form/entry with the reason and deck, homonyms are not merged, repeated rows in the file and skip/update/add actions; safe updates only for mapped non-empty fields, preserving the template without an explicit checkbox, merging/replacing tags, readings, and observed forms, “before → after” preview; multiple kanji readings with and without types, auto-fill from KANJIDIC2, old single-reading columns, empty columns without empty readings, unknown enum values, adding/replacing readings on update, reading types and template fields in the preview; data snapshot and CSV import undo, safety backup and confirmation when copying fails, shared snapshot with backup import; row validation by template (single kanji, meaning/reading, politeness and class enums, reading types and format, soft warnings), skip reasons, and a summary by error type; paginated preview of 100+ rows, “All / New / Duplicates / Errors” filters, row search, phrase template fields and kanji readings, updating the import plan when a duplicate action changes; pasting TSV/CSV from the clipboard with quotes and line breaks, a queue of multiple files with statuses and row counters, sequential processing, preserving remaining files when one fails, per-file settings and applying settings to the whole queue; utilities for parsing tags, enum fields, manual forms, merging readings, and counting rows.
+- **Readings in the card form:** empty readings, romaji and Cyrillic transcription, labels for kana and type changes, KANJIDIC2 reading auto-generation with types.
+- **Trash:** deleting cards and decks, cards of a deleted deck one by one, choosing a deck on restore, retention period, and “never”.
+- **Decks:** merging, splitting, transfer between installations, built-in deck permissions; deck import preview with template, distribution, and duplicates, “all / new only / manual” card selection, import into a new or existing deck, skip/update/add actions for duplicates, preserving SRS/order/IDs of existing cards, and protection of target decks.
+- **Kanji without cards:** collecting characters from words by `kanjiForm`/`front`, excluding characters that already have kanji cards, sorting by word count and example order, the banner on the “Kanji” tab and navigation to the overview, empty state, semi-transparent watermark character, creating a kanji card, the words modal, and opening a word preview.
+- **CSV card export:** template columns without `jlpt`/`frequency`, UTF-8 BOM and CRLF, escaping quotes/commas/line breaks, kanji readings with types, verb/adjective forms, header compatibility with import auto-mapping, the export panel for a deck or all cards in Electron and the browser, save error; round-trip “export → import” for a word, kanji, phrase, and verb.
+- **Session restore:** `activeSession` snapshot (queue, position, mode, stats, mistakes, custom selection, and chunk plan), saving after every transition and clearing on normal completion, restoring position/stats/mistakes in `Session`, hiding “Continue” without an active session and for deleted/empty/invalid data, the separate `session` part in IndexedDB/`localStorage` and Electron without `.bak`, and ignoring a corrupted session file.
+- **Decks section:** template tabs, deck filtering, creating from a tab with a preselected template, the create button and create tile.
+- **Sessions:** queue with daily limits, order, and practice.
+- **Answer input:** romaji, kana, and Cyrillic, long vowel variants, punctuation, “almost correct” typos, targets by template, session flow (check, automatic rating, manual correction, skip, undo, focus, Escape), and separate input stats.
+- **Custom sets:** all filters, including script.
+- **Statistics:** activity calendar, streak, accuracy, forecasts, records, and load.
+- **Transcriptions and punctuation:** romaji, Cyrillic, Japanese signs, and no extra hyphens.
+- **Kana input:** romaji and Cyrillic, yōon, っ, ー, ん, and separators.
+- **Dropdown:** selection with mouse and keyboard, disabled options, `optgroup` groups with labels and separators, closing with Escape.
+- **Sidebar:** aria state, preserving collapsed state, labels remain in the markup.
+- **Card preview and speech:** shared preview modal, words with this kanji, and the pronounce button.
+- **Speech autoplay:** “off / reading only / always” modes and the default value.
+- **Tags:** full-width field, suggestions after adding the first tag, and the list in a portal.
+- **Card duplicates:** global setting, search by spelling, dictionary entry, reading, and part of speech (`食べる` / `食べた`, `行く` / `行きます`), separating homonyms such as `はし` with different meanings, matching unknown words by exact form, the handling dialog, and the deny mode.
+- **Morphology:** normalized kuromojin tokens, base-form lookup for verbs and adjectives, compound verbs, false candidates, template matching, and the single-kanji rule.
+- **Part of speech and lemma:** contextual analysis in a sentence, form reading and lemma, compound forms, dictionary part of speech, single kanji, unknown word, integration with the reader and translation workspace, and the keyboard trigger for analysis.
+- **Text tokenization:** merging inflected forms and auxiliary verbs, non-clickable particles and punctuation, unknown words, exact coverage and UTF-16 offsets, suffixes and する verbs, version-based cache, long text through a worker, automatic underline boundaries, and keyboard traversal of words in the reader.
+- **Dictionary glosses:** finding a card by the token's dictionary lemma (`食べた`, `行きました`, `食べちゃった`), preserving offsets, skipping particles and function words through the dictionary, all matching cards for multiple lemmas, and precedence of exact and manual marks.
+- **Dictionary readings:** manifest and `readings.json` validity, common readings first (`赤` → `あか`, `白` → only `しろ`), multiple readings (`端`, `上`), the `usuallyKana` marker, kana input without homonymous readings, empty result for an unknown word, the synchronous path after loading; fallback for a derived form without its own entry (`優しさ` → `やさしさ`, while `未知語` without a form does not get an invented reading); card-form suggestions: icon in the “Reading” field, opening/closing the hint, reading order and selection, Cyrillic, moving kanji from the kana field, no auto-substitution or icon for unknown/kana words.
+- **Furigana:** laying out readings over kanji (`食べる`, `古い`, `お茶`, `食べ物`, `日本語`), katakana and punctuation, mismatch fallback, reading from a word or kanji card, token reading; `FuriganaText` does not change `textContent`; `off` / `button` / `always` modes, toggle in the session, card preview, and reader, furigana in text and translation, and preserving the source text with marks and furigana.
+- **Part-of-speech dictionary:** reproducible core index build, validation words, variants map, `common` for a specific form, rare reading of `白`, template check through JMdict, unknown/ambiguous states, and refining the verb class after a dictionary response.
+- **Card model:** migrating kana cards to “Word”, `kanaForm`/`kanjiForm`, duplicates by form, `front` as the main form, and old backups.
+- **Template capabilities:** the registry of fields, forms, and checks; lists of custom and word-like templates are derived from it.
+- **Data migrations:** the `v1 → v2 → v3` version chain, converting kana cards to words, one-time template repair, preserving SRS and trash; loading an old version 2 backup.
+- **Data protection:** moving into and out of a protected deck, deleting system cards and decks, and saving a system-deck card through the form.
+- **Text search:** title, source, story, and body, a snippet around the match, empty query; the shared reader-opening hook; morphological search by lemma, reading, part of speech, and word sequence (`食べました` → `食べる` / `食べた`, `いただきます` → `いただく`, search by reading), unknown words without morphological mode, no false substring matches (`食べ` does not find `食べ物`), highlighting and match reason in results, reindexing after editing a text, and an in-memory cache.
+- **Morphological search:** the query is parsed by the same analyzer, the phrase is matched as a token sequence, and lemma/part of speech/entry come from JMdict; the text index is lazy and lives only in memory; cards are checked on the fly by `front`/`kanaForm`/`kanjiForm` (`食べました` → `食べる`, search by reading, `食べ` does not find `食べ物`, unknown words by exact spelling), the match reason is shown in “Cards” and global search, and substring search over other fields is preserved.
+- **Script in study:** kana/kanji/both modes, fallback to the available form, forms in the selected script, and the `studyScript` setting.
+- **Free browse:** the deck queue takes all cards in deck order, including suspended and unscheduled cards, and does not change the source order; entering via “Browse” on a deck page and on sets; browse has no ratings, progress, input, editing tools, or results screen; flipping, forward/backward navigation, `←`/`→`, Space, `S`, `Esc`; `rateCard`, `update`, and `trackWork` are not called.
+- **System kana:** the deck flag, no limits, table/random order, editing/moving/deleting disabled, and an editor only for mnemonics and notes.
+- **Card form:** “Kana spelling” without a toggle or sign strip, “Kanji spelling” on the right, reading below, no JLPT or frequency; the right column is open from the start for a new card of any template, shows empty states for a word without kanji and an empty phrase, and keeps the same DOM node when kanji or words appear.
+- **Dropdowns:** a test forbids native `<select>` in source code; all lists use the `Select` component.
+- **Global search:** a separate results page for cards and texts, empty states, card preview and editing, text reading, a system deck without editing; Ctrl+K focuses the sidebar field.
+- **Kanji card:** kana-only readings with a sign popover, words with the kanji from “Word”/“Verb”/“Adjective” cards, deck selection, a square field, and blocking the “Kanji” template for a wrong word; when creating a kanji from a word the deck is empty and required, and only kanji decks are listed.
+- **Words with kanji session:** building the queue from words/verbs/adjectives in panel order, excluding suspended and unrelated cards, `isNew` flags, reading and writing icons in the “Words with this kanji” block in card preview and in the kanji card row inside a deck (to the right of speech, before the character; a separator before the eye icon), inactive icons with no words or no launch provider without changing row width, launching the requested mode with the preview closing, no launch from the edit form, preserving `relatedKanji` in the unfinished-session snapshot, and restoring it after “Continue”.
+- **Tooltips:** `TooltipLayer` removes the system `title` while showing, displays its own tooltip with a delay on hover and immediately on keyboard focus, does not show after mouse-click focus, hides on `Escape`, and restores `title`/`aria-describedby` after leave and unmount.
+- **Landing:** matching main sections and unique IDs, presence of interactive blocks and absence of the old Zen section, and existence of all local assets and references.
+- **Kanji reading types:** the KANJIDIC2 index, katakana and okurigana, on/kun/name, unknown reading, manual selection, preserving type on load; auto-filling readings for a new card (`願` → `がん`, `ねがう`, `ねがい`), updating untouched readings when changing kanji, and preserving manual edits and readings of an existing card.
+- **Reading validation:** a warning after blur or a type change for a reading not present on the kanji; no warning for kanji outside the dictionary; correcting it removes the hint.
+- **Word → kanji:** kanji cards in the right panel for a word, verb, and adjective, character order and deduplication, highlighting a missing card, creating from the form and from preview; deck selection when creating a kanji is limited to kanji decks and is not preselected.
+- **Context menu:** copy selected text, cut, paste, and select all in fields.
+- **Cards from text:** sentence from `WordHint` (base form, template, kana/kanji, reading, single kanji with on/kun readings), duplicate search by lemma/kana/spelling, filtering and grouping decks by template, protected decks, form prefill, empty note, no preselected deck, creating from the context menu in text and translation; for a phrase — selecting the highlighted phrase or sentence, empty note and no stored origin, filling the full-sentence translation, normalized duplicate search showing the existing card, and a manual mark after saving.
+- **Phrase card:** the `phrase` template in the registry, filters, decks, CSV, and bulk template change; phrase, reading, natural/literal translation, politeness, situation, and expected response fields; the phrase reading is not filled automatically: the token hint is applied only by user choice, does not replace the phrase itself, and separates words with spaces without punctuation; empty form fields without example fillers; creation and editing in the form; multiline display in study and browse; on the study back side politeness and situation appear as separate “Label: value” lines, while the literal translation and expected response are hidden; creation from selected text without auto-filling the note; field normalization and no migration of old cards; previous templates do not break.
+- **Phrase word breakdown:** `お疲れ様です` shows `お疲れ様` and `です` with reading and part of speech, particles and endings do not clutter the list (`飲みます` is one word, `勉強します` is one verb `勉強する`, `を` is hidden), `です` has no create-card action, an unknown word is clickable without an invented part of speech, parse caching, romaji and Cyrillic transcription, finding an existing card by lemma/forms preferring the user's own deck, opening preview and creating a card with prefill from the right panel of the form and preview; words are not linked to the phrase card or to the currently open card.
+- **Text glosses:** creating through the selection context menu, a hidden eye when there are no glosses, blocking creation while the eye is off; storing lemma, part of speech, and JMdict entry, highlighting all forms of the word in their original spelling (`食べた` / `食べます` / `食べさせられた`), updating and removing by any form, separating homonyms and parts of speech, preferring exact and longer terms, unknown words by spelling, working in reading and translation modes, and normalizing old and new glosses.
+- **App tour:** welcome, section highlighting, steps, skip, finish, and saving tour completion.
+- **Electron saving and recovery:** atomic writes using `.tmp`, `.bak`, and direct writes when rename fails; a write error does not corrupt the previous version and persists across restarts; recovery from `.bak` preserving `.corrupt-*`; blocking on unrecoverable damage with the reason stored in `kotoba-recovery.json` and cleared after recovery; missing `content` with existing progress is blocked; reading legacy `kotoba-data.json`; corrupted settings do not block loading; `backupBeforeImport` with timestamps, name collisions, write errors, and rollback from the copy; auto-backups, keeping the last 7, `on-close`, schedule, and custom folder.
 
-## Принципы
+## Principles
 
-1. Тестируем поведение, а не внутренние детали.
-2. Каждый тест фиксирует один сценарий и называется по-человечески.
-3. Время и случайность подставляются явно (`now`, `shuffle` не влияет на состав).
-4. В юнит-тестах нет сети и файловой системы; интеграционные тесты Electron работают только с временной папкой, не трогают данные пользователя и убирают за собой.
-5. Тест не должен зависеть от текущего языка системы.
-6. Если тест ловит спорное поведение — сначала решаем, баг это или норма, и только потом закрепляем.
+1. Test behaviour, not internal details.
+2. Each test captures one scenario and has a human-readable name.
+3. Time and randomness are supplied explicitly (`now`; `shuffle` does not affect composition).
+4. Unit tests have no network or filesystem; Electron integration tests work only with a temporary folder, do not touch user data, and clean up after themselves.
+5. If a test catches disputed behaviour — first decide whether it is a bug or intended behaviour, and only then lock it in.
 
-## Целевое покрытие
+## Target coverage
 
-- Критичные модули (`srs`, `normalize`, `backup`, `trash`, `deck-ops`, `progress-ops`, `study`, `stats`, `answer-check`): **80%+**.
-- Остальная логика: по мере изменения.
-- 100% не гоняем: презентационные функции и платформенные обёртки тестировать дороже, чем полезно.
+- Critical modules (`srs`, `normalize`, `backup`, `trash`, `deck-ops`, `progress-ops`, `study`, `stats`, `answer-check`): **80%+**.
+- Other logic: as it changes.
+- Do not chase 100%: presentation functions and platform wrappers are more expensive to test than useful.
 
-## Что пока не покрыто
+## What is not covered yet
 
-- `storage.ts` — IndexedDB и localStorage, нужен `fake-indexeddb` и DOM-окружение.
-- `tts.ts`, `updates.ts` — зависят от браузера и сети.
-- Полноценный запуск `electron/main.cjs` с окном, IPC и диалогами — ручной чек-лист ниже.
-- Остальные React-компоненты и хуки — следующий этап.
+- `storage.ts` — IndexedDB and localStorage; needs `fake-indexeddb` and a DOM environment.
+- `tts.ts`, `updates.ts` — depend on the browser and network.
+- Full launch of `electron/main.cjs` with a window, IPC, and dialogs — see the manual checklist below.
+- The remaining React components and hooks — next stage.
 
-## Следующие этапы
+## Next steps
 
-1. **Компоненты и хуки:** `useCardBrowserFilters`, `useDeckCardFilters`, панель корзины.
-2. **Хранилище:** `fake-indexeddb` для веб-ветки и проверка частей данных.
-3. **Electron:** автоматизация IPC-контрактов и smoke-тест запуска.
-4. **CI:** прогон `npm run check` на каждый push, когда появится доступ к workflow.
+1. **Components and hooks:** `useCardBrowserFilters`, `useDeckCardFilters`, trash panel.
+2. **Storage:** `fake-indexeddb` for the web branch and data-part validation.
+3. **Electron:** IPC contract automation and a launch smoke test.
+4. **CI:** run `npm run check` on every push once workflow access is available.
 
-## Ручной Electron-смоук
+## Manual Electron smoke test
 
-Короткий чек-лист для платформенных сценариев, которые дорого автоматизировать. Проверять на копии данных или после резервной копии.
+A short checklist for platform scenarios that are expensive to automate. Run it on a copy of the data or after a backup.
 
-- **Закрытие окна:** создать или изменить карточку, сразу закрыть окно, перезапустить приложение — изменение на месте; при режиме `on-close` файл `kotoba-auto-*.json` появляется в папке копий.
-- **Ошибка сохранения:** сделать папку данных недоступной для записи, изменить карточку — видна ошибка сохранения; вернуть доступ и повторить — данные сохраняются, старые файлы не повреждены.
-- **Восстановление:** в тестовой папке данных испортить `kotoba-content.json` при наличии `.bak` — приложение запускается с восстановленными данными, рядом лежит `.corrupt-*`. Испортить оба файла — появляется экран восстановления с блокировкой.
-- **Диалоги файлов:** экспорт и импорт резервной копии, выбор папки копий, отмена каждого диалога — отмена не меняет данные и настройки.
-- **Установщик:** установить в отдельную папку, проверить ярлык и запуск, обновить поверх предыдущей версии — данные и настройки сохраняются; удалить приложение.
+- **Closing the window:** create or edit a card, close the window immediately, restart the app — the change is there; with `on-close` mode a `kotoba-auto-*.json` file appears in the backup folder.
+- **Save error:** make the data folder unwritable, edit a card — a save error is visible; restore access and retry — data is saved and old files are not corrupted.
+- **Recovery:** in a test data folder, corrupt `kotoba-content.json` while `.bak` exists — the app starts with recovered data and a `.corrupt-*` file sits next to it. Corrupt both files — the recovery screen appears with saving blocked.
+- **File dialogs:** export and import a backup, choose a backup folder, cancel each dialog — cancelling does not change data or settings.
+- **Installer:** install into a separate folder, check the shortcut and launch, update over the previous version — data and settings are preserved; uninstall the app.
 
-## Как добавить тест
+## How to add a test
 
-1. Найдите модуль и его публичное поведение.
-2. Соберите данные через фабрики, а не копированием объектов.
-3. Проверьте границы: пустые данные, отсутствующие поля, лимиты, старое состояние.
-4. Запустите `npm test` — новый тест должен падать до реализации и проходить после.
+1. Find the module and its public behaviour.
+2. Build data through factories rather than copying objects.
+3. Check edge cases: empty data, missing fields, limits, and old state.
+4. Run `npm test` — the new test should fail before implementation and pass after.

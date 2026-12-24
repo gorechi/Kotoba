@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Котоба — японский по карточкам</title>
+    <title>Котоба - изучение японского языка</title>
     <meta
       name="description"
-      content="Котоба — спокойное настольное приложение для изучения японского по карточкам: кана, кандзи N5 и N4, свои колоды, повторения, статистика и резервные копии. Работает офлайн."
+      content="Котоба - приложение для Windows для изучения японского по карточкам: 142 знака каны, 103 кандзи N5 и 181 кандзи N4, карточки слов, глаголов, прилагательных и фраз, тексты, интервальные повторения, импорт CSV и локальные резервные копии. Работает офлайн, без аккаунта."
     />
     <meta name="theme-color" content="#f6f2eb" />
     <link rel="canonical" href="https://gorechi.github.io/Kotoba/ru/" />
@@ -19,18 +19,18 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:title" content="Котоба — японский по карточкам" />
+    <meta property="og:title" content="Котоба - изучение японского языка" />
     <meta
       property="og:description"
-      content="Хирагана, катакана, кандзи N5 и N4, свои колоды и тихие повторения. Всё работает офлайн и остаётся на вашем компьютере."
+      content="Приложение для Windows для изучения японского: кана, кандзи N5/N4, свои карточки, тексты, интервальные повторения, импорт CSV и локальные данные. Офлайн, без аккаунта."
     />
     <meta property="og:url" content="https://gorechi.github.io/Kotoba/ru/" />
     <meta property="og:image" content="https://gorechi.github.io/Kotoba/assets/screens/ru/home.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Котоба — японский по карточкам" />
+    <meta name="twitter:title" content="Котоба - изучение японского языка" />
     <meta
       name="twitter:description"
-      content="Спокойное настольное приложение для изучения японского по карточкам. Офлайн, без аккаунта."
+      content="Приложение для Windows для изучения японского по карточкам, текстам и интервальным повторениям. Офлайн, локальные данные, без аккаунта."
     />
     <meta name="twitter:image" content="https://gorechi.github.io/Kotoba/assets/screens/ru/home.png" />
 
@@ -41,7 +41,7 @@
       type="font/ttf"
       crossorigin
     />
-    <link rel="stylesheet" href="../assets/landing.css?v=1.8.0-8" />
+    <link rel="stylesheet" href="../assets/landing.css?v=1.16.2-1" />
   </head>
   <body>
     <div class="scroll-progress" aria-hidden="true"><span></span></div>
@@ -50,7 +50,7 @@
 
     <header class="site-header" id="top">
       <div class="wrap header-inner">
-        <a class="brand" href="#top" aria-label="Котоба — на главную">
+        <a class="brand" href="#top" aria-label="Котоба - на главную">
           <img src="../assets/icon.png" alt="" width="34" height="34" />
           <span class="brand-word">Котоба</span>
           <span class="brand-jp">言葉</span>
@@ -58,9 +58,12 @@
 
         <nav class="site-nav" aria-label="Основная навигация">
           <a href="#study">Учёба</a>
+          <a href="#modes">Режимы</a>
           <a href="#kana">Кана и кандзи</a>
-          <a href="#cards">Колоды</a>
+          <a href="#cards">Карточки</a>
+          <a href="#library">Библиотека</a>
           <a href="#data">Данные</a>
+          <a href="#about">О проекте</a>
           <a href="#download" class="nav-cta">Скачать</a>
         </nav>
 
@@ -77,11 +80,14 @@
     <main id="main">
       <section class="hero wrap" data-pointer-parallax>
         <div class="hero-copy">
-          <p class="kicker hero-kicker">Настольное приложение для японского</p>
-          <h1>Японский<br /><em>в своём ритме.</em></h1>
+          <p class="kicker hero-kicker">Приложение для Windows для изучения японского</p>
+          <h1>Японский:<br /><em>кана, кандзи, слова.</em></h1>
           <p class="hero-lead">
-            Хирагана, катакана, кандзи N5 и N4, свои колоды и тихие повторения.
-            Всё работает офлайн и остаётся на вашем компьютере.
+            Котоба — настольное приложение для изучения японского по карточкам с
+            интервальными повторениями. Внутри — хирагана, катакана, 103 кандзи
+            N5 и 181 кандзи N4; можно добавлять свои слова, глаголы,
+            прилагательные, фразы и тексты. Приложение работает офлайн, не просит
+            аккаунт и хранит данные в обычных файлах на вашем компьютере.
           </p>
 
           <div class="hero-actions">
@@ -89,12 +95,13 @@
               Скачать для Windows
               <span class="arrow" aria-hidden="true">→</span>
             </a>
-            <a class="btn btn-quiet" href="#study">Посмотреть, как это работает</a>
+            <a class="btn btn-quiet" href="#inside">Посмотреть, что внутри</a>
           </div>
 
-          <ul class="hero-meta" aria-label="Кратко о приложении">
+          <ul class="hero-meta" aria-label="Котоба коротко">
             <li>Windows 10/11</li>
             <li>Офлайн</li>
+            <li>Локальные файлы</li>
             <li>Без аккаунта</li>
             <li>MIT</li>
           </ul>
@@ -107,7 +114,7 @@
           <div class="window-frame hero-window" data-parallax="0.06">
             <img
               src="../assets/screens/ru/home.png"
-              alt="Главный экран Котобы: приветствие, серия дней и свои подборки"
+              alt="Главный экран Котобы: приветствие, цель на день, кнопка «Продолжить» и наборы карточек"
               width="1502"
               height="1028"
               fetchpriority="high"
@@ -117,20 +124,20 @@
           <button
             class="flip-card hero-flip"
             type="button"
-            aria-label="Перевернуть карточку みず"
+            aria-label="Перевернуть карточку 水"
             data-flip
-            data-flip-front="Перевернуть карточку みず"
-            data-flip-back="Показать лицевую сторону карточки みず"
+            data-flip-front="Перевернуть карточку 水"
+            data-flip-back="Показать лицевую сторону карточки 水"
           >
             <span class="flip-inner">
               <span class="flip-face flip-front">
-                <span class="flip-caption">слово дня</span>
-                <span class="flip-jp">みず</span>
+                <span class="flip-caption">пример карточки</span>
+                <span class="flip-jp">水</span>
                 <span class="flip-hint">нажмите на карточку</span>
               </span>
               <span class="flip-face flip-back">
                 <span class="flip-caption">ответ</span>
-                <span class="flip-reading">mizu</span>
+                <span class="flip-reading">みず</span>
                 <span class="flip-meaning">вода</span>
                 <span class="flip-example">水を飲む — пить воду</span>
               </span>
@@ -141,181 +148,158 @@
         </div>
       </section>
 
-      <section class="manifesto wrap" aria-labelledby="manifesto-title">
-        <p class="kicker" id="manifesto-title">Небольшое приложение с уважением к вашему времени</p>
-        <blockquote>
-          Котоба не торопит. Она показывает карточку, ждёт вашего ответа и
-          возвращается тогда, когда пора повторить. Без лент, уведомлений и спешки.
-        </blockquote>
+      <section class="overview-section" id="inside" aria-labelledby="inside-title">
+        <div class="wrap">
+          <div class="center-intro reveal">
+            <p class="kicker">Что внутри</p>
+            <h2 id="inside-title">Полный цикл учёбы,<br /><em>а не только колода.</em></h2>
+            <p>
+              Котоба закрывает четыре стороны изучения: материал, способ
+              повторения, работу с текстами и хранение данных. Вот что вы
+              получаете после установки.
+            </p>
+          </div>
 
-        <div class="pillars">
-          <article class="pillar">
-            <span class="pillar-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                <path d="M4 5h16v14H4z" />
-                <path d="M8 9h8M8 13h5" />
-              </svg>
-            </span>
-            <h2>Всё локально</h2>
-            <p>Колоды, прогресс и история — в обычных файлах на вашем компьютере.</p>
-          </article>
-          <article class="pillar">
-            <span class="pillar-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                <path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5" />
-              </svg>
-            </span>
-            <h2>Работает офлайн</h2>
-            <p>Шрифты и данные уже внутри. Сеть нужна только для проверки обновлений.</p>
-          </article>
-          <article class="pillar">
-            <span class="pillar-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                <circle cx="12" cy="12" r="8" />
-                <path d="M12 8v4l3 2" />
-              </svg>
-            </span>
-            <h2>Ваш темп</h2>
-            <p>Дневная цель, новые карточки порциями, паузы и режим «Дзен».</p>
-          </article>
+          <div class="fact-strip reveal" aria-label="Котоба в цифрах">
+            <div>
+              <b>284</b>
+              <span>кандзи N5 и N4</span>
+            </div>
+            <div>
+              <b>142</b>
+              <span>знака хираганы и катаканы</span>
+            </div>
+            <div>
+              <b>6</b>
+              <span>шаблонов карточек</span>
+            </div>
+            <div>
+              <b>0</b>
+              <span>аккаунтов и телеметрии</span>
+            </div>
+          </div>
+
+          <div class="pillars">
+            <article class="pillar reveal">
+              <span class="pillar-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M4 5h16v14H4z" />
+                  <path d="M8 9h8M8 13h5" />
+                </svg>
+              </span>
+              <h3>Встроенный материал</h3>
+              <p>
+                Хирагана и катакана — по 71 карточке, плюс 103 кандзи N5 и 181
+                кандзи N4 с чтениями, значениями и примерами слов. Можно
+                начинать сразу, ничего не создавая.
+              </p>
+            </article>
+            <article class="pillar reveal">
+              <span class="pillar-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5" />
+                </svg>
+              </span>
+              <h3>Ваш материал</h3>
+              <p>
+                Шесть шаблонов карточек, теги, поиск, массовые действия, импорт
+                CSV/TSV, файлы переноса колод, свои наборы и библиотека текстов,
+                где слова становятся карточками.
+              </p>
+            </article>
+            <article class="pillar reveal">
+              <span class="pillar-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <circle cx="12" cy="12" r="8" />
+                  <path d="M12 8v4l3 2" />
+                </svg>
+              </span>
+              <h3>Локально по умолчанию</h3>
+              <p>
+                Колоды, прогресс, история и даже незавершённая сессия лежат в
+                JSON-файлах на вашем компьютере. Резервные копии, восстановление
+                из <code>.bak</code> и работа офлайн встроены в приложение.
+              </p>
+            </article>
+          </div>
         </div>
       </section>
 
       <section class="section" id="study" aria-labelledby="study-title">
         <div class="wrap split">
           <div class="feature-copy reveal">
-            <p class="kicker">01 · Учёба</p>
-            <h2 id="study-title">Одна карточка.<br /><em>Один шаг.</em></h2>
+            <p class="kicker">01 — Учёба</p>
+            <h2 id="study-title">Интервальные повторения<br /><em>с понятными правилами.</em></h2>
             <p>
-              В режиме чтения карточка показывает японскую сторону. Вы вспоминаете
-              чтение и значение, переворачиваете её и выбираете, насколько легко
-              было. «Снова» вернёт карточку через несколько карточек, «Хорошо» —
-              через дни. Новые слова приходят небольшими порциями.
+              Котоба показывает по одной карточке. В режиме чтения вы видите
+              японскую сторону и вспоминаете чтение и значение. В режиме письма
+              видите значение и сами пишете японское слово. После ответа
+              ставите оценку «Снова», «Трудно», «Хорошо» или «Легко» — от неё
+              зависит дата следующего повторения. Новые карточки приходят
+              небольшими дневными порциями, чтобы подход не превращался в
+              марафон.
             </p>
 
             <ul class="check-list">
-              <li>Четыре оценки с честными интервалами</li>
-              <li>Разбор ошибок в конце подхода</li>
-              <li>Отмена последней оценки — <kbd>Ctrl</kbd> + <kbd>Z</kbd></li>
+              <li>«Снова» возвращает карточку позже в этом же подходе; «Хорошо» и «Легко» двигают её дальше</li>
+              <li>В конце подхода видно все карточки, отмеченные «Снова», и их можно проработать отдельно</li>
+              <li>Последнюю оценку можно отменить через <kbd>Ctrl</kbd> + <kbd>Z</kbd>; свободный просмотр листает колоду без изменения прогресса</li>
+              <li>Текущая сессия сохраняется после каждой карточки: закройте её, перезапустите приложение или переживите вылет — «Продолжить» вернёт ту же карточку, очередь и статистику</li>
             </ul>
 
-            <div class="example-strip" aria-label="Пример интервалов">
-              <span class="example-chip"><b>Снова</b> 10 минут</span>
-              <span class="example-chip"><b>Хорошо</b> 8 дней</span>
-              <span class="example-chip"><b>Легко</b> 11 дней</span>
+            <div class="rating-demo" data-rating-demo>
+              <p class="rating-demo-title">Попробуйте четыре оценки</p>
+              <div class="rating-options" role="group" aria-label="Примеры оценок">
+                <button
+                  type="button"
+                  class="rating-option rating-option--again"
+                  data-result="«Снова» — карточка вернётся позже в этом подходе, а затем через 10 минут"
+                >
+                  Снова
+                </button>
+                <button
+                  type="button"
+                  class="rating-option rating-option--hard"
+                  data-result="«Трудно» — короткий шаг: около 4 дней для этой карточки"
+                >
+                  Трудно
+                </button>
+                <button
+                  type="button"
+                  class="rating-option rating-option--good"
+                  data-result="«Хорошо» — обычный шаг: около 8 дней для этой карточки"
+                >
+                  Хорошо
+                </button>
+                <button
+                  type="button"
+                  class="rating-option rating-option--easy"
+                  data-result="«Легко» — длинный шаг: около 11 дней для этой карточки"
+                >
+                  Легко
+                </button>
+              </div>
+              <p class="rating-result" data-rating-result aria-live="polite">
+                Выберите оценку, чтобы увидеть, когда карточка вернётся.
+              </p>
             </div>
           </div>
 
           <div class="feature-visual reveal">
-            <div class="window-frame feature-frame">
+            <div class="window-frame feature-frame tilt-frame" data-tilt>
               <img
                 src="../assets/screens/ru/study.png"
-                alt="Карточка みず с ответом mizu, переводом «вода» и примерами; под карточкой оценки повторения"
+                alt="Экран учёбы: карточка 水 с чтением みず, значением «вода» и примером 水を飲む, ниже — оценки"
                 width="1502"
                 height="1028"
                 loading="lazy"
               />
             </div>
-            <p class="hand-note note-study">каждая карточка возвращается вовремя</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="section section-soft" id="kana" aria-labelledby="kana-title">
-        <div class="wrap">
-          <div class="split">
-            <div class="feature-copy reveal">
-              <p class="kicker">02 · Кана и кандзи</p>
-              <h2 id="kana-title">От знака<br /><em>к иероглифу.</em></h2>
-              <p>
-                Внутри — хирагана и катакана, кандзи N5 и N4. У каждого знака есть
-                чтение, значение и примеры. На карте каны видно, что уже знакомо,
-                что ждёт повторения, а что ещё впереди.
-              </p>
-
-              <ul class="check-list">
-                <li>103 кандзи N5 и 181 кандзи N4</li>
-                <li>Чтения, значения и примеры слов</li>
-                <li>Мнемоники для каны, которые можно записать самому</li>
-              </ul>
-
-              <div class="kanji-chips" aria-label="Пример карточки кандзи">
-                <span class="kanji-chip"><b>日</b> にち / ひ · день</span>
-                <span class="kanji-chip">日本 — Япония</span>
-                <span class="kanji-chip">日曜日 — воскресенье</span>
-              </div>
+            <div class="session-chip" data-parallax="0.14" aria-hidden="true">
+              <span class="session-chip-dot"></span>
+              <span>Продолжить: 7 / 20</span>
             </div>
-
-            <div class="feature-visual reveal">
-              <div class="window-frame feature-frame">
-                <img
-                  src="../assets/screens/ru/kanji.png"
-                  alt="Карточка кандзи 日: значения, чтения にち и ひ, примеры 日本 и 日曜日"
-                  width="1502"
-                  height="1028"
-                  loading="lazy"
-                />
-              </div>
-              <p class="hand-note note-kanji">один знак — целая история</p>
-            </div>
-          </div>
-
-          <div class="kana-wide reveal">
-            <div class="window-frame feature-frame">
-              <img
-                src="../assets/screens/ru/kanamap.png"
-                alt="Карта каны: хирагана и катакана с цветами изученности и прогрессом"
-                width="1502"
-                height="1028"
-                loading="lazy"
-              />
-            </div>
-            <div class="kana-wide-caption">
-              <span class="kicker">Карта каны</span>
-              <p>100 из 142 знаков уже знакомы. Красные — ждут повторения, светлые — ещё впереди.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="cards" aria-labelledby="cards-title">
-        <div class="wrap split split-reverse">
-          <div class="feature-copy reveal">
-            <p class="kicker">03 · Свои колоды</p>
-            <h2 id="cards-title">Слова, которые<br /><em>нужны вам.</em></h2>
-            <p>
-              Создайте колоду под учебник, поездку или любимую песню. Добавляйте
-              слова, чтения, переводы, заметки и теги. На экране «Карточки» можно
-              искать, фильтровать, переносить карточки между колодами и отмечать
-              то, что вы уже знаете.
-            </p>
-
-            <ul class="check-list">
-              <li>Теги и фильтры по статусу</li>
-              <li>Поиск по слову, чтению, переводу и заметке</li>
-              <li>Импорт из CSV или TSV</li>
-            </ul>
-
-            <div class="tag-cloud" aria-label="Примеры тегов">
-              <span>#существительное</span>
-              <span>#природа</span>
-              <span>#глагол</span>
-              <span>#N5</span>
-              <span>#путешествия</span>
-            </div>
-          </div>
-
-          <div class="feature-visual reveal">
-            <div class="window-frame feature-frame">
-              <img
-                src="../assets/screens/ru/cards.png"
-                alt="Экран «Все карточки»: колоды, поиск, фильтры, теги и список карточек"
-                width="1502"
-                height="1028"
-                loading="lazy"
-              />
-            </div>
-            <p class="hand-note note-cards">всё на своих местах</p>
+            <p class="hand-note note-study">следующее повторение считается от вашего ответа</p>
           </div>
         </div>
       </section>
@@ -323,13 +307,15 @@
       <section class="section section-modes" id="modes" aria-labelledby="modes-title">
         <div class="wrap">
           <div class="center-intro reveal">
-            <p class="kicker">04 · Два режима</p>
-            <h2 id="modes-title">Узнавать —<br /><em>и вспоминать.</em></h2>
+            <p class="kicker">02 — Чтение и письмо</p>
+            <h2 id="modes-title">Два направления<br /><em>и проверка ввода.</em></h2>
             <p>
-              В режиме чтения вы видите японский текст и вспоминаете чтение и
-              смысл. В режиме письма — наоборот: перед вами значение, а японское
-              слово вы пишете сами. Сложность письма можно настроить: с подсказкой
-              или без.
+              Чтение просит узнать японское слово; письмо — воспроизвести его.
+              В режиме письма обычная сложность показывает транскрипцию, а
+              сложная скрывает её. В режиме чтения иконка клавиатуры включает
+              проверку введённого ответа: можно писать ромадзи, каной или
+              кириллицей — Котоба проверит ответ, отметит одну опечатку как
+              «почти верно» и посчитает отдельную точность ввода в статистике.
             </p>
           </div>
 
@@ -407,71 +393,1126 @@
             </button>
 
             <p class="mode-footnote">
-              Нормальный режим письма показывает транскрипцию; сложный оставляет
-              только значение — и вы вспоминаете всё сами.
+              Обычный режим письма показывает транскрипцию; сложный оставляет
+              только значение — остальное вы вспоминаете сами.
             </p>
+
+            <form
+              class="typing-demo"
+              data-typing-demo
+              data-accepted="mizu|みず|мидзу|мизу"
+              data-correct="Верно — 水 читается みず (mizu)."
+              data-wrong="Не совсем — чтение этой карточки: みず (mizu)."
+              data-empty="Сначала введите чтение."
+              novalidate
+            >
+              <label class="typing-demo-label" for="typing-input">
+                Попробуйте проверку ввода на карточке 水
+              </label>
+              <div class="typing-demo-row">
+                <input
+                  id="typing-input"
+                  name="answer"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="mizu, みず или мидзу"
+                />
+                <button class="btn btn-quiet btn-small" type="submit">Проверить</button>
+              </div>
+              <p class="typing-demo-result" data-typing-result aria-live="polite">
+                Введите чтение ромадзи, каной или кириллицей.
+              </p>
+            </form>
           </div>
         </div>
       </section>
 
-      <section class="section zen-section" id="zen" aria-labelledby="zen-title">
-        <div class="wrap split">
-          <div class="feature-copy reveal">
-            <p class="kicker kicker-light">05 · Дзен</p>
-            <h2 id="zen-title">Иногда учёба —<br /><em>просто смотреть.</em></h2>
-            <p>
-              Полноэкранный режим без интерфейса. Карточка показывает японскую
-              сторону, через десять секунд переворачивается, ещё через десять —
-              растворяется и уступает место следующей. Можно запустить вручную
-              или позволить Котобе включить его после бездействия.
-            </p>
-            <p class="zen-note"><kbd>Esc</kbd> — выйти и вернуться к обычному экрану.</p>
+      <section class="section section-soft" id="kana" aria-labelledby="kana-title">
+        <div class="wrap">
+          <div class="split">
+            <div class="feature-copy reveal">
+              <p class="kicker">03 — Кана и кандзи</p>
+              <h2 id="kana-title">От 142 знаков каны<br /><em>к 284 кандзи.</em></h2>
+              <p>
+                Встроенный курс начинается с хираганы и катаканы — по 71
+                карточке с примерами слов. Дальше идут кандзи N5 и N4: 103 и
+                181 карточка с чтениями, значениями и примерами слов. Встроенные
+                карточки защищены от случайных правок; свои колоды кандзи можно
+                менять полностью. Значения и переводы следуют языку интерфейса.
+              </p>
+
+              <ul class="check-list">
+                <li>Карта каны показывает состояние каждого знака — не начат, к повторению, изучен или впереди — и по клику изучает только эту карточку</li>
+                <li>Личные мнемоники для любой карточки: скрыты по умолчанию и открываются кнопкой с лампочкой</li>
+                <li>Карточка кандзи собирает все карточки «Слово», «Глагол» и «Прилагательное» с этим иероглифом; из этого списка можно сразу запустить сессию чтения или письма</li>
+                <li>Обзор «Кандзи без карточек» находит знаки в ваших словах, для которых ещё нет карточки кандзи</li>
+              </ul>
+            </div>
+
+            <div class="feature-visual reveal">
+              <div class="window-frame feature-frame tilt-frame" data-tilt>
+                <img
+                  src="../assets/screens/ru/kanji.png"
+                  alt="Карточка кандзи 日: значение «день», чтения にち и ひ, примеры 日本 и 日曜日"
+                  width="1502"
+                  height="1028"
+                  loading="lazy"
+                />
+              </div>
+              <p class="hand-note note-kanji">чтения, значения и слова в одной карточке</p>
+            </div>
           </div>
 
-          <div class="zen-visual reveal">
-            <div class="zen-frame" data-parallax="0.2">
+          <div class="kanji-explorer reveal" data-kanji-explorer>
+            <div class="kanji-explorer-head">
+              <div>
+                <p class="kicker">Слова с этим кандзи</p>
+                <p>
+                  Выберите знак, чтобы увидеть, как связаны карточки слов,
+                  чтения и сессия изучения.
+                </p>
+              </div>
+              <div class="kanji-tabs" role="tablist" aria-label="Примеры кандзи">
+                <button
+                  class="kanji-tab is-active"
+                  type="button"
+                  role="tab"
+                  id="kanji-tab-day"
+                  aria-selected="true"
+                  aria-controls="kanji-day"
+                  data-kanji-tab="day"
+                >日</button>
+                <button
+                  class="kanji-tab"
+                  type="button"
+                  role="tab"
+                  id="kanji-tab-water"
+                  aria-selected="false"
+                  aria-controls="kanji-water"
+                  data-kanji-tab="water"
+                  tabindex="-1"
+                >水</button>
+                <button
+                  class="kanji-tab"
+                  type="button"
+                  role="tab"
+                  id="kanji-tab-study"
+                  aria-selected="false"
+                  aria-controls="kanji-study"
+                  data-kanji-tab="study"
+                  tabindex="-1"
+                >学</button>
+              </div>
+            </div>
+
+            <div class="kanji-panel is-active" id="kanji-day" role="tabpanel" aria-labelledby="kanji-tab-day" data-kanji-panel="day">
+              <div class="kanji-panel-main">
+                <span class="kanji-panel-char" aria-hidden="true">日</span>
+                <div>
+                  <div class="kanji-panel-meaning">день · солнце</div>
+                  <div class="kanji-panel-readings"><span>он</span> にち, じつ <span>кун</span> ひ, か</div>
+                </div>
+              </div>
+              <div class="kanji-panel-words">
+                <span><b>日本</b> にほん — Япония</span>
+                <span><b>日曜日</b> にちようび — воскресенье</span>
+                <span><b>毎日</b> まいにち — каждый день</span>
+              </div>
+              <div class="kanji-panel-actions">
+                <span class="kanji-action">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  Сессия чтения
+                </span>
+                <span class="kanji-action">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  Сессия письма
+                </span>
+                <span class="kanji-panel-hint">начнётся с трёх слов выше</span>
+              </div>
+            </div>
+
+            <div class="kanji-panel" id="kanji-water" role="tabpanel" aria-labelledby="kanji-tab-water" data-kanji-panel="water" hidden>
+              <div class="kanji-panel-main">
+                <span class="kanji-panel-char" aria-hidden="true">水</span>
+                <div>
+                  <div class="kanji-panel-meaning">вода</div>
+                  <div class="kanji-panel-readings"><span>он</span> すい <span>кун</span> みず</div>
+                </div>
+              </div>
+              <div class="kanji-panel-words">
+                <span><b>水</b> みず — вода</span>
+                <span><b>水曜日</b> すいようび — среда</span>
+                <span><b>水着</b> みずぎ — купальник</span>
+              </div>
+              <div class="kanji-panel-actions">
+                <span class="kanji-action">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  Сессия чтения
+                </span>
+                <span class="kanji-action">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  Сессия письма
+                </span>
+                <span class="kanji-panel-hint">начнётся с трёх слов выше</span>
+              </div>
+            </div>
+
+            <div class="kanji-panel" id="kanji-study" role="tabpanel" aria-labelledby="kanji-tab-study" data-kanji-panel="study" hidden>
+              <div class="kanji-panel-main">
+                <span class="kanji-panel-char" aria-hidden="true">学</span>
+                <div>
+                  <div class="kanji-panel-meaning">учёба · знание</div>
+                  <div class="kanji-panel-readings"><span>он</span> がく <span>кун</span> まなぶ</div>
+                </div>
+              </div>
+              <div class="kanji-panel-words">
+                <span><b>学生</b> がくせい — студент</span>
+                <span><b>学校</b> がっこう — школа</span>
+                <span><b>大学</b> だいがく — университет</span>
+              </div>
+              <div class="kanji-panel-actions">
+                <span class="kanji-action">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  Сессия чтения
+                </span>
+                <span class="kanji-action">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  Сессия письма
+                </span>
+                <span class="kanji-panel-hint">начнётся с трёх слов выше</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kana-wide reveal">
+            <div class="window-frame feature-frame tilt-frame" data-tilt>
               <img
-                src="../assets/screens/ru/zen.png"
-                alt="Режим Дзен: полноэкранная карточка с иероглифом 事 на спокойном фоне"
+                src="../assets/screens/ru/kanamap.png"
+                alt="Карта каны: хирагана и катакана с цветами изучения и прогрессом"
                 width="1502"
                 height="1028"
                 loading="lazy"
               />
             </div>
-            <p class="hand-note note-zen">тишина между карточками</p>
+            <div class="kana-wide-caption">
+              <span class="kicker">Карта каны</span>
+              <p>
+                Хирагана и катакана в одной сетке. Цвет показывает, что уже
+                изучено, что ждёт повторения, а что впереди; клик по знаку
+                открывает изучение только этой карточки.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="section" id="stats" aria-labelledby="stats-title">
+      <section class="section" id="cards" aria-labelledby="cards-title">
         <div class="wrap split split-reverse">
           <div class="feature-copy reveal">
-            <p class="kicker">06 · Статистика</p>
-            <h2 id="stats-title">Видеть путь,<br /><em>а не цифры.</em></h2>
+            <p class="kicker">04 — Карточки и колоды</p>
+            <h2 id="cards-title">Шесть шаблонов карточек,<br /><em>один менеджер коллекции.</em></h2>
             <p>
-              Серия дней, точность, календарь активности, прогноз и прогресс по
-              колодам. Не для соревнования — чтобы замечать, как меняется ваша
-              память, и вовремя снижать темп.
+              Котоба строится вокруг карточек, а не вокруг одного жёсткого
+              курса. У каждой колоды свой шаблон: кана, кандзи, слово, глагол,
+              прилагательное или фраза. В карточке можно хранить написание каной
+              и кандзи, чтения, перевод, заметки, мнемоники и теги. У глаголов и
+              прилагательных есть сгенерированные формы, которые можно
+              исправлять вручную; у фраз — дословный смысл, вежливость,
+              ситуация и ожидаемый ответ. Колоду можно переименовать, сменить
+              цвет или удалить в любой момент.
             </p>
 
             <ul class="check-list">
-              <li>Тепловая карта за год</li>
-              <li>Личные рекорды и ближайшая вершина</li>
-              <li>Прогноз по новым карточкам</li>
+              <li>Карточки можно создавать без японской клавиатуры: ромадзи и кириллица превращаются в кану; есть режимы <code>あ</code> / <code>ア</code>, панель дополнительных знаков и «Добавить и ещё» — подробнее ниже</li>
+              <li>Экран «Карточки»: поиск по слову, чтению, переводу, заметке или мнемонике; фильтры по колоде, шаблону, статусу, тегу и мнемонике; сортировка, перетаскивание между колодами и массовые действия — перенос, приостановка, «знаю», сброс прогресса, тег, удаление</li>
+              <li>Теги подсказываются по текущей колоде и работают как фильтры; дубликаты проверяются до сохранения</li>
+              <li>Свободный просмотр листает колоду или набор по порядку без оценок, SRS, прогресса и истории</li>
+              <li>Корзина хранит удалённые карточки и тексты заданное время, поэтому удаление можно отменить — подробнее ниже</li>
+            </ul>
+
+            <div class="template-strip" aria-label="Шаблоны карточек">
+              <span>Кана</span>
+              <span>Кандзи</span>
+              <span>Слово</span>
+              <span>Глагол</span>
+              <span>Прилагательное</span>
+              <span>Фраза</span>
+            </div>
+          </div>
+
+          <div class="feature-visual reveal">
+            <div class="window-frame feature-frame tilt-frame" data-tilt>
+              <img
+                src="../assets/screens/ru/cards.png"
+                alt="Экран «Все карточки»: колоды, поиск, фильтры, теги и список карточек"
+                width="1502"
+                height="1028"
+                loading="lazy"
+              />
+            </div>
+            <p class="hand-note note-cards">встроенные и свои карточки в одной библиотеке</p>
+          </div>
+        </div>
+
+        <div class="wrap card-spotlights">
+          <article class="spotlight reveal" aria-labelledby="spotlight-kana-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Ввод без японской раскладки</p>
+              <h3 id="spotlight-kana-title">
+                Ромадзи и кириллица<br /><em>становятся каной.</em>
+              </h3>
+              <p>
+                Японская клавиатура не нужна, чтобы добавлять и редактировать
+                карточки. В полях с каной латиница и кириллица превращаются в
+                кану по мере ввода: <code>mizu</code> или <code>мидзу</code>
+                становятся <b lang="ja">みず</b>, <code>gakkou</code> или
+                <code>гаккоу</code> — <b lang="ja">がっこう</b>, а
+                <code>ko-hi-</code> в режиме катаканы —
+                <b lang="ja">コーヒー</b>. Уже набранные кана и кандзи остаются
+                на месте.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Переключатель <code>あ</code> / <code>ア</code> переводит уже
+                  набранный текст между хираганой и катаканой, а панель
+                  дополнительных знаков вставляет <code>っ</code>,
+                  <code>ゃ</code>, <code>ゅ</code>, <code>ょ</code>,
+                  <code>ー</code> и другие малые и специальные знаки в позицию
+                  курсора.
+                </li>
+                <li>
+                  Удвоенные согласные дают <code>っ</code> (<code>кка</code> →
+                  <span lang="ja">っか</span>), долгие гласные понимаются
+                  (<code>ко:хи:</code> в катакане → <span lang="ja">コーヒー</span>,
+                  <code>ка:</code> в хирагане → <span lang="ja">かあ</span>),
+                  <code>нъа</code> сохраняет <span lang="ja">ん</span> перед
+                  гласной, а латинские знаки препинания превращаются в японские.
+                </li>
+                <li>
+                  Те же правила работают в учёбе: включите иконку клавиатуры в
+                  режиме чтения и отвечайте ромадзи, каной или кириллицей
+                  (<code>taberu</code>, <span lang="ja">たべる</span>,
+                  <code>табэру</code>). Одна опечатка в длинном ответе
+                  показывается как «Почти верно» с подсветкой расхождения, а
+                  точность ввода считается в статистике отдельно.
+                </li>
+                <li>
+                  Поле чтения само подставляет ромадзи или кириллицу по выбранной
+                  транскрипции, пока вы не начнёте править его вручную.
+                  «Добавить и ещё» или <kbd>Ctrl</kbd>+<kbd>Enter</kbd> сохраняет
+                  карточку и оставляет форму открытой для следующей.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="kana-demo" data-kana-demo>
+                <div class="kana-demo-head">
+                  <div>
+                    <span class="kana-demo-label">Написание каной</span>
+                    <span class="kana-demo-sub">поле карточки</span>
+                  </div>
+                  <div class="kana-demo-modes" role="group" aria-label="Режим ввода">
+                    <button
+                      type="button"
+                      class="kana-demo-mode is-active"
+                      data-kana-mode="hiragana"
+                      aria-pressed="true"
+                    >
+                      あ
+                    </button>
+                    <button
+                      type="button"
+                      class="kana-demo-mode"
+                      data-kana-mode="katakana"
+                      aria-pressed="false"
+                    >
+                      ア
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  class="kana-demo-input"
+                  type="text"
+                  data-kana-input
+                  aria-label="Попробуйте ввод ромадзи или кириллицей"
+                  placeholder="Например, mizu или мидзу"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                />
+
+                <div
+                  class="kana-demo-signs"
+                  role="group"
+                  aria-label="Дополнительные знаки"
+                  data-kana-signs
+                ></div>
+
+                <div class="kana-demo-examples">
+                  <span>Примеры:</span>
+                  <button type="button" data-kana-example="mizu">mizu</button>
+                  <button type="button" data-kana-example="мидзу">мидзу</button>
+                  <button type="button" data-kana-example="gakkou">gakkou</button>
+                  <button type="button" data-kana-example="гаккоу">гаккоу</button>
+                  <button
+                    type="button"
+                    data-kana-example="ко:хи:"
+                    data-kana-mode-target="katakana"
+                  >
+                    ко:хи:
+                  </button>
+                </div>
+
+                <p class="kana-demo-hint">
+                  Печатайте ромадзи или кириллицей — кана появится сразу.
+                  Готовые кана и кандзи не меняются.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight spotlight--reverse reveal" aria-labelledby="spotlight-trash-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Корзина</p>
+              <h3 id="spotlight-trash-title">
+                Удаление<br /><em>можно отменить.</em>
+              </h3>
+              <p>
+                Удалённые карточки и тексты не исчезают сразу: они попадают в
+                «Данные → Корзина». Там видно, откуда запись, когда её удалили и
+                что с ней произошло; карточку можно вернуть в исходную колоду
+                одной кнопкой, а текст — в библиотеку и в его историю, если она
+                ещё существует.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Срок хранения по умолчанию — 10 дней; в настройках можно выбрать
+                  от 1 до 10 дней или «Не удалять». Просроченные записи очищаются
+                  автоматически, а повторы схлопываются, оставляя самую свежую
+                  копию.
+                </li>
+                <li>
+                  Если колоды, из которой удалили карточку, уже нет, Котоба не
+                  потеряет карточку — попросит выбрать новую колоду при
+                  восстановлении.
+                </li>
+                <li>
+                  При удалении колоды её карточки попадают в корзину по одной —
+                  сама колода не хранится, поэтому карточки можно восстановить
+                  частично в другую колоду. Встроенные защищённые колоды и
+                  карточки удалить нельзя.
+                </li>
+                <li>
+                  Удалить навсегда одну запись или очистить всю корзину можно
+                  только после подтверждения. Пока запись в корзине, её чтение,
+                  колода или история и дата удаления остаются видны.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="trash-demo" data-trash-demo>
+                <div class="trash-demo-head">
+                  <div>
+                    <span class="trash-demo-path">Данные → Корзина</span>
+                    <span class="trash-demo-sub">хранится 10 дней</span>
+                  </div>
+                  <span class="trash-demo-count" data-trash-count>2 записи</span>
+                </div>
+
+                <ul class="trash-demo-list" data-trash-list>
+                  <li class="trash-demo-item" data-trash-item>
+                    <span class="trash-demo-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                        <path d="M5 4h9l5 5v11H5z" />
+                        <path d="M14 4v5h5" />
+                      </svg>
+                    </span>
+                    <div class="trash-demo-main">
+                      <div class="trash-demo-title">
+                        <b lang="ja">水</b><span>みず</span>
+                      </div>
+                      <div class="trash-demo-meta">
+                        Колода «Мои слова» · удалено сегодня
+                      </div>
+                    </div>
+                    <div class="trash-demo-actions">
+                      <button
+                        type="button"
+                        class="trash-demo-restore"
+                        data-trash-restore
+                        data-restored="Карточка «水» восстановлена в колоде «Мои слова»."
+                      >
+                        Восстановить
+                      </button>
+                      <button
+                        type="button"
+                        class="trash-demo-delete"
+                        data-trash-delete
+                        aria-label="Удалить карточку 水 навсегда"
+                        title="Удалить навсегда"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </li>
+
+                  <li class="trash-demo-item" data-trash-item>
+                    <span class="trash-demo-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                        <path d="M5 4h14v16H5z" />
+                        <path d="M8 9h8M8 13h6M8 17h4" />
+                      </svg>
+                    </span>
+                    <div class="trash-demo-main">
+                      <div class="trash-demo-title">
+                        <b>Прогулка по Киото</b>
+                      </div>
+                      <div class="trash-demo-meta">
+                        История «Учебные тексты» · удалено вчера
+                      </div>
+                    </div>
+                    <div class="trash-demo-actions">
+                      <button
+                        type="button"
+                        class="trash-demo-restore"
+                        data-trash-restore
+                        data-restored="Текст «Прогулка по Киото» восстановлен."
+                      >
+                        Восстановить
+                      </button>
+                      <button
+                        type="button"
+                        class="trash-demo-delete"
+                        data-trash-delete
+                        aria-label="Удалить текст «Прогулка по Киото» навсегда"
+                        title="Удалить навсегда"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+
+                <p class="trash-demo-empty" data-trash-empty hidden>Корзина пуста.</p>
+                <p class="trash-demo-notice" data-trash-notice aria-live="polite"></p>
+
+                <div class="trash-demo-foot">
+                  <p>
+                    Если исходной колоды уже нет, Котоба попросит выбрать новую.
+                  </p>
+                  <button type="button" class="trash-demo-reset" data-trash-reset hidden>
+                    Показать снова
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight reveal" aria-labelledby="spotlight-sets-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Наборы карточек</p>
+              <h3 id="spotlight-sets-title">
+                Точечная практика<br /><em>под текущую задачу.</em>
+              </h3>
+              <p>
+                Когда учить всю колоду не хочется, можно собрать набор под
+                конкретную цель: только просроченные, только новые, карточки из
+                уже изученных знаков, ошибки за последние 7 дней, проблемные или
+                марафон из 50 случайных карточек. Готовые наборы запускаются в
+                один клик, а свой набор сохраняет фильтры и потом открывается из
+                «Мои наборы».
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  В конструкторе есть колода, что учить, тип карточки,
+                  письменность (хирагана или катакана), тег, «только из изученных
+                  знаков», размер набора, размер сессии и порядок — по порядку
+                  или случайно.
+                </li>
+                <li>
+                  Сразу видно, сколько карточек подходит под условия; можно
+                  начать подход, открыть свободный просмотр или сохранить набор,
+                  а потом редактировать и удалять его — карточки при этом
+                  остаются.
+                </li>
+                <li>
+                  Свои наборы не учитывают дневные лимиты колод: это отдельный
+                  режим свободной практики. Приостановленные карточки в наборы не
+                  попадают.
+                </li>
+                <li>
+                  Даже готовый набор можно сначала посмотреть без оценок и
+                  изменения прогресса.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="sets-demo" data-sets-demo>
+                <div class="sets-demo-head">
+                  <div>
+                    <span class="sets-demo-label">Свой набор</span>
+                    <span class="sets-demo-sub">правила и фильтры</span>
+                  </div>
+                  <span class="sets-demo-count">
+                    <b data-sets-count>18</b>
+                    <span data-sets-count-label>карточек</span>
+                  </span>
+                </div>
+
+                <div class="sets-demo-quick" role="group" aria-label="Готовые наборы">
+                  <span>Готовые:</span>
+                  <button type="button" data-sets-preset="overdue">Просроченные</button>
+                  <button type="button" data-sets-preset="new">Новые</button>
+                  <button type="button" data-sets-preset="mistakes">Ошибки недели</button>
+                  <button type="button" data-sets-preset="problems">Проблемные</button>
+                  <button type="button" data-sets-preset="kanji">Только кандзи</button>
+                </div>
+
+                <div class="sets-demo-grid">
+                  <label class="sets-demo-field">
+                    <span>Колода</span>
+                    <select data-sets-deck>
+                      <option value="all">Все колоды</option>
+                      <option value="kana">Кана</option>
+                      <option value="words">Слова</option>
+                      <option value="kanji">Кандзи</option>
+                    </select>
+                  </label>
+                  <label class="sets-demo-field">
+                    <span>Что учить</span>
+                    <select data-sets-status>
+                      <option value="all">Любые карточки</option>
+                      <option value="overdue">Только просроченные</option>
+                      <option value="new">Только новые</option>
+                      <option value="mistakes">Ошибки за неделю</option>
+                      <option value="problems">Проблемные</option>
+                    </select>
+                  </label>
+                  <label class="sets-demo-field">
+                    <span>Тип</span>
+                    <select data-sets-kind>
+                      <option value="all">Все</option>
+                      <option value="kana">Кана</option>
+                      <option value="kanji">Кандзи</option>
+                      <option value="word">Слова</option>
+                      <option value="verb">Глаголы</option>
+                      <option value="adjective">Прилагательные</option>
+                      <option value="phrase">Фразы</option>
+                    </select>
+                  </label>
+                  <label class="sets-demo-field">
+                    <span>Тег</span>
+                    <select data-sets-tag>
+                      <option value="any">Любой</option>
+                      <option value="food">#еда</option>
+                      <option value="nature">#природа</option>
+                      <option value="verb">#глагол</option>
+                    </select>
+                  </label>
+                  <label class="sets-demo-field">
+                    <span>Размер набора</span>
+                    <select data-sets-limit>
+                      <option value="10">10</option>
+                      <option value="20">20</option>
+                      <option value="50" selected>50</option>
+                      <option value="100">100</option>
+                      <option value="200">200</option>
+                      <option value="0">Без ограничения</option>
+                    </select>
+                  </label>
+                  <div class="sets-demo-field">
+                    <span>Письменность</span>
+                    <div class="sets-demo-scripts" role="group" aria-label="Письменность">
+                      <button type="button" class="is-active" data-sets-script="any" aria-pressed="true">Любая</button>
+                      <button type="button" data-sets-script="hiragana" aria-pressed="false">あ</button>
+                      <button type="button" data-sets-script="katakana" aria-pressed="false">ア</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sets-demo-foot">
+                  <p class="sets-demo-hint">
+                    Набор не учитывает дневные лимиты колод — это свободная
+                    практика.
+                  </p>
+                  <div class="sets-demo-actions">
+                    <button type="button" class="sets-demo-secondary" data-sets-save>
+                      Сохранить
+                    </button>
+                    <button type="button" class="sets-demo-primary" data-sets-start>
+                      Начать
+                    </button>
+                  </div>
+                </div>
+
+                <p class="sets-demo-notice" data-sets-notice aria-live="polite"></p>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight spotlight--reverse reveal" aria-labelledby="spotlight-problems-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Проблемные карточки</p>
+              <h3 id="spotlight-problems-title">
+                Ошибки сами<br /><em>собираются в список.</em>
+              </h3>
+              <p>
+                «Проблемные» — это не отдельная колода, а экран поверх истории
+                ошибок. Сюда попадают карточки, где накопилось две ошибки и
+                больше или была ошибка за последние 14 дней. Список отсортирован
+                по числу ошибок и свежести: сначала то, что мешает больше всего.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  На экране видно, сколько карточек всего, доступно и на паузе;
+                  каждую можно открыть или приостановить, а затем вернуть в
+                  учёбу.
+                </li>
+                <li>
+                  Кнопка «Учить проблемные» запускает подход только по доступным
+                  карточкам — не нужно искать их по колодам.
+                </li>
+                <li>
+                  Автопауза приостанавливает карточку, когда число ошибок
+                  достигает порога: 3, 5, 10 или 15; можно выключить совсем.
+                </li>
+                <li>
+                  В наборах карточек есть готовый набор «Проблемные», а «Ошибки
+                  за неделю» — отдельный набор для свежих промахов.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="problems-demo" data-problems-demo>
+                <div class="sets-demo-head">
+                  <div>
+                    <span class="sets-demo-label">Проблемные карточки</span>
+                    <span class="sets-demo-sub">фильтр по истории ошибок</span>
+                  </div>
+                  <span class="sets-demo-count">
+                    <b data-problems-total>3</b>
+                    <span>всего</span>
+                  </span>
+                </div>
+
+                <div class="problems-demo-stats">
+                  <div>
+                    <b data-problems-active>3</b>
+                    <span>доступно</span>
+                  </div>
+                  <div>
+                    <b data-problems-paused>0</b>
+                    <span>на паузе</span>
+                  </div>
+                </div>
+
+                <ul class="problems-demo-list">
+                  <li class="problems-demo-item" data-problem-item>
+                    <div class="problems-demo-main">
+                      <div class="problems-demo-title">
+                        <b lang="ja">水</b><span>みず</span>
+                      </div>
+                      <div class="problems-demo-meta">
+                        Колода «Мои слова» · последняя ошибка сегодня
+                      </div>
+                    </div>
+                    <span class="problems-demo-lapses">4 ошибки</span>
+                    <button
+                      type="button"
+                      class="problems-demo-pause"
+                      data-problem-pause
+                      data-pause-label="Приостановить"
+                      data-resume-label="Вернуть"
+                      aria-pressed="false"
+                    >
+                      Приостановить
+                    </button>
+                  </li>
+                  <li class="problems-demo-item" data-problem-item>
+                    <div class="problems-demo-main">
+                      <div class="problems-demo-title">
+                        <b lang="ja">食べる</b><span>たべる</span>
+                      </div>
+                      <div class="problems-demo-meta">
+                        Колода «Глаголы» · последняя ошибка 5 дней назад
+                      </div>
+                    </div>
+                    <span class="problems-demo-lapses">2 ошибки</span>
+                    <button
+                      type="button"
+                      class="problems-demo-pause"
+                      data-problem-pause
+                      data-pause-label="Приостановить"
+                      data-resume-label="Вернуть"
+                      aria-pressed="false"
+                    >
+                      Приостановить
+                    </button>
+                  </li>
+                  <li class="problems-demo-item" data-problem-item>
+                    <div class="problems-demo-main">
+                      <div class="problems-demo-title">
+                        <b lang="ja">学校</b><span>がっこう</span>
+                      </div>
+                      <div class="problems-demo-meta">
+                        Колода «Слова» · последняя ошибка 2 дня назад
+                      </div>
+                    </div>
+                    <span class="problems-demo-lapses">1 ошибка</span>
+                    <button
+                      type="button"
+                      class="problems-demo-pause"
+                      data-problem-pause
+                      data-pause-label="Приостановить"
+                      data-resume-label="Вернуть"
+                      aria-pressed="false"
+                    >
+                      Приостановить
+                    </button>
+                  </li>
+                </ul>
+
+                <div class="problems-demo-foot">
+                  <label class="problems-demo-auto">
+                    <span>Автопауза</span>
+                    <select data-problems-auto>
+                      <option value="0">Выключена</option>
+                      <option value="3">После 3 ошибок</option>
+                      <option value="5">После 5 ошибок</option>
+                      <option value="10">После 10 ошибок</option>
+                      <option value="15">После 15 ошибок</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    class="problems-demo-study"
+                    data-problems-study
+                    data-study-template="Учить {n}"
+                  >
+                    Учить 3
+                  </button>
+                </div>
+
+                <p class="sets-demo-notice" data-problems-notice aria-live="polite"></p>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight reveal" aria-labelledby="spotlight-deck-settings-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Настройки колоды</p>
+              <h3 id="spotlight-deck-settings-title">
+                У каждой колоды<br /><em>свой ритм.</em>
+              </h3>
+              <p>
+                Настройки колоды открываются на её странице и перекрывают общие.
+                Для своих колод можно разрешить или отключить новые карточки,
+                задать свой лимит новых в день, ограничить повторения, выбрать
+                размер сессии, порядок показа и режим изучения.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Лимит новых карточек — от 1 до 500 в день; можно оставить
+                  общее значение. Лимит повторений — от 1 до 2000 и действует
+                  только на карточки к повторению, новые считаются отдельно.
+                </li>
+                <li>
+                  Размер сессии — до 500 карточек или без ограничения
+                  (<code>0</code>), порядок сессии — случайно, в порядке колоды,
+                  сначала новые или сначала повторения; порядок новых карточек —
+                  по порядку или случайно.
+                </li>
+                <li>
+                  Режим изучения можно задать для конкретной колоды: чтение,
+                  письмо или как в общих настройках. Настройки колоды имеют
+                  приоритет над глобальными.
+                </li>
+                <li>
+                  У встроенных колод каны можно выбрать только порядок знаков —
+                  по таблице или случайно; глобальные лимиты и режим для них не
+                  меняются. Кнопка сброса возвращает значения к общим.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="deck-settings-demo" data-deck-settings-demo>
+                <div class="sets-demo-head">
+                  <div>
+                    <span class="sets-demo-label">Колода «Мои слова»</span>
+                    <span class="sets-demo-sub">настройки колоды</span>
+                  </div>
+                  <span class="deck-settings-demo-badge">свои</span>
+                </div>
+
+                <label class="deck-settings-check">
+                  <input type="checkbox" checked data-deck-allow-new />
+                  <span>Разрешить новые карточки</span>
+                </label>
+
+                <div class="deck-settings-grid">
+                  <label class="deck-settings-field">
+                    <span>Новых в день</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="500"
+                      value="10"
+                      inputmode="numeric"
+                      data-deck-new
+                    />
+                  </label>
+                  <label class="deck-settings-field">
+                    <span>Повторений в день</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="2000"
+                      value="100"
+                      inputmode="numeric"
+                      data-deck-reviews
+                    />
+                  </label>
+                  <label class="deck-settings-field">
+                    <span>Карточек за сессию</span>
+                    <select data-deck-session>
+                      <option value="10">10</option>
+                      <option value="20" selected>20</option>
+                      <option value="50">50</option>
+                      <option value="0">Весь набор</option>
+                    </select>
+                  </label>
+                  <label class="deck-settings-field">
+                    <span>Порядок сессии</span>
+                    <select data-deck-order>
+                      <option value="reviews-first">Сначала повторения</option>
+                      <option value="new-first">Сначала новые</option>
+                      <option value="deck">В порядке колоды</option>
+                      <option value="random">Случайно</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="deck-settings-mode">
+                  <span>Режим изучения</span>
+                  <div class="deck-settings-segmented" role="group" aria-label="Режим изучения">
+                    <button type="button" class="is-active" data-deck-mode-button="global" aria-pressed="true">
+                      Как в настройках
+                    </button>
+                    <button type="button" data-deck-mode-button="reading" aria-pressed="false">
+                      Чтение
+                    </button>
+                    <button type="button" data-deck-mode-button="writing" aria-pressed="false">
+                      Письмо
+                    </button>
+                  </div>
+                </div>
+
+                <div class="deck-settings-demo-foot">
+                  <p
+                    class="deck-settings-summary"
+                    data-deck-settings-summary
+                    data-summary-template="Новых: {new} · Повторений: {reviews} · Сессия: {session} · Режим: {mode}"
+                  >
+                    Новых: 10 · Повторений: 100 · Сессия: 20 · Режим: как в настройках
+                  </p>
+                  <button type="button" class="sets-demo-secondary" data-deck-reset>
+                    Сбросить к общим
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight spotlight--reverse reveal" aria-labelledby="spotlight-comfort-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Удобство чтения</p>
+              <h3 id="spotlight-comfort-title">
+                Читать и повторять<br /><em>в своём темпе.</em>
+              </h3>
+              <p>
+                Фуригану можно скрыть, показывать по кнопке или оставить
+                включённой всегда — она работает в карточках, свободном просмотре
+                и читалке. В читалке отдельно переключаются подчёркивания и
+                пометки: пометка подсвечивает все такие же фрагменты текста и
+                помогает не спотыкаться на одном слове.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Мнемоника не показывается сама: она скрыта, пока вы не откроете
+                  её кнопкой с лампочкой, — карточка не подсказывает лишнего.
+                </li>
+                <li>
+                  Свободный просмотр листает колоду или набор по порядку без
+                  оценок, SRS, прогресса и истории: стрелки листают, пробел
+                  переворачивает, <kbd>Esc</kbd> выходит.
+                </li>
+                <li>
+                  Фуригана по кнопке доступна и в изучении, и в просмотре, и в
+                  читалке; подчёркивания и пометки запоминаются и не сбрасываются
+                  при переходе между текстами.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="comfort-demo" data-comfort-demo data-furigana="off">
+                <div class="comfort-demo-head">
+                  <div>
+                    <span class="sets-demo-label">Читалка · пример</span>
+                    <span class="sets-demo-sub">фуригана и пометки</span>
+                  </div>
+                  <div class="comfort-demo-modes" role="group" aria-label="Фуригана">
+                    <button type="button" class="is-active" data-furigana-mode="off" aria-pressed="true">
+                      Скрыть
+                    </button>
+                    <button type="button" data-furigana-mode="button" aria-pressed="false">
+                      По кнопке
+                    </button>
+                    <button type="button" data-furigana-mode="always" aria-pressed="false">
+                      Всегда
+                    </button>
+                  </div>
+                </div>
+
+                <div class="comfort-demo-toolbar">
+                  <button
+                    type="button"
+                    class="comfort-toggle comfort-furigana-toggle"
+                    data-comfort-furigana-toggle
+                    aria-pressed="false"
+                    hidden
+                  >
+                    Фуригана
+                  </button>
+                  <button
+                    type="button"
+                    class="comfort-toggle is-on"
+                    data-comfort-underlines
+                    aria-pressed="true"
+                  >
+                    Подчёркивания
+                  </button>
+                  <button
+                    type="button"
+                    class="comfort-toggle is-on"
+                    data-comfort-glosses
+                    aria-pressed="true"
+                  >
+                    Пометки
+                  </button>
+                  <button
+                    type="button"
+                    class="comfort-toggle"
+                    data-comfort-mnemonic
+                    aria-pressed="false"
+                  >
+                    Мнемоника
+                  </button>
+                </div>
+
+                <p class="comfort-text" lang="ja">
+                  <span class="comfort-ruby" data-ruby="きょう">今日</span>は
+                  <span class="comfort-ruby" data-ruby="いい">いい</span>
+                  <span class="comfort-ruby is-glossed" data-ruby="てんき" data-gloss="погода">天気</span>です
+                  <span class="comfort-ruby" data-ruby="ね">ね</span>。
+                </p>
+
+                <p class="comfort-gloss" data-comfort-gloss>
+                  Пометка: <b lang="ja">天気</b> — <span data-comfort-gloss-text>погода</span>
+                </p>
+
+                <div class="comfort-mnemonic" data-comfort-mnemonic-panel hidden>
+                  <span class="comfort-mnemonic-label">Мнемоника</span>
+                  <p>水 — четыре капли вокруг струи.</p>
+                </div>
+
+                <div class="comfort-browse">
+                  <span>Свободный просмотр</span>
+                  <span><kbd>←</kbd> <kbd>→</kbd> · <kbd>Пробел</kbd> · <kbd>Esc</kbd></span>
+                  <b>прогресс не меняется</b>
+                </div>
+
+                <p class="sets-demo-hint">
+                  Фуригана работает в карточках, просмотре и читалке;
+                  подчёркивания и пометки можно скрыть в один клик.
+                </p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section section-soft" id="library" aria-labelledby="library-title">
+        <div class="wrap split">
+          <div class="feature-copy reveal">
+            <p class="kicker">05 — Библиотека и тексты</p>
+            <h2 id="library-title">Читайте японские тексты<br /><em>и делайте карточки по ходу.</em></h2>
+            <p>
+              В библиотеке хранятся ваши японские тексты с названием,
+              источником и историей. Читалка разбирает предложение на слова:
+              клик по слову показывает чтение, словарную форму, часть речи и
+              подсказку о форме в предложении. Из той же панели можно создать
+              карточку с заполненными полями и выбрать колоду. Отдельный
+              переводчик показывает текст и перевод рядом, с редактируемыми
+              пометками и подсказками по словам.
+            </p>
+
+            <ul class="check-list">
+              <li>Клик по слову в читалке открывает чтение, лемму и часть речи</li>
+              <li>Карточку можно сделать из слова или выделенной фразы; предложение уходит в заметку</li>
+              <li>Переводчик с редактируемыми пометками и словарными подсказками</li>
+              <li>Фуригана: выключена, по кнопке или всегда; переключатели подчёркиваний и пометок настраивают вид при чтении</li>
             </ul>
           </div>
 
           <div class="feature-visual reveal">
-            <div class="window-frame feature-frame">
-              <img
-                src="../assets/screens/ru/stats.png"
-                alt="Статистика Котобы: серия 20 дней, точность, цель дня, ближайшая цель и календарь активности"
-                width="1502"
-                height="1028"
-                loading="lazy"
-              />
+            <div class="reader-demo" data-reader-demo>
+              <div class="reader-sheet">
+                <div class="reader-sheet-head">
+                  <span class="reader-sheet-label">Текст · 1 предложение</span>
+                  <span class="reader-sheet-tool">Фуригана: вкл</span>
+                </div>
+                <p class="reader-text" lang="ja">
+                  <button type="button" class="reader-word" data-reader-word data-surface="今日" data-reading="きょう" data-meaning="сегодня" data-pos="существительное">今日</button>は
+                  <button type="button" class="reader-word" data-reader-word data-surface="いい" data-reading="いい" data-meaning="хороший" data-pos="прилагательное">いい</button>
+                  <button type="button" class="reader-word is-active" data-reader-word data-surface="天気" data-reading="てんき" data-meaning="погода" data-pos="существительное">天気</button>です
+                  <button type="button" class="reader-word" data-reader-word data-surface="ね" data-reading="ね" data-meaning="частица в конце предложения" data-pos="частица">ね。</button>
+                </p>
+                <p class="reader-hint">Нажмите на любое слово в предложении.</p>
+              </div>
+              <aside class="reader-panel" aria-live="polite">
+                <div class="reader-panel-top">
+                  <span class="reader-panel-label">Слово</span>
+                  <span class="reader-panel-pos" data-reader-pos>существительное</span>
+                </div>
+                <div class="reader-panel-word" data-reader-surface>天気</div>
+                <div class="reader-panel-reading" data-reader-reading>てんき</div>
+                <div class="reader-panel-meaning" data-reader-meaning>погода</div>
+                <button type="button" class="btn btn-quiet btn-small reader-card-btn" data-reader-card>
+                  Создать карточку из этого слова
+                </button>
+                <p class="reader-created" data-reader-created hidden></p>
+              </aside>
             </div>
-            <p class="hand-note note-stats">маленькие шаги складываются в путь</p>
+            <p class="hand-note note-library">клик по слову — карточка уже наполовину заполнена</p>
           </div>
         </div>
       </section>
@@ -479,22 +1520,25 @@
       <section class="section data-section" id="data" aria-labelledby="data-title">
         <div class="wrap">
           <div class="center-intro reveal">
-            <p class="kicker">07 · Ваши данные</p>
-            <h2 id="data-title">Спокойствие —<br /><em>это порядок.</em></h2>
+            <p class="kicker">06 — Импорт, экспорт и резервные копии</p>
+            <h2 id="data-title">Переносите карточки,<br /><em>храните копии.</em></h2>
             <p>
-              Котоба хранит всё в обычных JSON-файлах на вашем компьютере.
-              Резервные копии можно делать вручную или по расписанию, а если файл
-              повредился — приложение предложит восстановиться и не станет молча
-              заменять данные.
+              Котоба импортирует CSV и TSV или таблицу, скопированную из Excel
+              или Google Sheets. Добавьте один или несколько файлов, вставьте
+              таблицу, выберите кодировку и разделитель (или доверьте
+              определение приложению), сопоставьте колонки автоматически или
+              вручную, заполните пропущенные чтения и формы по встроенному
+              словарю, проверьте предупреждения и дубликаты с действиями
+              «пропустить / обновить / добавить», а затем примените импорт.
             </p>
           </div>
 
           <div class="data-grid">
             <div class="data-visual reveal">
-              <div class="window-frame feature-frame">
+              <div class="window-frame feature-frame tilt-frame" data-tilt>
                 <img
                   src="../assets/screens/ru/import.png"
-                  alt="Окно импорта резервной копии: две колоды, три карточки, режимы замены и добавления"
+                  alt="Окно импорта резервной копии: две колоды, три карточки, замена и объединение"
                   width="1502"
                   height="1028"
                   loading="lazy"
@@ -504,14 +1548,14 @@
             </div>
 
             <div class="data-copy reveal">
-              <article class="backup-card">
+              <article class="backup-card tilt-frame" data-tilt>
                 <div class="backup-card-head">
                   <span class="backup-dot"></span>
-                  <span>Резервное копирование</span>
+                  <span>Резервная копия</span>
                 </div>
                 <div class="backup-row">
                   <span>Расписание</span>
-                  <b>Раз в день</b>
+                  <b>Ежедневно</b>
                 </div>
                 <div class="backup-row">
                   <span>Хранится</span>
@@ -522,28 +1566,57 @@
                   <b>2 колоды · 3 карточки</b>
                 </div>
                 <div class="backup-file">
-                  <span>kotoba-auto-2026-11-10.json</span>
+                  <span>kotoba-auto-2026-12-23.json</span>
                   <span>✓</span>
                 </div>
               </article>
 
               <ul class="check-list check-list--data">
-                <li>Проверка резервной копии перед импортом</li>
-                <li>Восстановление из <code>.bak</code>, если файл повреждён</li>
-                <li>Один экземпляр приложения — без борьбы за файлы</li>
-                <li>Прогресс пишется аккуратно, без лишней нагрузки</li>
+                <li>Экспорт CSV: одна колода или все карточки, UTF-8 с BOM, колонки импортируются обратно</li>
+                <li>Файлы переноса колоды <code>.kotoba-deck.json</code>: предпросмотр шаблонов, выбор карточек, импорт в новую или существующую колоду</li>
+                <li>Полный экспорт и импорт JSON-копии; автоматические копии при закрытии, ежедневно или раз в два-три дня — хранятся последние 7 копий</li>
+                <li>Перед импортом сохраняется страховочная копия, а сам импорт можно отменить из уведомления</li>
+                <li>Если файл данных повреждён, Котоба откладывает его в сторону, пробует <code>.bak</code> и предлагает восстановление, а не перезаписывает данные молча</li>
+                <li>Статус сохранения виден в заголовке окна; повторный запуск открывает существующее окно, а не вторую копию</li>
               </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="section details-section" id="details" aria-labelledby="details-title">
+      <section class="section" id="progress" aria-labelledby="progress-title">
         <div class="wrap">
-          <div class="center-intro reveal">
-            <p class="kicker">08 · Мелочи</p>
-            <h2 id="details-title">То, что делает<br /><em>учёбу удобной.</em></h2>
-            <p>Небольшие детали, которые помогают заниматься каждый день.</p>
+          <div class="split split-reverse">
+            <div class="feature-copy reveal">
+              <p class="kicker">07 — Прогресс и настройки</p>
+              <h2 id="progress-title">Понятные цифры<br /><em>и настройки, которые не мешают.</em></h2>
+              <p>
+                Статистика показывает серию, точность, график активности за 14
+                дней, прогресс по колодам и отдельные результаты чтения, письма
+                и ввода. Можно задать дневную цель по повторениям или минутам,
+                длинные цели по повторениям, выученным карточкам и дням подряд, а
+                также лимиты, порядок и режим изучения для каждой колоды.
+              </p>
+
+              <ul class="check-list">
+                <li>Дневная цель по повторениям или минутам и длинные цели</li>
+                <li>График активности за 14 дней, точность и разбивка чтение / письмо / ввод</li>
+                <li>Лимиты новых карточек и повторений, порядок и режим для каждой колоды</li>
+              </ul>
+            </div>
+
+            <div class="feature-visual reveal">
+              <div class="window-frame feature-frame tilt-frame" data-tilt>
+                <img
+                  src="../assets/screens/ru/stats.png"
+                  alt="Статистика Котобы: серия, точность, дневная цель, следующая цель и календарь активности"
+                  width="1502"
+                  height="1028"
+                  loading="lazy"
+                />
+              </div>
+              <p class="hand-note note-stats">прогресс показан фактами, а не давлением</p>
+            </div>
           </div>
 
           <div class="details-grid">
@@ -554,19 +1627,12 @@
                   <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
                 </svg>
               </span>
-              <h3>Темы</h3>
-              <p>Светлая, тёмная или системная — на ваш выбор.</p>
-            </article>
-
-            <article class="detail reveal">
-              <span class="detail-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" />
-                </svg>
-              </span>
-              <h3>Русский и английский</h3>
-              <p>Интерфейс переключается в настройках.</p>
+              <h3>Темы и языки</h3>
+              <p>
+                Светлая, тёмная или системная тема; интерфейс на английском,
+                русском и испанском; сворачиваемая боковая панель, чтобы
+                освободить место для карточек.
+              </p>
             </article>
 
             <article class="detail reveal">
@@ -576,30 +1642,12 @@
                   <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
                 </svg>
               </span>
-              <h3>Озвучка</h3>
-              <p>Японский текст читается системным голосом.</p>
-            </article>
-
-            <article class="detail reveal">
-              <span class="detail-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                  <path d="M3 9h18M9 9v11M15 9v11" />
-                </svg>
-              </span>
-              <h3>CSV и TSV</h3>
-              <p>Карточки из таблицы — без ручного переноса.</p>
-            </article>
-
-            <article class="detail reveal">
-              <span class="detail-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <rect x="2" y="6" width="20" height="12" rx="2" />
-                  <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h2M11 14h2M15 14h2" />
-                </svg>
-              </span>
-              <h3>Горячие клавиши</h3>
-              <p><kbd>Space</kbd>, <kbd>1</kbd>–<kbd>4</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Esc</kbd>.</p>
+              <h3>Произношение</h3>
+              <p>
+                Кнопка динамика озвучивает японский текст системным голосом
+                (<code>ja-JP</code>). Если японского голоса нет, приложение
+                показывает подсказку, а не читает чужим голосом.
+              </p>
             </article>
 
             <article class="detail reveal">
@@ -610,32 +1658,74 @@
                 </svg>
               </span>
               <h3>Обновления</h3>
-              <p>Проверка при запуске и из настроек. Без автозагрузки.</p>
+              <p>
+                Котоба проверяет GitHub Releases при запуске и в настройках и
+                показывает ссылку на страницу релиза, если есть новая версия.
+                Ничего не скачивается и не устанавливается автоматически.
+              </p>
             </article>
 
             <article class="detail reveal">
               <span class="detail-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.2-3 4" />
-                  <path d="M12 17h.01" />
+                  <path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5" />
                 </svg>
               </span>
-              <h3>Помощь</h3>
-              <p>Девять пошаговых руководств — от каны до резервных копий.</p>
+              <h3>Справка и клавиши</h3>
+              <p>
+                Пошаговые руководства по установке, озвучке, резервным копиям,
+                импорту CSV, кане, кандзи, шаблонам, формам, режимам, библиотеке
+                и проблемным карточкам. Клавиши: <kbd>Space</kbd>, <kbd>1</kbd>–<kbd>4</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Esc</kbd>.
+              </p>
             </article>
 
-            <article class="detail reveal">
-              <span class="detail-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <circle cx="12" cy="12" r="8" />
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-                </svg>
-              </span>
-              <h3>Свои цели</h3>
-              <p>Повторения, минуты, серия дней и личные ориентиры.</p>
-            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section about-section" id="about" aria-labelledby="about-title">
+        <div class="wrap">
+          <div class="about-head reveal">
+            <p class="kicker">08 — Как сделана Котоба</p>
+            <h2 id="about-title">Привет!<br /><em>Меня зовут Константин.</em></h2>
+          </div>
+
+          <div class="letter reveal">
+            <p class="letter-lead">
+              Я придумал этот проект в первую очередь для себя: я очень люблю
+              Японию, хочу узнать её ближе, в том числе через изучение языка. Но
+              также, начиная всё это, я хотел разобраться в том, что я могу
+              сделать с этими новыми инструментами ИИ. Могу ли я сделать
+              что-то, о чём недавно только мечтал?
+            </p>
+            <p>
+              Не успел я моргнуть, а проект уже оброс архитектурными
+              принципами, бэклогом, правилами и ограничениями. Как-то незаметно
+              в нём появились более 1000 автотестов. Я старался применить в нём
+              все те принципы цикла разработки, которые ежедневно применяю с
+              живыми людьми в реальной жизни, в своей команде. Мне кажется, это
+              дало свои плоды. Ощущение потери контроля над проектом возникало
+              у меня всего пару раз.
+            </p>
+            <p>
+              Выложу карты на стол: я совершенно не умею программировать на JS,
+              я плохо разбираюсь в стилях и никогда не делал десктопных
+              приложений. При этом я прекрасно умею формулировать требования и
+              добиваться их выполнения. Исходя из этого вы можете прекрасно
+              представить, как происходила «разработка» этого проекта. Не
+              исключаю, что после всего модель меня тихо ненавидит, но пока не
+              подаёт вида.
+            </p>
+            <p>
+              Я буду искренне рад любому вашему участию в жизни моего проекта —
+              каждый отзыв, предложение об улучшении или просто доброе слово
+              будут для меня маленькой наградой и стимулом идти дальше. И я
+              буду просто счастлив, если пойму, что это приложение помогает
+              кому-то ещё.
+            </p>
+            <p class="letter-sign">
+              С наилучшими пожеланиями,<br />Константин.
+            </p>
           </div>
         </div>
       </section>
@@ -644,10 +1734,12 @@
         <div class="wrap interlude-inner reveal">
           <span class="interlude-seal" aria-hidden="true">言</span>
           <p class="hand-quote">
-            Утром — десять карточек за чашкой чая. Вечером — ошибки, которые стоит
-            повторить. Между ними — обычная жизнь.
+            Локальные файлы. Учёба офлайн. Без аккаунта.
           </p>
-          <p class="interlude-sub">Котоба не просит внимания. Она ждёт, когда вы вернётесь.</p>
+          <p class="interlude-sub">
+            Котоба обращается к GitHub Releases только для проверки обновлений.
+            Больше сеть не нужна.
+          </p>
         </div>
       </section>
 
@@ -656,9 +1748,10 @@
           <div class="download-card reveal">
             <img src="../assets/icon.png" alt="" width="78" height="78" class="download-icon" />
             <p class="kicker">Скачать</p>
-            <h2 id="download-title">Попробуйте Котобу <em>сегодня.</em></h2>
+            <h2 id="download-title">Скачать Котобу<br /><em>для Windows.</em></h2>
             <p class="download-lead">
-              Бесплатно, офлайн, без аккаунта. Установщик для Windows x64.
+              Установщик для Windows 10/11 x64. Бесплатно и открыто под MIT.
+              Работает офлайн; аккаунт не нужен.
             </p>
 
             <div class="download-actions">
@@ -674,9 +1767,9 @@
               </a>
             </div>
 
-            <p class="download-meta">Windows 10/11 · x64 · Kotoba-Setup-1.11.1.exe</p>
+            <p class="download-meta">Windows 10/11 · x64 · Kotoba-Setup-1.16.2.exe</p>
             <p class="download-note">
-              Установщик не подписан — Windows SmartScreen может показать
+              Установщик не подписан, поэтому Windows SmartScreen может показать
               предупреждение. Данные и настройки сохраняются при обновлении.
             </p>
 
@@ -708,11 +1801,12 @@
         <a class="to-top" href="#top">Наверх <span aria-hidden="true">↑</span></a>
 
         <p class="footer-note">
-          Сделано для спокойной учёбы. Шрифты Klee One и Caveat — SIL OFL 1.1.
+          Личный проект. Шрифты Klee One и Caveat — SIL OFL 1.1.
+          Словарный контент — CC BY-SA 4.0, где указано.
         </p>
       </div>
     </footer>
 
-    <script src="../assets/landing.js?v=1.8.0-8" defer></script>
+    <script src="../assets/landing.js?v=1.16.2-1" defer></script>
   </body>
 </html>

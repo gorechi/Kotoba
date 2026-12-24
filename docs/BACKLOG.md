@@ -1,892 +1,850 @@
-# Бэклог Котобы
+# Kotoba backlog
 
-Рабочий документ для обсуждения и приоритизации. Здесь фиксируем не только «что сделать», но и решения: что берём в работу, что откладываем и что сознательно не делаем.
+A working document for discussion and prioritization. Here we record not only “what to do” but also decisions: what we take on, what we postpone, and what we consciously decide not to do.
 
-- **Обновлено:** 2026-12-23
-- **Текущая версия:** 1.16.2
-- **Источники:** `docs/IMPROVEMENTS.md`, обсуждение фич, анализ похожих приложений и внешнее ревью.
+- **Updated:** 2026-12-23
+- **Current version:** 1.16.2
+- **Sources:** feature discussions, analysis of similar apps, and external review.
 
-Статусы:
+Statuses:
 
-- `ready` — можно брать в работу;
-- `explore` — нужен прототип или уточнение;
-- `later` — глубокий бэклог, не сейчас;
-- `limb` — лимб: не делаем; место вне дорожной карты, пустота и забытье.
+- `ready` — can be taken into work;
+- `explore` — needs a prototype or clarification;
+- `later` — deep backlog, not now;
+- `limb` — limbo: not doing; a place outside the roadmap, emptiness, and oblivion.
 
-- **Сейчас в работе:** нет активной ветки. Версия 1.16.2: продвинутый импорт CSV/TSV и колод JSON, обзор кандзи без карточек, свободный просмотр, экспорт карточек в CSV, полное восстановление незавершённой сессии, изучение слов с кандзи из просмотра и строки колоды, тултипы в стиле приложения.
+- **Currently in progress:** no active branch. Version 1.16.2: advanced CSV/TSV and deck JSON import, kanji-without-cards overview, free browse, CSV card export, full unfinished-session restore, studying words with kanji from preview and the deck row, app-style tooltips.
 
 ---
 
-## Оперативный бэклог
+## Active backlog
 
-Разделы идут в порядке приоритета: сначала то, что даёт больше ценности и новизны, затем косметика. Зависимые тикеты стоят после своих предпосылок. Номера — стабильные идентификаторы, а не порядок.
-
-
-### 56. Фуригана только для незнакомых кандзи `furigana-known-only`
-
-Сейчас `Settings.furigana` имеет три режима: `off`, `button`, `always`. В режиме `always` чтение показывается над всеми кандзи, даже над теми, которые пользователь уже знает. Хочется мягкого переключателя, чтобы подсказки постепенно исчезали по мере изучения знаков.
-
-- **Статус:** `ready`.
-- **Зависит от:** `furigana`, `known-characters` и карты каны в `main`.
-- **Сложность:** S–M.
-- **Решение:** в оперативный. Пользователь хочет именно переключатель в настройках: постепенное уменьшение подсказок — хороший спокойный стимул.
-- **Сейчас:**
-  - `FuriganaText` и `buildFurigana` показывают чтение над всеми кандзи текста/слова;
-  - `Settings.furigana` переключается между `off`, `button`, `always`;
-  - `known-characters.ts` уже умеет собирать индекс изученных знаков (`buildKnownCharacterIndex`, `isCharacterKnown`) — тот же признак «знак изучен», что используется в «Словах из знакомых символов»;
-  - в настройках нет отдельного переключателя «только для незнакомых».
-- **Что сделать:**
-  - добавить в настройки отдельный булев переключатель (необязательное поле `Settings`, по умолчанию `false`), например «Показывать фуригану только над незнакомыми кандзи»;
-  - при включённом переключателе показывать чтение только над теми кандзи/сегментами, среди которых есть хотя бы один неизученный знак; над изученными кандзи чтение не рисовать;
-  - использовать `buildKnownCharacterIndex(data.cards, now)` и `isCharacterKnown`; пересчитывать индекс при изменении коллекции/изучении карточек, чтобы подсказки исчезали сразу после того, как знак стал изученным;
-  - поддержать правило в `FuriganaText` и в отрисовке токенов читалки/перевода, сохранив неизменным `textContent` и смещения выделения;
-  - переключатель должен работать поверх выбранного режима `off`/`button`/`always`; при `off` он не включает фуригану сам, а лишь задаёт фильтр для случаев, когда фуригана должна показываться.
-- **Что учесть:**
-  - не менять данные карточек и не удалять чтения — это только отображение;
-  - по умолчанию поведение полностью прежнее;
-  - «знакомый» кандзи — тот же критерий, что в `known-characters` (карточка кандзи зелёная на карте каны), не придумывать второй список «знакомых»;
-  - для слова из нескольких кандзи, где часть знакома, часть нет, чтение должно оставаться там, где оно нужно; для фуриганы над отдельными сегментами скрывать только полностью знакомые сегменты;
-  - кана и служебные знаки не затрагивать;
-  - проверить карточки в изучении, `CardPreview`, читалку и перевод; добавить локали `ru`, `en`, `es`.
-- **Критерий готовности:**
-  - при выключенном переключателе всё работает как раньше;
-  - при включённом над изученными кандзи фуриганы нет, над незнакомыми — есть;
-  - после изучения кандзи его подсказка исчезает без ручного сброса;
-  - настройка сохраняется и не ломает импорт/бэкап старых данных.
-
-### 60. Режим проверки слова: чтение или значение `word-study-focus`
-
-**Источник:** статья «Как учить кандзи в составе слов» (prostonihongo.ru): чтение, значение и воспроизведение слова — разные навыки, и одна оценка не должна скрывать, что именно забыто.
-
-Сейчас слово-подобная карточка в изучении показывает написание, а оценка одна: непонятно, проверялось чтение или смысл. Полезно менять фокус проверки, не создавая отдельных карточек и отдельного прогресса.
-
-- **Статус:** `ready`.
-- **Зависит от:** существующих шаблонов «Слово»/«Глагол»/«Прилагательное», `Session` и логики проверки ответа; новых хранимых связей не требует.
-- **Сложность:** S–M.
-- **Решение:** в оперативный. Идея из статьи, пользователь подтвердил, что её стоит занести.
-- **Сейчас:**
-  - в режиме чтения слово показывается целиком, на обороте сразу чтение и значение, оценка одна;
-  - «значение → слово» уже есть в режиме письма;
-  - выбор фокуса проверки для сессии или карточки отсутствует.
-- **Что сделать:**
-  - добавить для слово-подобных карточек выбор фокуса: «Чтение» (вспомнить, как читается), «Значение» (вспомнить смысл), «Смешанно» (как сейчас);
-  - фокус задаётся на сессию и при необходимости может переопределяться для отдельной карточки — решение уточнить при проработке, не усложнять;
-  - одна карточка и один общий SRS-прогресс: фокус меняет только лицевую сторону/подсказку и то, что проверяется;
-  - в фокусе «Чтение» на обороте показывать значение и заметку, в «Значении» — чтение как справку;
-  - по умолчанию — «Смешанно» и прежнее поведение; для кандзи, фраз и каны пока ничего не менять.
-- **Что учесть:**
-  - не плодить отдельные SRS-прогрессы, копии карточек и note types;
-  - ответ по-прежнему обновляет прогресс той же карточки;
-  - фокус — не часть карточки: не менять шаблон, поля и данные при импорте/бэкапе;
-  - переключение фокуса не сбрасывает и не портит накопленный прогресс;
-  - поддержать `ru`, `en`, `es` и не ломать клавиатурную навигацию в сессии.
-- **Критерий готовности:**
-  - в изучении слова доступны режимы «Чтение», «Значение» и «Смешанно»;
-  - в «Чтении» проверяется чтение, в «Значении» — смысл, на обороте видна нужная справка;
-  - SRS-прогресс остаётся одним для карточки, переключение режима его не сбрасывает;
-  - по умолчанию поведение прежнее, данные и бэкапы старых версий не ломаются.
-
-### 4. Пропорция новых и повторений `new-review-ratio`
-
-Задавать, сколько новых карточек и повторений попадает в одну сессию. Например, 5 новых + 15 повторений.
-
-- **Решение:** в оперативный, как настройка сессии.
-- **Статус:** `ready`.
-- **Сложность:** S.
-- **Что учесть:**
-  - размер сессии уже есть, нужен только сплит по типам;
-  - если доступных новых меньше, освободившееся место занимают повторения;
-  - настройка должна работать вместе с порядком отображения.
-
-### 5. Отложить сложную карточку `defer-card`
-
-Кнопка «Не сейчас» или «На завтра»: карточка уходит из текущей сессии до следующего дня без штрафа SRS.
-
-- **Решение:** в оперативный.
-- **Статус:** `ready`.
-- **Сложность:** S.
-- **Что учесть:**
-  - не путать с оценкой «Снова»: она пересчитывает интервал, а defer просто откладывает;
-  - отложенная карточка не должна считаться ошибкой;
-  - нужна возможность увидеть отложенные карточки в списке.
-
-### 7. Массовое редактирование полей `bulk-edit`
-
-Менять теги, JLPT и частоту у выбранных карточек.
-
-- **Решение:** оперативный.
-- **Статус:** `ready`.
-- **Сложность:** M.
-- **Что учесть:**
-  - массовый выбор в браузере уже есть — остаётся панель действий;
-  - операции: добавить/убрать тег, выставить JLPT, изменить частоту, приостановить/вернуть;
-  - предпросмотр «будет изменено N карточек» перед применением;
-  - защищённые карточки встроенных колод не редактируем;
-  - отмена последней массовой операции была бы очень кстати.
-
-### 9. Полная навигация с клавиатуры `keyboard-nav`
-
-Управление приложением без мыши, не только в сессии и палитре.
-
-- **Решение:** в оперативный, полезно тем, кто работает на ноутбуке.
-- **Статус:** `ready`.
-- **Сложность:** M.
-- **Что учесть:**
-  - сейчас есть горячие клавиши в сессии, палитра команд и экран со списком сокращений;
-  - добавить переходы между экранами, работу со списками и браузером карточек;
-  - выделение карточек с клавиатуры для массовых действий;
-  - видимый фокус на всех интерактивных элементах;
-  - конфликты с полями ввода и с IME при японском вводе;
-  - новые клавиши дописывать в существующий экран сокращений.
-
-### 12. Статистика по карточкам и колодам `card-deck-stats`
-
-Сейчас статистика показывает общий прогресс и разрезы по дням, а по колоде — только «выучено / всего». Нужен более подробный разбор: что происходит в конкретной колоде и с конкретной карточкой.
-
-- **Статус:** `explore`.
-- **Сложность:** M.
-- **Решение:** в оперативный, но сначала уточнить набор метрик и что из этого реально есть в данных.
-- **Что уже есть:**
-  - общая статистика, heatmap, сила памяти, серия, рекорды и прогноз;
-  - по колоде — только `learned / total`.
-- **Что добавить:**
-  - по колоде: новые, к повторению, выученные, средний интервал, ошибки, последняя активность;
-  - по карточке: статус, число повторений, ошибки, ease, интервал, дата следующего повторения, последний ответ и последняя ошибка;
-  - переход из строки колоды в «Карточки» с этими метриками, сортировкой и фильтром.
-- **Что учесть:**
-  - в `SrsState` уже есть `reps`, `lapses`, `interval`, `ease`, `due`, `lastReviewed`, `lastMistakeAt`; отдельных счётчиков правильных/неправильных ответов и времени по карточке нет — для точности и времени нужна новая телеметрия или честное «этих данных пока нет»;
-  - `history` хранится по дням, без разреза по колодам, поэтому точность и время по конкретной колоде сейчас не выводятся; либо добавлять per-deck учёт, либо не обещать эти метрики;
-  - не превращать страницу в дашборд ради дашборда: главное — помочь найти проблемные колоды и карточки;
-  - не дублировать браузер карточек: статистика должна вести в него, а не заменять;
-  - всё считается локально, без сети.
-
-### 31. Detail-слой JMdict и автозаполнение `jmdict-detail-autofill`
-
-Phase 4: постатейные значения, senses, примеры и связи, автозаполнение перевода. Отдельная большая фича после того, как текущий core проверен на практике.
-
-- **Статус:** `explore`.
-- **Зависит от:** `pos-dictionary` (в `main`) (сначала тестирование core).
-- **Сложность:** L.
-- **Решение:** в оперативный, но не начинать до тестирования core и замера покрытия языков.
-- **Что учесть:**
-  - 256 JSON-портий по ID статьи, грузить только при открытии карточки или просмотра;
-  - английский источник уже зафиксирован; для ru/es нужны `jmdict-rus` и `jmdict-spa`, проверка покрытия и совместимости ID;
-  - лицензия CC BY-SA 4.0, атрибуция и share-alike;
-  - решить по замеру: хранить только глоссы или senses целиком;
-  - не выбирать значение молча: несколько senses показывать списком;
-  - fallback при отсутствии перевода на выбранном языке;
-  - не грузить detail в списках, статистике и изучении;
-  - автозаполнение значения — подсказка, карточка остаётся редактируемой;
-  - технические детали — в `src/lib/analysis/pos-dictionary.ts` и `scripts/build-pos-dictionary.mjs`.
-- **Критерий готовности:**
-  - открытие карточки `はし` показывает несколько значений для выбора;
-  - списки и изучение не грузят detail;
-  - язык выбирается по локали или явной настройке.
+Sections are ordered by priority: first what gives more value and novelty, then cosmetics. Dependent tickets sit after their prerequisites. Numbers are stable identifiers, not order.
 
 
-### 26. Мягко предлагать шаблон для «Слова» `word-template-hint`
+### 56. Furigana for unknown kanji only `furigana-known-only`
 
-Проверка шаблона сейчас работает только для «Глагол/Прилагательное/Кандзи». Если в «Слове» явный глагол, показать спокойное предложение сменить шаблон, не блокируя сохранение.
+Currently `Settings.furigana` has three modes: `off`, `button`, `always`. In `always` mode, readings are shown above all kanji, even those the user already knows. We want a soft toggle so hints gradually disappear as characters are learned.
 
-- **Статус:** `ready`.
-- **Зависит от:** `pos-dictionary` (в `main`).
-- **Сложность:** S.
-- **Решение:** в оперативный.
-- **Что учесть:**
-  - не переключать шаблон автоматически;
-  - не предлагать для неоднозначных слов без списка (`勉強` — существительное и глагол);
-  - не предлагать для `other` и частиц;
-  - не дублировать существующее предупреждение в глагольном и прилагательном шаблоне;
-  - подсказка тихая и исчезает при смене шаблона.
-- **Критерий готовности:**
-  - `食べる` в «Слове» получает предложение «Глагол»;
-  - `赤` в «Слове» остаётся без предложения.
+- **Status:** `ready`.
+- **Depends on:** `furigana`, `known-characters`, and the kana map in `main`.
+- **Complexity:** S–M.
+- **Decision:** active backlog. The user wants exactly this toggle in settings: gradually reducing hints is a good calm incentive.
+- **Currently:**
+  - `FuriganaText` and `buildFurigana` show readings above all kanji of a text/word;
+  - `Settings.furigana` switches between `off`, `button`, `always`;
+  - `known-characters.ts` already builds the known-character index (`buildKnownCharacterIndex`, `isCharacterKnown`) — the same “character is learned” criterion used in “Known characters”;
+  - there is no separate “unknown only” toggle in settings.
+- **What to do:**
+  - add a separate boolean toggle in settings (an optional `Settings` field, default `false`), for example “Show furigana only above unknown kanji”;
+  - when the toggle is enabled, show readings only above those kanji/segments that contain at least one unlearned character; do not draw readings above learned kanji;
+  - use `buildKnownCharacterIndex(data.cards, now)` and `isCharacterKnown`; recalculate the index when the collection or card learning changes so hints disappear immediately after a character becomes learned;
+  - support the rule in `FuriganaText` and in token rendering in the reader/translation, keeping `textContent` and selection offsets unchanged;
+  - the toggle must work on top of the selected `off`/`button`/`always` mode; in `off` it does not enable furigana by itself, only sets a filter for cases where furigana should be shown.
+- **What to consider:**
+  - do not change card data or remove readings — this is display only;
+  - by default behaviour is completely unchanged;
+  - a “known” kanji uses the same criterion as in `known-characters` (the kanji card is green on the kana map); do not invent a second list of “known” characters;
+  - for a word with several kanji where some are known and some are not, the reading should stay where it is needed; for furigana over individual segments, hide only fully known segments;
+  - do not touch kana and service signs;
+  - check cards in study, `CardPreview`, the reader, and translation.
+- **Acceptance criteria:**
+  - with the toggle off, everything works as before;
+  - with it on, there is no furigana above learned kanji and there is above unknown kanji;
+  - after learning a kanji, its hint disappears without a manual reset;
+  - the setting persists and does not break import/backup of old data.
 
-### 29. Показывать пометки слова `word-flags`
+### 60. Word study focus: reading or meaning `word-study-focus`
 
-Использовать уже собранные в core признаки: `common`, `usuallyKana`, `arch`, `rare`, `col`, `sl`, `vulg`, `obs`, `dated`, `hist`, `hon`, `pol`, `derog`, `net-sl`, `joc`, `poem`, переходность.
+**Source:** article “How to learn kanji as part of words” (prostonihongo.ru): reading, meaning, and reproduction of a word are different skills, and one rating should not hide what exactly was forgotten.
 
-- **Статус:** `ready`.
-- **Зависит от:** `pos-dictionary` (в `main`).
-- **Сложность:** S.
-- **Решение:** в оперативный.
-- **Что учесть:**
-  - локализовать пометки на ru/en/es;
-  - «устаревшее» и «редкое» — спокойная подпись, не ошибка;
-  - `usuallyKana` показывать как «обычно пишется каной», не переписывать слово;
-  - переходность показывать у глаголов, не ломая генерацию форм;
-  - показывать пометки в той же подсказке, что #19, не делать отдельный экран;
-  - не показывать все пометки сразу: только важные для карточки.
-- **Критерий готовности:**
-  - у `うららか` видно «обычно каной»;
-  - у `食べる` видно «переходный»;
-  - у `あした` видно «частотное».
+Currently a word-like card in study shows the spelling, and there is one rating: it is unclear whether reading or meaning was tested. It is useful to change the focus of the check without creating separate cards and separate progress.
 
-### 30. Фильтр по части речи в браузере карточек `pos-filter`
+- **Status:** `ready`.
+- **Depends on:** existing “Word”/“Verb”/“Adjective” templates, `Session`, and answer-check logic; requires no new stored links.
+- **Complexity:** S–M.
+- **Decision:** active backlog. The idea comes from the article; the user confirmed it is worth adding.
+- **Currently:**
+  - in reading mode the word is shown in full, and the back side immediately shows the reading and meaning; there is one rating;
+  - “meaning → word” already exists in writing mode;
+  - there is no choice of study focus for a session or card.
+- **What to do:**
+  - add a focus choice for word-like cards: “Reading” (remember how it is read), “Meaning” (remember what it means), “Mixed” (as now);
+  - the focus is set for a session and, if needed, can be overridden for an individual card — settle the detail during design, do not overcomplicate;
+  - one card and one shared SRS progress: focus only changes the front side/hint and what is checked;
+  - in “Reading” focus, show meaning and note on the back; in “Meaning”, show reading as a reference;
+  - default — “Mixed” and previous behaviour; do not change anything for kanji, phrases, and kana yet.
+- **What to consider:**
+  - do not create separate SRS progress, card copies, or note types;
+  - an answer still updates the progress of the same card;
+  - focus is not part of the card: do not change the template, fields, and data on import/backup;
+  - switching focus does not reset or corrupt accumulated progress;
+  - support `ru`, `en`, `es` and do not break keyboard navigation in the session.
+- **Acceptance criteria:**
+  - “Reading”, “Meaning”, and “Mixed” modes are available when studying a word;
+  - in “Reading” the reading is checked, in “Meaning” the meaning, and the appropriate reference is visible on the back;
+  - SRS progress stays single for the card, and switching modes does not reset it;
+  - by default behaviour is unchanged, and old-version data and backups do not break.
 
-Добавить фильтр «существительное / глагол / прилагательное / наречие / другое» и, возможно, бейдж части речи в строке карточки.
+### 4. New/review ratio `new-review-ratio`
 
-- **Статус:** `explore`.
-- **Зависит от:** `pos-dictionary` (в `main`).
-- **Сложность:** M.
-- **Решение:** в оперативный, но сначала прототип на большой базе.
-- **Что учесть:**
-  - не блокировать список на время загрузки словаря;
-  - кэшировать часть речи по `front` или `card.id`;
-  - неоднозначные и неизвестные слова — отдельной группой;
-  - не дублировать существующий фильтр по шаблону;
-  - не менять данные карточек.
-- **Критерий готовности:**
-  - фильтр работает на большой базе без заметных зависаний;
-  - неизвестные слова не теряются.
+Set how many new cards and reviews go into one session. For example, 5 new + 15 reviews.
+
+- **Decision:** active backlog, as a session setting.
+- **Status:** `ready`.
+- **Complexity:** S.
+- **What to consider:**
+  - session size already exists; only a split by type is needed;
+  - if fewer new cards are available, reviews fill the remaining space;
+  - the setting should work together with display order.
+
+### 5. Defer a hard card `defer-card`
+
+A “Not now” or “Tomorrow” button: the card leaves the current session until the next day without an SRS penalty.
+
+- **Decision:** active backlog.
+- **Status:** `ready`.
+- **Complexity:** S.
+- **What to consider:**
+  - do not confuse it with the “Again” rating: it recalculates the interval, while defer simply postpones;
+  - a deferred card must not count as a mistake;
+  - there should be a way to see deferred cards in the list.
+
+### 7. Bulk field editing `bulk-edit`
+
+Change tags, JLPT, and frequency for selected cards.
+
+- **Decision:** active backlog.
+- **Status:** `ready`.
+- **Complexity:** M.
+- **What to consider:**
+  - bulk selection in the browser already exists — only an actions panel is needed;
+  - operations: add/remove a tag, set JLPT, change frequency, suspend/restore;
+  - a “N cards will be changed” preview before applying;
+  - do not edit protected built-in deck cards;
+  - undo of the last bulk operation would be very welcome.
+
+### 9. Full keyboard navigation `keyboard-nav`
+
+Control the app without a mouse, not only in the session and command palette.
+
+- **Decision:** active backlog; useful for people working on a laptop.
+- **Status:** `ready`.
+- **Complexity:** M.
+- **What to consider:**
+  - hotkeys in the session, the command palette, and the shortcuts screen already exist;
+  - add transitions between screens and work with lists and the card browser;
+  - keyboard selection of cards for bulk actions;
+  - visible focus on all interactive elements;
+  - conflicts with input fields and with IME during Japanese input;
+  - add new keys to the existing shortcuts screen.
+
+### 12. Card and deck statistics `card-deck-stats`
+
+Currently statistics show overall progress and breakdowns by day, and for a deck — only “learned / total”. We need a more detailed analysis: what happens in a specific deck and with a specific card.
+
+- **Status:** `explore`.
+- **Complexity:** M.
+- **Decision:** active backlog, but first clarify the metric set and what of it actually exists in the data.
+- **What already exists:**
+  - overall statistics, heatmap, memory strength, streak, records, and forecast;
+  - for a deck — only `learned / total`.
+- **What to add:**
+  - per deck: new, due, learned, average interval, mistakes, last activity;
+  - per card: status, review count, mistakes, ease, interval, next review date, last answer, and last mistake;
+  - navigation from a deck row to “Cards” with these metrics, sorting, and filtering.
+- **What to consider:**
+  - `SrsState` already has `reps`, `lapses`, `interval`, `ease`, `due`, `lastReviewed`, `lastMistakeAt`; separate counters for correct/incorrect answers and time per card do not exist — accuracy and time need new telemetry or an honest “we do not have this data yet”;
+  - `history` is stored by day, without a per-deck breakdown, so accuracy and time for a specific deck are not available now; either add per-deck accounting or do not promise these metrics;
+  - do not turn the page into a dashboard for the sake of a dashboard: the main thing is to help find problematic decks and cards;
+  - do not duplicate the card browser: statistics should lead into it, not replace it;
+  - everything is calculated locally, without a network.
+
+### 31. JMdict detail layer and autofill `jmdict-detail-autofill`
+
+Phase 4: entry-level meanings, senses, examples and links, translation autofill. A separate large feature after the current core is tested in practice.
+
+- **Status:** `explore`.
+- **Depends on:** `pos-dictionary` (in `main`) (test the core first).
+- **Complexity:** L.
+- **Decision:** active backlog, but do not start until the core is tested.
+- **What to consider:**
+  - 256 JSON partitions by entry ID, loaded only when opening a card or preview;
+  - license CC BY-SA 4.0, attribution, and share-alike;
+  - decide based on measurement: store only glosses or full senses;
+  - do not choose a meaning silently: show several senses as a list;
+  - do not load detail in lists, statistics, and study;
+  - meaning autofill is a hint, the card remains editable;
+  - technical details are in `src/lib/analysis/pos-dictionary.ts` and `scripts/build-pos-dictionary.mjs`.
+- **Acceptance criteria:**
+  - opening the `はし` card shows several meanings to choose from;
+  - lists and study do not load detail.
+
+
+### 26. Gently suggest a template for “Word” `word-template-hint`
+
+Template checking currently works only for “Verb/Adjective/Kanji”. If a “Word” card is clearly a verb, show a calm suggestion to change the template without blocking saving.
+
+- **Status:** `ready`.
+- **Depends on:** `pos-dictionary` (in `main`).
+- **Complexity:** S.
+- **Decision:** active backlog.
+- **What to consider:**
+  - do not switch the template automatically;
+  - do not suggest for ambiguous words without a list (`勉強` is a noun and a verb);
+  - do not suggest for `other` and particles;
+  - do not duplicate the existing warning in the verb and adjective templates;
+  - the hint is quiet and disappears when the template changes.
+- **Acceptance criteria:**
+  - `食べる` in “Word” gets a “Verb” suggestion;
+  - `赤` in “Word” remains without a suggestion.
+
+### 29. Show word flags `word-flags`
+
+Use flags already collected in core: `common`, `usuallyKana`, `arch`, `rare`, `col`, `sl`, `vulg`, `obs`, `dated`, `hist`, `hon`, `pol`, `derog`, `net-sl`, `joc`, `poem`, transitivity.
+
+- **Status:** `ready`.
+- **Depends on:** `pos-dictionary` (in `main`).
+- **Complexity:** S.
+- **Decision:** active backlog.
+- **What to consider:**
+  - “archaic” and “rare” are calm labels, not errors;
+  - show `usuallyKana` as “usually written in kana” without rewriting the word;
+  - show transitivity for verbs without breaking form generation;
+  - show flags in the same hint as #19, do not make a separate screen;
+  - do not show all flags at once: only the important ones for the card.
+- **Acceptance criteria:**
+  - `うららか` shows “usually kana”;
+  - `食べる` shows “transitive”;
+  - `あした` shows “common”.
+
+### 30. Part-of-speech filter in the card browser `pos-filter`
+
+Add a “noun / verb / adjective / adverb / other” filter and, possibly, a part-of-speech badge in the card row.
+
+- **Status:** `explore`.
+- **Depends on:** `pos-dictionary` (in `main`).
+- **Complexity:** M.
+- **Decision:** active backlog, but first a prototype on a large database.
+- **What to consider:**
+  - do not block the list while the dictionary loads;
+  - cache part of speech by `front` or `card.id`;
+  - ambiguous and unknown words in a separate group;
+  - do not duplicate the existing template filter;
+  - do not change card data.
+- **Acceptance criteria:**
+  - the filter works on a large database without noticeable freezing;
+  - unknown words are not lost.
 
 ### 3. Bury related cards `bury-related-cards`
 
-Не показывать в один день карточки одного кандзи/слова.
+Do not show cards for the same kanji/word on the same day.
 
-- **Решение:** в оперативный, как ещё одна настройка сессии.
-- **Статус:** `ready`.
-- **Сложность:** S.
-- **Что учесть:**
-  - сейчас в модели чаще одна карточка на слово, поэтому эффект станет заметнее после обратных карточек или шаблонов;
-  - можно группировать по `front`/кандзи/колоде;
-  - должно работать и в обычной сессии, и в Custom Study.
+- **Decision:** active backlog, as another session setting.
+- **Status:** `ready`.
+- **Complexity:** S.
+- **What to consider:**
+  - in the model there is usually one card per word now, so the effect will become more noticeable after reverse cards or templates;
+  - can group by `front`/kanji/deck;
+  - should work both in a regular session and in Custom Study.
 
-### 6. Режим отпуска / заморозка серии `vacation-mode`
+### 6. Vacation mode / streak freeze `vacation-mode`
 
-Не терять streak во время перерыва.
+Do not lose the streak during a break.
 
-- **Решение:** в оперативный, идея нравится.
-- **Статус:** `ready`.
-- **Сложность:** S–M.
-- **Что учесть:**
-  - варианты: ручной режим отпуска или автоматическая заморозка на N дней;
-  - заморозка не должна скрывать реальные пропуски навсегда;
-  - в статистике стоит показывать, что серия была заморожена.
+- **Decision:** active backlog, the idea is liked.
+- **Status:** `ready`.
+- **Complexity:** S–M.
+- **What to consider:**
+  - options: manual vacation mode or automatic freeze for N days;
+  - the freeze must not hide real gaps forever;
+  - statistics should show that the streak was frozen.
 
-### 8. Контрастная тема `contrast-theme`
+### 8. High-contrast theme `contrast-theme`
 
-Дополнительная тема для слабовидящих.
+An additional theme for low-vision users.
 
-- **Решение:** в оперативный, это дешёвая и полезная доступность.
-- **Статус:** `ready`.
-- **Сложность:** S–M.
-- **Что учесть:**
-  - темы уже устроены через CSS-переменные (`--bg`, `--text`, `--line`, `--accent`), нужен ещё один набор значений;
-  - мало поменять цвета: нужно проверить контраст текста, границ, бейджей SRS и графиков на всех экранах;
-  - селектор темы уже есть (`light` / `dark` / `system`) — добавляется четвёртый вариант;
-  - контрастная тема не должна ломать карту каны и таблицы статистики.
+- **Decision:** active backlog; this is cheap and useful accessibility.
+- **Status:** `ready`.
+- **Complexity:** S–M.
+- **What to consider:**
+  - themes are already built on CSS variables (`--bg`, `--text`, `--line`, `--accent`); one more set of values is needed;
+  - changing colours is not enough: verify text, border, SRS badge, and chart contrast on all screens;
+  - the theme selector already exists (`light` / `dark` / `system`) — a fourth option is added;
+  - the high-contrast theme must not break the kana map and statistics tables.
 
-### 10. Подсказки существующих тегов `tag-suggestions`
+### 10. Existing tag suggestions `tag-suggestions`
 
-Доработать систему тегов: при вводе предлагать уже существующие, а не заставлять вспоминать написание.
+Improve the tag system: while typing, suggest existing tags instead of making the user remember the spelling.
 
-- **Статус:** `ready`.
-- **Сложность:** S–M.
-- **Решение:** в оперативный.
-- **Что уже есть:** в формах карточки и кандзи подсказки берутся из тегов текущей колоды и фильтруются по вводу.
-- **Что доработать:**
-  - в массовом добавлении тега на вкладке «Карточки» подсказок нет — там обычное текстовое поле;
-  - предлагать теги всей базы, а не только текущей колоды; разумный порядок — сначала теги колоды, затем остальные;
-  - частые теги показывать выше;
-  - нормализовать регистр и пробелы, чтобы не появлялись пары вроде «Еда» и «еда»;
-  - помнить недавно использованные теги;
-  - не мешать вводить совершенно новый тег;
-  - ввод по Enter и добавление по клику на подсказку должны работать одинаково.
+- **Status:** `ready`.
+- **Complexity:** S–M.
+- **Decision:** active backlog.
+- **What already exists:** in card and kanji forms, suggestions come from the current deck's tags and are filtered by input.
+- **What to improve:**
+  - in bulk tag adding on the “Cards” tab there are no suggestions — it is a plain text field there;
+  - suggest tags from the whole database, not only the current deck; a sensible order is deck tags first, then the rest;
+  - show frequent tags higher;
+  - normalize case and spaces so pairs like “Food” and “food” do not appear;
+  - remember recently used tags;
+  - do not prevent entering a completely new tag;
+  - Enter submission and clicking a suggestion must work the same way.
 
-### 14. Интерактивный туториал по карточке каны `tutorial-kana-card`
+### 14. Interactive kana card tutorial `tutorial-kana-card`
 
-Не статья помощи, а короткий интерактивный туториал на демонстрационной карточке каны: подсветка полей и действия по шагам. Пользователь видит, как заполнить знак, чтение и мнемонику, как выглядит предпросмотр и что происходит при оценке в изучении.
+Not a help article but a short interactive tutorial on a demo kana card: field highlighting and step-by-step actions. The user sees how to fill in the character, reading, and mnemonic, what preview looks like, and what happens on a rating during study.
 
-- **Статус:** `ready`.
-- **Сложность:** S.
-- **Решение:** в оперативный, как маленькая фича.
-- **Что учесть:**
-  - использовать отдельную демо-карточку и не трогать прогресс, колоды и реальные данные пользователя;
-  - шаги: открыть карточку, объяснить поля, ввести значение, добавить мнемонику, сохранить, открыть предпросмотр, перевернуть и поставить оценку;
-  - подсвечивать реальные элементы интерфейса и, где возможно, ждать действия пользователя, а не только показывать текст;
-  - переиспользовать механизм подсветки из существующего тура, но не смешивать с обзорным туром по разделам;
-  - предусмотреть «Назад», «Пропустить» и повторный запуск из помощи;
-  - клавиатура, `aria`-подписи, локализация ru/en/es;
-  - в конце явно предложить удалить демо-карточку или автоматически откатить изменения.
+- **Status:** `ready`.
+- **Complexity:** S.
+- **Decision:** active backlog, as a small feature.
+- **What to consider:**
+  - use a separate demo card and do not touch the user's progress, decks, and real data;
+  - steps: open the card, explain fields, enter a meaning, add a mnemonic, save, open preview, flip and rate;
+  - highlight real interface elements and, where possible, wait for user action rather than only showing text;
+  - reuse the highlight mechanism from the existing tour, but do not mix it with the overview section tour;
+  - provide “Back”, “Skip”, and relaunch from help;
+  - keyboard and `aria` labels;
+  - at the end, explicitly offer to delete the demo card or automatically roll back changes.
 
-### 15. Интерактивный туториал по карточке кандзи `tutorial-kanji-card`
+### 15. Interactive kanji card tutorial `tutorial-kanji-card`
 
-Тот же формат, но на демонстрационной карточке кандзи: чтения, значение, слова с этим кандзи, мнемоника, предпросмотр и изучение. Нужно показать не только поля, но и то, как устроен оборот карточки с чтениями и связанными словами.
+The same format, but on a demo kanji card: readings, meaning, words with this kanji, mnemonic, preview, and study. It should show not only the fields but also how the card back side with readings and related words is built.
 
-- **Статус:** `ready`.
-- **Сложность:** S.
-- **Решение:** в оперативный, как маленькая фича.
-- **Что учесть:**
-  - отдельная демо-карточка, без записи в реальные колоды и без изменения SRS;
-  - шаги: создать/открыть карточку, заполнить кандзи и значение, добавить чтения, посмотреть слова с этим кандзи, проверить предпросмотр, перевернуть карточку и поставить оценку;
-  - не дублировать обучение формам глаголов и прилагательных — здесь только карточка кандзи;
-  - показать, как чтения и слова с этим кандзи связаны с самим иероглифом, на одном понятном примере;
-  - «Назад», «Пропустить», повторный запуск, клавиатура и локализация;
-  - в конце откатить демо-данные.
+- **Status:** `ready`.
+- **Complexity:** S.
+- **Decision:** active backlog, as a small feature.
+- **What to consider:**
+  - a separate demo card, without writing to real decks and without changing SRS;
+  - steps: create/open a card, fill in kanji and meaning, add readings, view words with this kanji, check preview, flip the card and rate;
+  - do not duplicate teaching verb and adjective forms — here only the kanji card;
+  - show how readings and words with this kanji are connected to the character itself using one clear example;
+  - “Back”, “Skip”, relaunch, and keyboard;
+  - at the end roll back demo data.
 
-### 16. Интерактивный туториал по работе с текстом `tutorial-text-reader`
+### 16. Interactive text reader tutorial `tutorial-text-reader`
 
-Пошаговый интерактивный туториал на демонстрационном тексте: как читать, открывать перевод, добавлять пометки и создавать карточку из слова. Не инструкция, а прохождение реального сценария на примере.
+A step-by-step interactive tutorial on a demo text: how to read, open translation, add glosses, and create a card from a word. Not an instruction but walking through a real scenario on an example.
 
-- **Статус:** `ready`.
-- **Сложность:** S.
-- **Решение:** в оперативный, как маленькая фича.
-- **Что учесть:**
-  - использовать отдельный демо-текст, не портить библиотеку и не создавать реальные карточки без подтверждения;
-  - шаги: открыть текст, показать подчёркивания, открыть перевод слова, добавить пометку, создать карточку из слова, выбрать колоду и шаблон, вернуться в текст;
-  - показать тап по слову с частью речи и леммой и создание карточки от базовой формы;
-  - показать, что карточка не создаётся повторно для того же слова;
-  - подсвечивать реальные элементы и ждать действий пользователя, а не только листать подсказки;
-  - предусмотреть «Назад», «Пропустить» и повторный запуск;
-  - клавиатура, локализация и аккуратный откат демо-текста и демо-карточек.
-
-### 13. Доработка лендинга под новые фичи `landing-update`
-
-Лендинг (`docs/index.html` и `docs/ru/index.html`) показывает старую картину приложения. Нужно обновить тексты и скриншоты под шаблоны карточек, формы глаголов и прилагательных, настройки и другие изменения.
-
-- **Статус:** `ready`.
-- **Сложность:** S–M.
-- **Решение:** в оперативный, вместе с ближайшим релизом.
-- **Что учесть:**
-  - обе языковые версии: `docs/index.html` и `docs/ru/index.html`;
-  - переснять скриншоты в `docs/assets/screens/en` и `docs/assets/screens/ru` под новую форму карточки, просмотр с формами и настройки;
-  - показать шаблоны (кана, кандзи, слово, глагол, прилагательное) и генерацию форм, не превращая лендинг в документацию;
-  - показать проверку части речи по словарю и защиту от ложных форм; detail, переводы и senses не обещать;
-  - не обещать фичи, которых ещё нет: радикалы, статистика по карточкам и другие пункты бэклога;
-  - проверить мета-теги, OG-изображения, alt-тексты и ссылки на скачивание;
-  - сохранить спокойный тон и текущую структуру; новые секции добавлять только если без них фича непонятна;
-  - проверить мобильную вёрстку и тёмную тему на скриншотах;
-  - обновлять скриншоты после стабилизации UI, а не в середине правок;
-  - отдельным шагом зафиксировать в `docs/DESIGN.md` принципы дизайна лендинга: тон, структуру, типографику, скриншоты, анимации и правила локализации, чтобы обновления не расходились.
+- **Status:** `ready`.
+- **Complexity:** S.
+- **Decision:** active backlog, as a small feature.
+- **What to consider:**
+  - use a separate demo text, do not spoil the library, and do not create real cards without confirmation;
+  - steps: open text, show underlines, open word translation, add a gloss, create a card from a word, choose deck and template, return to the text;
+  - show tapping a word with part of speech and lemma, and creating a card from the base form;
+  - show that a card is not created again for the same word;
+  - highlight real elements and wait for user action rather than only paging through hints;
+  - provide “Back”, “Skip”, and relaunch;
+  - keyboard and careful rollback of demo text and demo cards.
 
 ---
 
-## Глубокий бэклог
+## Deep backlog
 
-### Обратные карточки `reverse-cards`
+### Reverse cards `reverse-cards`
 
-Автоматически спрашивать «перевод → японский» вместо обычного направления.
+Automatically ask “translation → Japanese” instead of the usual direction.
 
-- **Статус:** `later`.
-- **Решение:** долгосрочный бэклог.
-- **Сложность:** L.
-- **Что учесть:** нужна модель направления карточки или отдельный режим сессии; прогресс должен оставаться общим для обоих направлений.
+- **Status:** `later`.
+- **Decision:** long-term backlog.
+- **Complexity:** L.
+- **What to consider:** a card direction model or a separate session mode is needed; progress must stay shared for both directions.
 
-### Режим теста / multiple choice `quiz-mode`
+### Quiz mode / multiple choice `quiz-mode`
 
-Быстрая проверка без полного SRS: вопрос и несколько вариантов ответа.
+A quick check without full SRS: a question and several answer options.
 
-- **Статус:** `later`.
-- **Решение:** нужна проработка, идея звучит здраво.
-- **Сложность:** L.
-- **Что учесть:**
-  - варианты ответа можно собирать из других карточек колоды;
-  - нужно решить, влияет ли тест на SRS;
-  - подходит для быстрой разминки, а не замены основному повторению.
+- **Status:** `later`.
+- **Decision:** needs design work; the idea sounds reasonable.
+- **Complexity:** L.
+- **What to consider:**
+  - answer options can be collected from other cards in the deck;
+  - need to decide whether the quiz affects SRS;
+  - suitable for a quick warm-up, not replacing the main review.
 
-### Аудирование `listening-mode`
+### Listening `listening-mode`
 
-Сессия только на слух, без показа японского текста.
+A listening-only session without showing Japanese text.
 
-- **Статус:** `later`.
-- **Решение:** идея есть, можно сделать офлайн.
-- **Сложность:** L.
-- **Что учесть:**
-  - записанные аудио не обязательны: можно использовать установленный японский TTS-голос;
-  - показывать текст только после ответа;
-  - при отсутствии японского голоса режим недоступен;
-  - качество зависит от системного голоса.
+- **Status:** `later`.
+- **Decision:** the idea exists and can be done offline.
+- **Complexity:** L.
+- **What to consider:**
+  - recorded audio is not required: the installed Japanese TTS voice can be used;
+  - show the text only after answering;
+  - if there is no Japanese voice, the mode is unavailable;
+  - quality depends on the system voice.
 
 ### Shadowing `shadowing`
 
-Записать свой голос и сравнить с эталоном.
+Record your own voice and compare it with a reference.
 
-- **Статус:** `later`.
-- **Сложность:** L.
-- **Решение:** идея есть, офлайн возможна.
-- **Что учесть:**
-  - запись через `MediaRecorder`/микрофон, хранение локально;
-  - эталон — тот же TTS-голос;
-  - нужны разрешение на микрофон и место для записей;
-  - на мобильных ОС потребуется отдельная работа с разрешениями.
+- **Status:** `later`.
+- **Complexity:** L.
+- **Decision:** the idea exists and is possible offline.
+- **What to consider:**
+  - recording through `MediaRecorder`/microphone, stored locally;
+  - the reference is the same TTS voice;
+  - microphone permission and storage space for recordings are needed;
+  - mobile OSes will require separate permission work.
 
-### Разбор кандзи на компоненты: радикалы и фонетики `kanji-components`
+### Kanji components: radicals and phonetics `kanji-components`
 
-Показывать, из каких частей состоит кандзи: радикал, фонетик и другие компоненты. Связывать карточки с общим реестром компонентов и группировать по ним.
+Show what parts a kanji consists of: radical, phonetic, and other components. Link cards to a shared component registry and group by it.
 
-- **Статус:** `later`.
-- **Решение:** долгосрочный бэклог. Сначала изучить тему и определить, нужен ли разбор как справочный слой к карточке кандзи или как отдельная тема для заучивания.
-- **Сложность:** L.
-- **Что учесть:**
-  - радикал — словарная рубрика и роль в конкретном кандзи, а не любая часть; у кандзи один радикал, а компонентов может быть несколько;
-  - фонетик — роль компонента, которая подсказывает онъёми; официального конечного списка нет, для дзёё это сотни семейств, а не 214;
-  - не хранить название и значение компонента в каждой карточке: нужен общий реестр компонентов, а карточка ссылается на него;
-  - у связи карточки с компонентом хранить роль (радикал / фонетик / другой), позицию и подсказку чтения;
-  - не связывать по принципу «такой знак уже есть в колоде»: реестр должен быть независим от колод, с учётом вариантов `水`/`氵`, `人`/`亻`, `心`/`忄`;
-  - радикалы — конечный список (214 классических, для обучения 50–100 частых); фонетики — курируемые семейства, а не «выучить все»;
-  - не подавать «радикал = значение» как правило: подсказка приблизительная;
-  - заполнение опциональное и с подсказками; новичку нельзя требовать самостоятельно определять роли;
-  - данные и лицензии: радикалы и названия — фактический материал, но конкретные датасеты и фонетические семейства нужно проверить (KANJIDIC2, KanjiVG и подобные);
-  - открытые вопросы: справочный слой или отдельная колода радикалов; MVP только компоненты, роли позже; откуда брать фонетики.
+- **Status:** `later`.
+- **Decision:** long-term backlog. First study the topic and decide whether the breakdown is needed as a reference layer for a kanji card or as a separate topic to memorize.
+- **Complexity:** L.
+- **What to consider:**
+  - a radical is a dictionary section and a role in a specific kanji, not just any part; a kanji has one radical, while it can have several components;
+  - a phonetic is a component role that hints at on'yomi; there is no official finite list, and for jōyō there are hundreds of families, not 214;
+  - do not store a component's name and meaning in every card: a shared component registry is needed, and a card references it;
+  - on a card–component link, store the role (radical / phonetic / other), position, and reading hint;
+  - do not link by “this character is already in the deck”: the registry must be independent of decks, accounting for variants `水`/`氵`, `人`/`亻`, `心`/`忄`;
+  - radicals are a finite list (214 classical, 50–100 frequent for learning); phonetics are curated families, not “learn all of them”;
+  - do not present “radical = meaning” as a rule: the hint is approximate;
+  - filling is optional and with hints; a beginner must not be required to identify roles independently;
+  - data and licenses: radicals and names are factual material, but specific datasets and phonetic families need verification (KANJIDIC2, KanjiVG, and similar);
+  - open questions: reference layer or separate radical deck; MVP with components only, roles later; where to get phonetics.
 
-### Вложенные колоды и папки `nested-decks`
+### Nested decks and folders `nested-decks`
 
-Иерархия вроде «Японский → Еда → Рестораны».
+A hierarchy like “Japanese → Food → Restaurants”.
 
-- **Статус:** `later`.
-- **Решение:** долгосрочный бэклог.
-- **Сложность:** M–L.
-- **Что учесть:**
-  - в модели колоды нужен `parentId`;
-  - нужно не сломать встроенные колоды, защищённые колоды и существующие ссылки;
-  - продумать, считаются ли папки в статистике и в выборе колоды для сессии;
-  - миграция: все текущие колоды остаются на верхнем уровне.
+- **Status:** `later`.
+- **Decision:** long-term backlog.
+- **Complexity:** M–L.
+- **What to consider:**
+  - the deck model needs a `parentId`;
+  - must not break built-in decks, protected decks, and existing links;
+  - decide whether folders count in statistics and in deck selection for a session;
+  - migration: all current decks stay at the top level.
 
-### Общий поиск дублей `duplicate-scan`
+### Global duplicate scan `duplicate-scan`
 
-Искать дубли не только при CSV-импорте, но и по всей базе.
+Search for duplicates not only during CSV import but across the whole database.
 
-- **Статус:** `later`.
-- **Решение:** долгосрочный бэклог; после #27 станет дешевле, потому что появится проверка по лемме.
-- **Сложность:** S–M.
-- **Что учесть:**
-  - сейчас дубликаты ловятся при создании карточки по точному `front` и в предпросмотре CSV-импорта;
-  - словарь позволяет искать дубли по лемме и чтению, а не только по написанию; #27 добавляет такую проверку при создании;
-  - отдельный экран или режим в браузере: группы совпадений по лемме, чтению и точному написанию;
-  - действия по группе: оставить одну, объединить поля, приостановить остальные;
-  - важно не показывать как дубли омонимы с разным значением.
+- **Status:** `later`.
+- **Decision:** long-term backlog; after #27 it will become cheaper because lemma checking will exist.
+- **Complexity:** S–M.
+- **What to consider:**
+  - currently duplicates are caught when creating a card by exact `front` and in CSV import preview;
+  - the dictionary allows searching duplicates by lemma and reading, not only by spelling; #27 adds such checking on creation;
+  - a separate screen or mode in the browser: groups of matches by lemma, reading, and exact spelling;
+  - group actions: keep one, merge fields, suspend the others;
+  - important not to show homonyms with different meanings as duplicates.
 
-### Одно слово с разными значениями по колодам `word-senses`
+### One word with different meanings across decks `word-senses`
 
-Сейчас карточка — это одно значение в одной колоде. Если у слова несколько контекстных значений, приходится создавать несколько карточек и повторно вводить слово, чтение, формы и связи. Идея: общая сущность слова с несколькими значениями; каждое значение живёт в своей колоде и показывает свой перевод.
+Currently a card is one meaning in one deck. If a word has several contextual meanings, you have to create several cards and re-enter the word, reading, forms, and links. Idea: a shared word entity with several meanings; each meaning lives in its own deck and shows its own translation.
 
-- **Статус:** `later`.
-- **Решение:** в глубокий бэклог, идея стоящая. Вернуться после того, как текущий словарь и текстовые фичи проверены на практике; сначала оценить дешёвые промежуточные шаги.
-- **Сложность:** L. Это не UI-фича, а изменение модели данных, SRS и всех экранов, где карточка связана с колодой.
-- **Что это могло бы быть:**
-  - общая часть слова: написание, чтение, шаблон, класс, формы, связи с кандзи, JLPT, частота, встреченные формы;
-  - значения: перевод, заметка, колода, теги, SRS, приостановка;
-  - в каждой колоде карточка показывает только своё значение;
-  - в редакторе — одно слово и список значений; «добавить значение» с выбором колоды.
-- **Почему это не «одна карточка в двух колодах»:**
-  - у разных значений должен быть разный прогресс, иначе ответ по одному значению закрывает другое;
-  - поэтому под капотом это группа карточек одного слова с общими полями, а не одна карточка с несколькими `deckId`;
-  - SRS, статистика, корзина и очередь учёбы остаются на уровне значения.
-- **Что затронет:**
-  - модель `Card`/`Deck` и миграцию 2000+ карточек с обратной совместимостью;
-  - SRS и статистику по значениям, счётчики колод и очередь сессии;
-  - дубликаты: разные значения одного слова — не дубликаты, одинаковые — дубликаты;
-  - редактор, просмотр, браузер, поиск и фильтры;
-  - корзину, экспорт/импорт и резервные копии;
-  - текстовые пометки: одно слово в тексте может ссылаться на несколько значений из разных колод.
-- **Открытые вопросы:**
-  - могут ли значения иметь разные шаблоны или части речи (`勉強` — существительное и глагол) или слово одношаблонное;
-  - могут ли значения иметь разные чтения (`生`); если да, это скорее разные слова, а не значения одного;
-  - может ли одно значение входить в несколько колод; если да — прогресс на колоду или на значение;
-  - что делать при редактировании общего слова: обновлять все значения с предупреждением;
-  - удаление значения против удаления слова;
-  - как показывать в изучении, что у слова есть другие значения;
-  - нужен ли явный групповой режим или достаточно связывать карточки по слову.
-- **Связь с `note-types`:** в лимбе лежит общая идея «заметка + несколько карточек». Здесь частный случай: общее слово + значения по колодам. Если брать `word-senses`, решить, не является ли это note types в другой одежде.
-- **Связь с `word-forms`:** в оперативном бэклоге — общая кана/кандзи-форма слова. Это меньший шаг к той же word-centric модели.
-- **Дешёвые шаги перед большой фичей:**
-  1. «Добавить значение в другую колоду» из существующей карточки: открыть форму с предзаполненным словом, чтением и формами, пустым переводом и выбором колоды; создать отдельную карточку, опционально связать по слову.
-  2. Показать в карточке «ещё N значений этого слова в других колодах» и дать перейти к ним.
-  3. Только потом — общая модель слова и значений.
+- **Status:** `later`.
+- **Decision:** deep backlog, the idea is worthwhile. Return after the current dictionary and text features are tested in practice; first evaluate cheap intermediate steps.
+- **Complexity:** L. This is not a UI feature but a change to the data model, SRS, and every screen where a card is tied to a deck.
+- **What it could be:**
+  - shared part of a word: spelling, reading, template, class, forms, links to kanji, JLPT, frequency, observed forms;
+  - meanings: translation, note, deck, tags, SRS, suspension;
+  - in each deck the card shows only its own meaning;
+  - in the editor — one word and a list of meanings; “add meaning” with deck selection.
+- **Why this is not “one card in two decks”:**
+  - different meanings must have different progress, otherwise answering one meaning closes the other;
+  - therefore under the hood it is a group of cards for one word with shared fields, not one card with several `deckId`s;
+  - SRS, statistics, trash, and the study queue remain at the meaning level.
+- **What it will affect:**
+  - the `Card`/`Deck` model and migration of 2000+ cards with backward compatibility;
+  - SRS and statistics by meaning, deck counters, and session queue;
+  - duplicates: different meanings of one word are not duplicates, identical ones are duplicates;
+  - editor, preview, browser, search, and filters;
+  - trash, export/import, and backups;
+  - text glosses: one word in a text may refer to several meanings from different decks.
+- **Open questions:**
+  - can meanings have different templates or parts of speech (`勉強` — noun and verb), or is a word single-template;
+  - can meanings have different readings (`生`); if yes, these are more likely different words rather than meanings of one;
 
-### Недельный отчёт `weekly-report`
+  - can one meaning belong to several decks; if yes — progress per deck or per meaning;
+  - what to do when editing a shared word: update all meanings with a warning;
+  - deleting a meaning vs deleting a word;
+  - how to show during study that a word has other meanings;
+  - whether an explicit group mode is needed or linking cards by word is enough.
+- **Relation to `note-types`:** in limbo there is a general idea of “note + several cards”. This is a special case: shared word + meanings by deck. If taking `word-senses`, decide whether it is note types in different clothes.
+- **Relation to `word-forms`:** in active backlog there is a shared kana/kanji form of a word. That is a smaller step toward the same word-centric model.
+- **Cheap steps before the large feature:**
+  1. “Add meaning to another deck” from an existing card: open a form with prefilled word, reading, and forms, empty translation, and deck selection; create a separate card, optionally link by word.
+  2. Show “N more meanings of this word in other decks” on the card and allow navigating to them.
+  3. Only then — the shared word and meaning model.
 
-Краткий итог: время, точность, новые карточки.
+### Weekly report `weekly-report`
 
-- **Статус:** `later`.
-- **Решение:** долгосрочный бэклог. Без этого точно можно пережить.
-- **Сложность:** S.
-- **Что учесть:**
-  - данные уже есть в статистике, нужна сводка за неделю;
-  - показывать внутри приложения, без уведомлений и почты;
-  - никакой геймификации и «целей» — просто спокойный итог.
+A short summary: time, accuracy, new cards.
 
-### Масштаб шрифта `font-scale`
+- **Status:** `later`.
+- **Decision:** long-term backlog. We can definitely live without it.
+- **Complexity:** S.
+- **What to consider:**
+  - the data is already in statistics; only a weekly summary is needed;
+  - show it inside the app, without notifications or email;
+  - no gamification or “goals” — just a calm summary.
 
-Крупнее текст для чтения и доступности.
+### Font scale `font-scale`
 
-- **Статус:** `later`.
-- **Решение:** долгосрочный — на это нужно решиться.
-- **Сложность:** M–L.
-- **Что учесть:**
-  - есть риск сломать весь дизайн: размеры, отступы и сетки завязаны на текущую типографику;
-  - варианты: общий масштаб интерфейса (zoom) или отдельный размер для текста карточек;
-  - для карточек важнее не весь UI, а сам японский текст и чтение;
-  - стоит проверить на карте каны и таблицах статистики;
-  - контрастная тема (см. оперативный бэклог) не заменяет масштаб, это разные вещи.
+Larger text for reading and accessibility.
 
-### Другие языки интерфейса `locale-more`
+- **Status:** `later`.
+- **Decision:** long-term — needs a deliberate decision.
+- **Complexity:** M–L.
+- **What to consider:**
+  - there is a risk of breaking the entire design: sizes, spacing, and grids are tied to current typography;
+  - options: overall UI scale (zoom) or a separate size for card text;
+  - for cards, the Japanese text and reading matter more than the whole UI;
+  - check the kana map and statistics tables;
+  - the high-contrast theme (see active backlog) does not replace scale; these are different things.
 
-Немецкий, французский и другие языки, кроме японского.
+### macOS build `macos-build`
 
-- **Статус:** `later`.
-- **Решение:** долгосрочный; японский вынесен в оперативный отдельно.
-- **Сложность:** M за язык.
-- **Что учесть:**
-  - каждый язык — это и UI, и справочные материалы;
-  - нужен переводчик или хотя бы вычитка, машинный перевод без правки не годится;
-  - языки стоит добавлять по спросу, а не «на всякий случай»;
-  - интерфейс должен оставаться читаемым при длинных словах вроде немецких.
+- **Status:** `later`.
+- **Decision:** postponed.
+- **Complexity:** M without signing, L with signing and notarization.
+- **What is needed:** DMG/zip, `icon.icns`, mac config, macOS CI. Signing requires the Apple Developer Program and $99/year.
+- **Why later:** there is no urgent need while the main user is on Windows.
 
-### macOS-сборка `macos-build`
+### Linux build `linux-build`
 
-- **Статус:** `later`.
-- **Решение:** отложено.
-- **Сложность:** M без подписи, L с подписью и notarization.
-- **Что нужно:** DMG/zip, `icon.icns`, mac-конфиг, macOS CI. Подпись требует Apple Developer Program и $99/год.
-- **Почему позже:** нет острой необходимости, пока основной пользователь — Windows.
+- **Status:** `later`.
+- **Decision:** postponed.
+- **Complexity:** S–M.
+- **What is needed:** AppImage/deb, icons, TTS and file dialog checks.
+- **Why later:** first understand demand and close more important study features.
 
-### Linux-сборка `linux-build`
+### Cloud backup `cloud-backup`
 
-- **Статус:** `later`.
-- **Решение:** отложено.
-- **Сложность:** S–M.
-- **Что нужно:** AppImage/deb, иконки, проверка TTS и файловых диалогов.
-- **Почему позже:** сначала нужно понять спрос и закрыть более важные учебные фичи.
+Restore data on another device without manually moving files.
 
-### Облачный бэкап `cloud-backup`
+- **Status:** `explore`: needed, but the how is still unclear.
+- **Decision:** long-term backlog.
+- **Complexity:** M.
+- **What is needed:** provider and sign-in method, backup upload and download, list of copies with dates.
+- **Open questions:**
+  - own server, GitHub, Google Drive, Dropbox, or something else;
+  - whether an app account is needed or someone else's storage is enough;
+  - what to do if the user deleted the copy on the server;
+  - how long to keep copies and how to show size.
 
-Восстановление данных на другом устройстве, без ручного перетаскивания файлов.
+### Full device synchronization `cloud-sync`
 
-- **Статус:** `explore`: нужно, но пока непонятно как.
-- **Решение:** долгосрочный бэклог.
-- **Сложность:** M.
-- **Что нужно:** провайдер и способ входа, загрузка и скачивание резервной копии, список копий с датами.
-- **Открытые вопросы:**
-  - свой сервер, GitHub, Google Drive, Dropbox или что-то ещё;
-  - нужен ли аккаунт в приложении или достаточно чужого хранилища;
-  - что делать, если пользователь удалил копию на сервере;
-  - сколько хранить и как показывать размер.
+Progress and decks on all devices at once.
 
-### Полная синхронизация между устройствами `cloud-sync`
+- **Status:** `later`.
+- **Decision:** postponed, depends on cloud backup.
+- **Complexity:** L.
+- **What is needed:** `updatedAt` and tombstones on cards and decks, device identifier, merge rules, and conflict resolution.
+- **Why later:** backup is “uploaded and restored”, while sync is continuous two-way exchange. Start with backup.
 
-Прогресс и колоды на всех устройствах одновременно.
+### Auto-update `auto-update`
 
-- **Статус:** `later`.
-- **Решение:** отложено, зависит от облачного бэкапа.
-- **Сложность:** L.
-- **Что нужно:** `updatedAt` и tombstones на карточках и колодах, идентификатор устройства, правила merge и разрешение конфликтов.
-- **Почему позже:** бэкап — это «загрузил и восстановил», а синхронизация — постоянный двусторонний обмен. Начинать надо с бэкапа.
+Update the app without downloading the installer manually.
 
-### Автообновление `auto-update`
+- **Status:** `later`.
+- **Decision:** definitely long-term.
+- **Complexity:** S–M.
+- **Now:** the app only checks the latest GitHub release and opens the release page. There is no downloading or installation — visible in `electron/updates.cjs`.
+- **What is needed:** `electron-updater` or equivalent, installer signing, update channel, and proper “update now / later” handling.
+- **What to consider:** auto-update without a signature is a bad idea, and signing brings separate infrastructure.
 
-Обновление приложения без скачивания установщика вручную.
+### Version history and rollback `version-history`
 
-- **Статус:** `later`.
-- **Решение:** однозначно в долгосрочный.
-- **Сложность:** S–M.
-- **Сейчас:** приложение только проверяет последний релиз на GitHub и открывает страницу релиза. Скачивания и установки нет — это видно в `electron/updates.cjs`.
-- **Что нужно:** `electron-updater` или аналог, подпись установщика, канал обновлений и корректная обработка «обновиться сейчас / позже».
-- **Что учесть:** автообновление без подписи — плохая идея, а подпись тянет за собой отдельную инфраструктуру.
+Return to the data state before a series of edits.
 
-### История версий и откат `version-history`
+- **Status:** `later`.
+- **Decision:** long-term: there is something to the idea, but it is not fully clear yet.
+- **Complexity:** M–L.
+- **What it could be:** data snapshots before major operations — import, bulk editing, deck merge — with an ability to roll back.
+- **What to consider:**
+  - do not confuse with trash: trash restores individual cards, history restores the whole state;
+  - automatic backups already exist, but they are not tied to user actions;
+  - need to decide who it is for: a regular user or “what have I done” recovery;
+  - keep only the latest N snapshots, otherwise data will bloat.
 
-Вернуться к состоянию данных до серии правок.
+### Card OCR from an image `ocr-card-import`
 
-- **Статус:** `later`.
-- **Решение:** в долгосрочный: в идее что-то есть, но она ещё не осознана до конца.
-- **Сложность:** M–L.
-- **Что это могло бы быть:** снимки данных перед крупными операциями — импорт, массовое редактирование, объединение колод — с возможностью откатиться.
-- **Что учесть:**
-  - не путать с корзиной: корзина возвращает отдельные карточки, история — состояние целиком;
-  - автоматические бэкапы уже есть, но они не привязаны к действиям пользователя;
-  - нужно решить, для кого это: для обычного пользователя или для разбора «что я натворил»;
-  - хранить только последние N снимков, иначе данные распухнут.
+Recognize Japanese text from an image and create a card.
 
-### OCR карточек по картинке `ocr-card-import`
+- **Status:** `later`.
+- **Decision:** deep backlog, next to the mobile app.
+- **Complexity:** L–XL, depends on the mobile version.
+- **Why not now:** there is no natural desktop scenario. The web, e-books, and documents can be copied; a paper book must first be photographed with a phone. OCR produces only Japanese text. The offline part-of-speech dictionary already exists and can suggest a lemma, reading, and template, but meanings without a detail layer (#31) are missing — translation would still be entered manually. Plus Tesseract is weak on manga, vertical text, and stylized fonts.
+- **Where it will shine:** on a phone, where the camera is the main input method. Therefore it waits for `mobile-pwa`.
+- **If we do it:**
+  - offline through Tesseract.js/WASM with `jpn` and `jpn_vert` in the installer;
+  - no LLM and no sending images to the cloud;
+  - always show the result for manual correction;
+  - show rows with confidence and let the user select the right one;
+  - Tesseract and tessdata are Apache 2.0; attribution is needed in README.
+- **Desktop alternative:** quick card creation from the clipboard — cheaper and covers most cases.
 
-Распознать японский текст с изображения и создать карточку.
+### Mobile app / PWA `mobile-pwa`
 
-- **Статус:** `later`.
-- **Решение:** глубокий бэклог, рядом с мобильным приложением.
-- **Сложность:** L–XL, зависит от мобильной версии.
-- **Почему не сейчас:** на десктопе нет естественного сценария. Веб, электронные книги и документы копируются; бумажную книгу сначала надо сфотографировать телефоном. OCR даёт только японский текст. Офлайн-словарь частей речи уже есть и может подсказать лемму, чтение и шаблон, но значений без detail-слоя (#31) нет — перевод всё равно заполнять вручную. Плюс Tesseract слаб на манге, вертикальном тексте и стилизованных шрифтах.
-- **Где заиграет:** на телефоне, где камера — основной способ ввода. Поэтому ждёт `mobile-pwa`.
-- **Если будем делать:**
-  - офлайн через Tesseract.js/WASM с `jpn` и `jpn_vert` в установщике;
-  - без LLM и без отправки изображений в облако;
-  - результат всегда показывать для ручной правки;
-  - показывать строки с уверенностью и давать выбрать нужную;
-  - Tesseract и tessdata — Apache 2.0, нужна атрибуция в README.
-- **Альтернатива для десктопа:** быстрое создание карточки из буфера обмена — дешевле и покрывает большинство случаев.
+A mobile version of the app and installation from a browser.
 
-### Мобильное приложение / PWA `mobile-pwa`
-
-Мобильная версия приложения и установка из браузера.
-
-- **Статус:** `later`.
-- **Решение:** отложено до облачного бэкапа/синхронизации.
-- **Сложность:** XL.
-- **Что нужно:** мобильная оболочка, локальная БД, OAuth, TTS, файловые диалоги.
-- **Что такое PWA:** Progressive Web App — сайт, который браузер разрешает «установить» как приложение: иконка в меню, отдельное окно без адресной строки, работа офлайн за счёт кеша. Это не нативная программа и не отдельный магазин приложений. Для нас это самый дешёвый путь к мобильной версии, но всё равно требует адаптивной вёрстки и локального хранилища.
-- **Мобильная вёрстка входит сюда же:** приложение десктопное и офлайн, поэтому отдельной мобильной вёрстки «просто так» не нужно. Она понадобится только вместе с PWA или мобильной сборкой. Базовый `responsive.css` уже есть и помогает при узком окне.
-- **Почему позже:** без синхронизации мобильная версия будет отдельным островом данных.
+- **Status:** `later`.
+- **Decision:** postponed until cloud backup/sync.
+- **Complexity:** XL.
+- **What is needed:** mobile shell, local DB, OAuth, TTS, file dialogs.
+- **What PWA is:** Progressive Web App — a site the browser allows installing as an app: an icon in the menu, a separate window without an address bar, and offline work via cache. It is not a native app and not a separate store app. For us this is the cheapest path to a mobile version, but it still requires responsive layout and local storage.
+- **Mobile layout is included:** the app is desktop and offline, so a separate mobile layout “just in case” is not needed. It will be needed only together with PWA or a mobile build. The basic `responsive.css` already exists and helps in a narrow window.
+- **Why later:** without sync, the mobile version will be a separate data island.
 
 ---
 
-## Лимб
+## Limbo
 
-Лимб — не ад и не чистилище, а место вне всего. Эти фичи сознательно оставлены за пределами дорожной карты.
+Limbo is not hell or purgatory, but a place outside everything. These features are deliberately left outside the roadmap.
 
-### Напоминания `reminders`
+### Reminders `reminders`
 
-**Источник:** `5.6`.
+**Source:** `5.6`.
 
-Локальные уведомления в выбранное время.
+Local notifications at a chosen time.
 
-- **Статус:** `limb`.
-- **Решение:** не делать.
-- **Причина:** Котоба не про напоминания и не про удержание. Мы не Duolingo и не сова, которая требует вернуться. Если человек не хочет заниматься — значит не хочет, это его выбор. Приложение некоммерческое, и мы ничего не требуем от людей.
+- **Status:** `limb`.
+- **Decision:** not doing.
+- **Reason:** Kotoba is not about reminders and retention. We are not Duolingo and not an owl demanding that you come back. If a person does not want to study, they do not want to; that is their choice. The app is non-commercial, and we demand nothing from people.
 
-### Cloze-карточки `cloze-cards`
+### Cloze cards `cloze-cards`
 
-Карточки с пропусками в предложениях, как в Anki.
+Cards with blanks in sentences, like in Anki.
 
-- **Статус:** `limb`.
-- **Решение:** пока не делаем.
-- **Причина:** не понимаем, откуда брать базу предложений и как она должна выглядеть. Готовая база не обязательна — пользователь может вводить свои предложения, а для кандзи можно опираться на карточки-слова. Но это отдельная модель контента и редактор, поэтому пока лимб.
+- **Status:** `limb`.
+- **Decision:** not doing for now.
+- **Reason:** we do not understand where to get a sentence database and what it should look like. A ready database is not mandatory — the user can enter their own sentences, and for kanji we can rely on word cards. But it is a separate content model and editor, so limbo for now.
 
-### Шаблоны карточек / note types `note-types`
+### Card templates / note types `note-types`
 
-Разные типы карточек из одной заметки.
+Different card types from one note.
 
-- **Статус:** `limb`.
-- **Решение:** пока не делаем, но объяснение полезно сохранить.
-- **Что это:** в Anki «заметка» хранит поля (слово, чтение, перевод, пример), а шаблоны создают из неё несколько карточек: «слово → перевод» и «перевод → слово». Так не нужно дублировать одну и ту же информацию и синхронизировать правки.
-- **Почему лимб:** текущая модель «одна карточка = один набор полей» проще и покрывает основные сценарии. Вернуться стоит, если появятся обратные карточки или сложные наборы направлений.
-- **Связанное:** `word-senses` в глубоком бэклоге — частный случай для полисемии: общее слово и разные значения по колодам. `word-forms` в оперативном — общая кана/кандзи-форма; обе идеи ведут к word-centric модели.
+- **Status:** `limb`.
+- **Decision:** not doing for now, but the explanation is worth keeping.
+- **What it is:** in Anki a “note” stores fields (word, reading, translation, example), and templates create several cards from it: “word → translation” and “translation → word”. This avoids duplicating the same information and syncing edits.
+- **Why limbo:** the current model “one card = one set of fields” is simpler and covers the main scenarios. Worth returning if reverse cards or complex direction sets appear.
+- **Related:** `word-senses` in deep backlog is a special case for polysemy: shared word and different meanings by deck. `word-forms` in active backlog is a shared kana/kanji form; both ideas lead to a word-centric model.
 
-### Порядок черт `stroke-order`
+### Stroke order `stroke-order`
 
-Анимация и схема написания кандзи.
+Animation and diagram of kanji writing.
 
-- **Статус:** `limb`.
-- **Решение:** пока не делаем. Вернуться, если условия лицензии KanjiVG устроят.
-- **Причина:** нужен источник данных. Своими силами базу не сделать, а брать данные без лицензии нельзя.
-- **Источник:** [KanjiVG](https://kanjivg.tagaini.net/) — SVG-файлы с порядком черт, автор Ulrich Apel и участники проекта. Лицензия **CC BY-SA 3.0** (в каждом SVG есть шапка с копирайтом и ссылкой на лицензию).
-- **Что даёт лицензия:**
-  - использовать данные можно бесплатно, в том числе в коммерческом приложении;
-  - менять и адаптировать можно (например, конвертировать SVG в JSON с путями черт);
-  - делиться можно.
-- **Что требует:**
-  - **атрибуция:** указать автора, название, ссылку на источник и на лицензию — в приложении и в README, в разделе `Fonts, data sources, and licenses`;
-  - **share-alike:** изменённые данные (наш JSON/адаптированные SVG) остаются под CC BY-SA 3.0 или совместимой лицензией;
-  - **никаких дополнительных ограничений:** нельзя закрывать эти данные DRM или добавлять условия, запрещающие их переиспользование;
-  - **отсутствие гарантий:** качество и корректность данных — на наш риск.
-- **Что НЕ требует:**
-  - открывать исходный код приложения: MIT-код и данные KanjiVG живут отдельно. Если просто поставлять неизменённые SVG вместе с приложением, это «сборник» (collection), и лицензия приложения на него не распространяется;
-  - платить, регистрироваться или отчитываться перед автором.
-- **Практический план, если решим делать:**
-  - хранить данные в отдельной папке и отдельном файле, например `src/data/kanjivg/`;
-  - положить туда `LICENSE-KANJIVG.txt` и `CREDITS.md`;
-  - добавить экран «О приложении» / «Источники» со ссылкой на KanjiVG и лицензию;
-  - явно указать в README, что данные KanjiVG распространяются под CC BY-SA 3.0, а код — под MIT;
-  - не встраивать данные в общий бандл без указания лицензии.
-- **Главный риск:** не юридический, а продуктовый — вес данных (SVG на 10 000+ кандзи), анимация и качество рендеринга. Лицензия решаема, объём — тоже.
+- **Status:** `limb`.
+- **Decision:** not doing for now. Return if KanjiVG license terms are acceptable.
+- **Reason:** a data source is needed. We cannot build the database ourselves, and using data without a license is not allowed.
+- **Source:** [KanjiVG](https://kanjivg.tagaini.net/) — SVG files with stroke order, by Ulrich Apel and project contributors. License **CC BY-SA 3.0** (each SVG has a header with copyright and a license link).
+- **What the license grants:**
+  - data can be used free of charge, including in a commercial app;
+  - can be changed and adapted (for example, converting SVG to JSON with stroke paths);
+  - can be shared.
+- **What it requires:**
+  - **attribution:** credit the author, title, source link, and license — in the app and in README, in the `Fonts, data sources, and licenses` section;
+  - **share-alike:** modified data (our JSON/adapted SVG) stays under CC BY-SA 3.0 or a compatible license;
+  - **no additional restrictions:** cannot apply DRM to this data or add terms forbidding its reuse;
+  - **no warranties:** quality and correctness of the data are at our risk.
+- **What it does NOT require:**
+  - opening the application source code: MIT code and KanjiVG data live separately. Simply shipping unmodified SVGs with the app is a “collection”, and the app's license does not extend to them;
+  - paying, registering, or reporting to the author.
+- **Practical plan if we decide to do it:**
+  - store data in a separate folder and file, for example `src/data/kanjivg/`;
+  - put `LICENSE-KANJIVG.txt` and `CREDITS.md` there;
+  - add an “About” / “Sources” screen with a link to KanjiVG and the license;
+  - explicitly state in README that KanjiVG data is distributed under CC BY-SA 3.0 and code under MIT;
+  - do not embed the data in the common bundle without a license notice.
+- **Main risk:** not legal but product — data weight (SVG for 10,000+ kanji), animation, and rendering quality. The license is solvable, and so is the size.
 
-### Пропись кандзи мышью/пальцем `handwriting-practice`
+### Handwriting practice with mouse/finger `handwriting-practice`
 
-Тренировка написания, а не только узнавание.
+Practice writing, not only recognition.
 
-- **Статус:** `limb`.
-- **Решение:** пока не делаем.
-- **Причина:** зависит от данных о порядке черт и требует отдельного canvas-редактора. Если брать KanjiVG, можно делать поверх него.
+- **Status:** `limb`.
+- **Decision:** not doing for now.
+- **Reason:** depends on stroke-order data and requires a separate canvas editor. If we take KanjiVG, it can be built on top of it.
 
 ### Pitch accent `pitch-accent`
 
-Показ тонального ударения для слов.
+Show pitch accent for words.
 
-- **Статус:** `limb`.
-- **Решение:** пока не делаем.
-- **Причина:** нужен надёжный открытый датасет с покрытием и понятной лицензией. Без него показывать нечего. Если найдётся подходящий источник — можно вернуться.
+- **Status:** `limb`.
+- **Decision:** not doing for now.
+- **Reason:** a reliable open dataset with coverage and a clear license is needed. Without it there is nothing to show. If a suitable source is found — we can return.
 
-### Грамматика с SRS `grammar-srs`
+### Grammar with SRS `grammar-srs`
 
-Грамматические точки в стиле Bunpro.
+Grammar points in the Bunpro style.
 
-- **Статус:** `limb`.
-- **Решение:** пока не делаем.
-- **Причина:** основная сложность не в SRS, а в контенте: нужны объяснения, примеры и упражнения. Готового открытого набора, сравнимого с Bunpro, нет. Это отдельный большой контентный проект.
+- **Status:** `limb`.
+- **Decision:** not doing for now.
+- **Reason:** the main difficulty is not SRS but content: explanations, examples, and exercises are needed. There is no ready open dataset comparable to Bunpro. It is a separate large content project.
 
-### Импорт Anki `.apkg` `anki-import`
+### Anki `.apkg` import `anki-import`
 
-Перенос существующей базы Anki.
+Migrate an existing Anki database.
 
-- **Статус:** `limb`.
-- **Решение:** не делаем.
-- **Причина:** не связываемся с коммерческими базами и их форматами. Плюс технически это отдельный проект: внутри архива SQLite-база, медиа, note types и шаблоны, которые не совпадают с нашей моделью. Для переноса достаточно CSV.
+- **Status:** `limb`.
+- **Decision:** not doing.
+- **Reason:** we do not touch commercial databases and their formats. Technically it is also a separate project: inside the archive are a SQLite database, media, note types, and templates that do not match our model. CSV is enough for transfer.
 
-### Достижения `achievements`
+### Achievements `achievements`
 
-Бейджи за серии, 1000 повторений, N5 и подобное.
+Badges for streaks, 1000 reviews, N5, and similar.
 
-- **Статус:** `limb`.
-- **Решение:** не делать.
-- **Причина:** не понимаем, зачем это. Человек либо хочет заниматься, либо нет — медалька этого не меняет. Мотивация должна быть в самом языке, а не в награде за клики.
+- **Status:** `limb`.
+- **Decision:** not doing.
+- **Reason:** we do not understand why. A person either wants to study or does not — a medal does not change that. Motivation should be in the language itself, not in a reward for clicks.
 
 ### Study timer / Pomodoro `study-timer`
 
-Работа и отдых по таймеру во время изучения.
+Work and rest on a timer during study.
 
-- **Статус:** `limb`.
-- **Решение:** не делать.
-- **Причина:** не нужно. Сессия и так конечна, а таймер только добавляет лишний слой контроля.
+- **Status:** `limb`.
+- **Decision:** not doing.
+- **Reason:** not needed. A session is already finite, and a timer only adds another layer of control.
 
-### Ежедневные задания `daily-quests`
+### Daily quests `daily-quests`
 
-«10 повторений», «1 новая колода» и подобные задания на день.
+“10 reviews”, “1 new deck”, and similar daily tasks.
 
-- **Статус:** `limb`.
-- **Решение:** не делать.
-- **Причина:** та же история, что с достижениями и напоминаниями: не превращаем учёбу в список квестов и не давим на пользователя.
+- **Status:** `limb`.
+- **Decision:** not doing.
+- **Reason:** the same story as achievements and reminders: we do not turn study into a quest list and do not pressure the user.
 
-### Японский интерфейс `locale-ja`
+### Custom accent palette `accent-palette`
 
-Перевод интерфейса на японский.
+A setting for the interface accent colour.
 
-- **Статус:** `limb`.
-- **Решение:** не делать.
-- **Причина:** целевая аудитория — люди, которые японский ещё учат. Тем, кто уже свободно читает по-японски, приложение для начинающих не нужно, а атмосферный перевод не стоит полной работы над UI и справочными материалами.
+- **Status:** `limb`.
+- **Decision:** not doing.
+- **Reason:** technically it is simple, but it helps users spoil a carefully assembled interface. A beautiful palette is part of the product, not a playground.
 
-### Своя палитра акцента `accent-palette`
+### Backup encryption `backup-encryption`
 
-Настройка акцентного цвета интерфейса.
+A password for a backup.
 
-- **Статус:** `limb`.
-- **Решение:** не делать.
-- **Причина:** технически это просто, но помогает пользователям портить аккуратно собранный интерфейс. Красивая палитра — часть продукта, а не поле для экспериментов.
+- **Status:** `limb`.
+- **Decision:** not doing.
+- **Reason:** it is unclear who we are protecting against. If someone takes a backup and learns hiragana from someone else's mnemonics, that is more a reason to celebrate than a problem. The project is about community and sharing, not encryption from a neighbour.
 
-### Шифрование бэкапов `backup-encryption`
+### Deck sharing by link `deck-sharing`
 
-Пароль на резервную копию.
+Share a deck without a file.
 
-- **Статус:** `limb`.
-- **Решение:** не делать.
-- **Причина:** непонятно, от кого защищаемся. Если кто-то возьмёт бэкап и будет учить по чужим мнемоникам хирагану — это скорее повод порадоваться, чем проблема. Проект про сообщество и возможность делиться, а не про шифрование от соседа.
-
-### Шаринг колод по ссылке `deck-sharing`
-
-Поделиться колодой без файла.
-
-- **Статус:** `limb`.
-- **Решение:** не делать.
-- **Причина:** без облака никакой ссылки не существует, а облако пока в глубоком бэклоге и непонятно как. Вернуться к этому можно только вместе с `cloud-backup`. Экспорт колоды в JSON уже закрывает базовый сценарий.
+- **Status:** `limb`.
+- **Decision:** not doing.
+- **Reason:** without the cloud no link exists, and the cloud is still in the deep backlog with an unclear shape. We can return to this only together with `cloud-backup`. JSON deck export already covers the basic scenario.
 
 ---
 
-## Итог разбора
+## Analysis summary
 
-Все группы из первичного списка разобраны. Дальше `docs/BACKLOG.md` живёт как рабочий документ: сюда добавляются новые идеи, здесь же фиксируются решения и причины отказов.
+All groups from the initial list have been reviewed. From now on `docs/BACKLOG.md` lives as a working document: new ideas are added here, and decisions and reasons for rejection are recorded here as well.
 
 ---
 
-## Снято с бэклога
+## Removed from the backlog
 
-Не делаем, потому что уже есть или потеряло смысл.
+Not doing because it already exists or no longer makes sense.
 
-### Отдельная вкладка «Импорт карточек» `csv-import-screen`
+### Separate “Import cards” tab `csv-import-screen`
 
-- **Статус:** снято.
-- **Причина:** отдельный экран не нужен: в «Данных» уже есть вкладки «Слова» и «Кандзи», а шаблон карточки выбирается прямо в форме импорта. Новая вкладка добавила бы лишний шаг и дублировала бы существующий вход.
+- **Status:** removed.
+- **Reason:** a separate screen is not needed: “Data” already has “Words” and “Kanji” tabs, and the card template is selected directly in the import form. A new tab would add an extra step and duplicate the existing entry.
 
-### Сохранённые фильтры `saved-filters`
+### Saved filters `saved-filters`
 
-- **Статус:** снято.
-- **Причина:** фильтры уже есть в браузере карточек и в колоде: колода, тип, статус SRS, теги, «только с мнемоникой», поиск и сортировка.
-- **Что осталось бы сделать, если понадобится:** запоминать последний набор фильтров и сохранять именованные наборы. Это небольшое улучшение, а не отдельная фича — вернуть можно в любой момент.
+- **Status:** removed.
+- **Reason:** filters already exist in the card browser and in a deck: deck, type, SRS status, tags, “with mnemonic only”, search, and sorting.
+- **What would remain if needed:** remember the last filter set and save named sets. That is a small improvement, not a separate feature — can be returned to at any time.
 
-### Мини-библиотека чтения `reading-library`
+### Mini reading library `reading-library`
 
-- **Статус:** снято.
-- **Причина:** уже реализовано как раздел «Библиотека» и читалка: пользователь загружает свой текст, читает, пишет переводы, ставит пометки и создаёт карточки из слов. Остатки разнесены по пунктам: автоматическая токенизация — #17, словарные подсказки и карточки из текста — #18–#24, furigana — отдельный пункт.
+- **Status:** removed.
+- **Reason:** already implemented as the “Library” section and reader: the user uploads their own text, reads, writes translations, adds glosses, and creates cards from words. The remainder is split into items: automatic tokenization — #17, dictionary hints and cards from text — #18–#24, furigana — a separate item.
 
 ### Sentence mining `sentence-mining`
 
-- **Статус:** снято.
-- **Причина:** сценарий «вставить текст, выбрать слово и сделать карточку» уже закрыт разделом «Библиотека» и читалкой; #18 улучшает выбор шаблона и базовой формы. Видео и субтитры по-прежнему вне продукта; отдельная фича не нужна.
+- **Status:** removed.
+- **Reason:** the scenario “paste text, choose a word, and make a card” is already covered by “Library” and the reader; #18 improves template and base-form selection. Video and subtitles remain outside the product; a separate feature is not needed.
 
 ---
 
-## Журнал решений
+## Decision log
 
-- **2026-11-17** — режим ввода ответа и озвучка примеров кандзи переведены в оперативный бэклог. Автоплей TTS — в оперативный как `explore`. Экспорт карточек в CSV — в оперативный. Напоминания — в лимб. macOS, Linux, облачная синхронизация и мобильное приложение — в глубокий бэклог.
-- **2026-11-17** — cloze-карточки и шаблоны карточек/note types — в лимб. Обратные карточки, режим теста, аудирование и shadowing — в глубокий бэклог. Bury related cards, пропорция новых/повторений, отложить карточку, режим отпуска и гибкие интервалы SRS — в оперативный.
-- **2026-11-17** — порядок черт, пропись, pitch accent, furigana, радикалы и грамматика с SRS — в лимб из-за источников данных и лицензий. OCR по картинке — в оперативный как `explore`: офлайн через Tesseract.js возможен. Мини-библиотека чтения — в глубокий бэклог. Sentence mining оставлен на разбор.
-- **2026-11-17** — furigana перенесена в глубокий бэклог: у карточек уже есть чтения, сторонние данные не нужны. Sentence mining — в лимб: пользователь не видит смысла. В описание KanjiVG добавлены условия CC BY-SA 3.0 и практический план атрибуции.
-- **2026-11-17** — организация: корзина, объединение/разделение колод и массовое редактирование — в оперативный. Вложенные колоды и общий поиск дублей — в глубокий. Импорт Anki `.apkg` — в лимб: не связываемся с коммерческими форматами. Сохранённые фильтры сняты с бэклога — фильтры уже есть.
-- **2026-11-17** — мотивация: недельный отчёт — в глубокий бэклог. Достижения, study timer и ежедневные задания — в лимб. Напоминания остаются в лимбе, причина усилена: Котоба не удерживает пользователя и ничего от него не требует. Заморозка серии уже в оперативном.
-- **2026-11-17** — интерфейс: контрастная тема и навигация с клавиатуры — в оперативный. Масштаб шрифта и остальные языки — в глубокий. PWA и мобильная вёрстка объединены в один пункт `mobile-pwa`: отдельной мобильной вёрстки без мобильной сборки не требуется.
-- **2026-11-17** — японский интерфейс и своя палитра акцента — в лимб. Японский UI не нужен аудитории, которая язык ещё учит; палитра позволит портить дизайн.
-- **2026-11-17** — данные: облачный бэкап — в глубокий как `explore`, полная синхронизация, автообновление и история версий — в глубокий. Шифрование бэкапов и шаринг колод по ссылке — в лимб. Первичный список разобран полностью.
-- **2026-11-21** — реализованные фичи удалены из бэклога: корзина с восстановлением и настройкой срока хранения, объединение и разделение колод. Обе влиты в `main`.
-- **2026-11-21** — закреплено правило: если ветка реализует фичу из бэклога, при слиянии в `main` фича удаляется из бэклога.
-- **2026-11-21** — OCR карточек перенесён из оперативного в глубокий бэклог, рядом с мобильным приложением: на десктопе нет естественного сценария, а на телефоне камера — основной способ ввода. Для десктопа предложена более дешёвая альтернатива — карточка из буфера обмена.
-- **2026-11-19** — добавлена задача `bulk-keep-selection`: на вкладке «Карточки» не сбрасывать выделение после массового действия, чтобы делать несколько операций подряд.
-- **2026-11-19** — добавлена задача `tag-suggestions`: подсказывать существующие теги, в том числе в массовом добавлении на вкладке «Карточки».
-- **2026-11-23** — добавлена большая фича `interactive-tour`: интерактивный тур по приложению при первом запуске. Статус `explore`: сначала нужны сценарий и прототип.
-- **2026-11-23** — после слияния TTS-фич из оперативного бэклога удалены автоплей при перевороте и озвучка примеров кандзи; пункты перенумерованы.
-- **2026-11-27** — `interactive-tour` реализована и слита в `main`, пункт удалён из бэклога.
-- **2026-12-11** — после core-словаря в оперативный добавлены пункты 22–31: словарные подсказки в тексте и переводе, карточки из текста, подсветка форм и глосс, чтения, шаблон для «Слова», дубликаты по лемме, поиск по лемме, пометки, фильтр по части речи и detail-слой. #17–#20 обновлены: словарь даёт леммы и части речи, поэтому #18 и #19 больше не блокируются полной токенизацией.
-- **2026-12-11** — `reading-library` и `sentence-mining` сняты с бэклога: раздел «Библиотека» и читалка уже закрывают загрузку текста, чтение, перевод, пометки и создание карточек. `furigana`, `duplicate-scan` и OCR обновлены под новый словарь: чтения и леммы теперь есть, значений без detail-слоя — нет.
-- **2026-12-11** — добавлена идея `word-senses`: одно слово с несколькими значениями по колодам. Прогресс остаётся на уровне значения; сначала дешёвые шаги (добавить значение в другую колоду, ссылки между значениями), большая модель — позже.
-- **2026-12-12** — добавлена идея `word-forms`: одна карточка слова с каной и кандзи, действие «добавить написание кандзи» и объединение дублей по кане/лемме. Это шаг к word-centric модели, связан с `word-senses` и `note-types`.
-- **2026-12-12** — добавлена идея `study-script`: режим изучения каны, кандзи или обеих форм; зависит от `word-forms`. Радикальный вариант с удалением шаблона «Слово» описан в #32 как отдельная L-ветка.
-- **2026-12-12** — для радикального варианта выбрана схема: отдельные знаки каны — системный шаблон «Символы каны», скрытый от пользователя; карточки в защищённых встроенных колодах-контейнерах. Менять можно только мнемонику и заметку; слово, чтение, шаблон, колода, перемещение и удаление заблокированы. Карта каны сохраняется, пользовательские слова живут в «Слове» с каной и кандзи.
-- **2026-12-12** — системная колода каны остаётся обычной колодой, но получает флаг `system`/`locked`; `isProtectedDeck` проверяет флаг, а не `defaultTemplate === 'kana'`. Это развязывает защиту колоды и шаблон карточек.
-- **2026-12-12** — у системной колоды каны нет собственных лимитов: новые, повторения, размер сессии и режим берутся из глобальных настроек. Исключение — порядок показа: «по таблице» / «случайно» (`sessionOrder`), чтобы учить знаки по порядку, а повторять случайно. Панель остальных настроек колоды не показывается.
-- **2026-12-12** — `pos-dictionary` проверена пользователем, слита в `main` (`f91d03c`), ветка удалена; пункт 21 убран из бэклога.
-- **2026-12-12** — начата ветка `card-model` (L, 6/6): объединение шаблонов, слово с каной и кандзи, системные символы каны, режим изучения.
-- **2026-12-12** — в оперативный бэклог добавлены идеи фраз: шаблон `phrase-card`, разбор `phrase-breakdown`, карточки из токенов `phrase-word-cards` и создание фраз из текстов `text-phrase-cards`.
-- **2026-12-13** — `card-model` слита в `main` (`42a34a6`), ветка удалена; #32 и #33 убраны из бэклога. Начата ветка `search`: поиск без палитры, переход к поиску карточек.
-- **2026-12-13** — поиск стал отдельной страницей результатов: поле в сайдбаре ищет по карточкам и текстам; карточки можно просмотреть и отредактировать, тексты открыть в чтении.
-- **2026-12-13** — `search` слита в `main` (`e90aa5a`), ветка удалена; тестовый установщик `Kotoba-Setup-1.14.2-search.exe` проверен. Добавлен [ARCHITECTURE.md](ARCHITECTURE.md), начат архитектурный рефакторинг по шагам.
-- **2026-12-13** — реестр возможностей шаблонов в `card-templates.ts`; `CardForm` разбит на секции (уведомление проверки, подсказка базовой формы, поля кандзи, правая панель).
-- **2026-12-13** — версия схемы данных поднята до 3; миграции вынесены в `migrations.ts` с цепочкой версий и тестами на старых данных.
-- **2026-12-13** — перенос и удаление карточек защищены в `card-ops.ts` и `trash.ts`; форма не сохраняет карточки системной колоды.
-- **2026-12-13** — поиск по текстам вынесен в `text-search.ts`, открытие читалки — в общий `useOpenText`.
-- **2026-12-13** — архитектурный рефакторинг завершён и слит в `main` (`47e70c9`): архитектурная записка, реестр шаблонов, миграции версии 3, защита мутаций, общий текстовый поиск. 711 тестов, данные на месте.
-- **2026-12-14** — ветка `feature/kanji-reading-types`: индекс типов чтений KANJIDIC2, автоматическое он/кун/имя в форме, метки в просмотре и изучении.
-- **2026-12-14** — проверка чтения кандзи: мягкая подсказка после потери фокуса, сохранение не блокируется.
-- **2026-12-14** — `feature/kanji-reading-types` слита в `main`; выпущена версия 1.15.0.
-- **2026-12-14** — оперативный бэклог переупорядочен: сначала ценность и новизна, затем косметика; зависимые тикеты стоят после предпосылок.
-- **2026-12-14** — `answer-input` реализована, проверена пользователем и слита в `main`; пункт `answer-input` удалён из оперативного бэклога.
-- **2026-12-14** — `furigana` перенесена в оперативный бэклог после #25 (чтения по словарю), с зависимостью от #17 и #25 для текста; `kanji-components` остаётся в глубоком бэклоге.
-- **2026-12-14** — `word-pos-lemma` реализована, проверена пользователем и слита в `main`; пункт `word-pos-lemma` удалён из оперативного бэклога.
-- **2026-12-15** — `text-tokenization` реализована, проверена пользователем и слита в `main`; пункт `text-tokenization` удалён из оперативного бэклога.
-- **2026-12-15** — `text-card-creation` реализована, проверена пользователем и слита в `main`; пункт #18 удалён из оперативного бэклога.
-- **2026-12-15** — `text-marks-dictionary` реализована, проверена пользователем и слита в `main`; пункт #22 удалён из оперативного бэклога.
-- **2026-12-15** — `reading-suggestions` реализована, проверена пользователем и слита в `main`; пункт #25 удалён из оперативного бэклога.
-- **2026-12-16** — `furigana` реализована, проверена пользователем и слита в `main`; пункт #38 удалён из оперативного бэклога. Вместе с ней исправлен перенос каны и транскрипции в подсказках чтений.
-- **2026-12-16** — `lemma-duplicates`, `gloss-lemma` и `morphology-search` реализованы, проверены пользователем и слиты в `main`; пункты #27, #24 и #20 удалены из оперативного бэклога.
-- **2026-12-16** — `lemma-search-cards` реализована, проверена пользователем и слита в `main`; пункт #28 удалён из оперативного бэклога. Пункт `text-vocabulary-gaps` удалён как ненужный.
-- **2026-12-16** — шаблон «Фраза» (`phrase-card`) реализован, проверен пользователем и слит в `main`; пункт #34 удалён из оперативного бэклога.
-- **2026-12-17** — `phrase-breakdown` реализован, проверен пользователем и слит в `main`; пункт #35 удалён из оперативного бэклога.
-- **2026-12-17** — в новых карточках-кандзи чтения он/кун/имя подставляются из KANJIDIC2 автоматически.
-- **2026-12-17** — выпущена версия 1.16.0.
-- **2026-12-17** — в оперативный бэклог после `text-phrase-cards` добавлены фичи импорта CSV/TSV и импорта колоды JSON: шаблонные поля, чтения кандзи, дубли, безопасное обновление, кодировки, отмена, маппинг, предпросмотр и экспорт.
-- **2026-12-17** — `phrase-word-cards` реализована, проверена пользователем и слита в `main`; пункт #36 удалён из оперативного бэклога.
-- **2026-12-17** — `text-phrase-cards` реализована, проверена пользователем и слита в `main`; пункт #37 удалён из оперативного бэклога. Заметка и происхождение карточки не сохраняются.
-- **2026-12-17** — в оперативный бэклог добавлены #54 `free-browse`, #55 `last-deck`, #56 `furigana-known-only`; отклонены «продолжить чтение», фильтр по знакомым знакам в списке карточек и отдельный Дзен-режим.
-- **2026-12-20** — вкладка импорта «Кана» переименована в «Слова»; `csv-import-screen` снят с бэклога: отдельный экран импорта не нужен, шаблон уже выбирается в форме.
-- **2026-12-20** — `csv-import-undo`, `csv-import-auto-mapping` и `csv-import-reading-autofill` реализованы, проверены пользователем и слиты в `main`; пункты #44, #45 и #47 удалены из оперативного бэклога.
-- **2026-12-21** — `csv-import-validation` и `csv-import-preview` реализованы, проверены пользователем и слиты в `main`; пункты #48 и #49 удалены из оперативного бэклога.
-- **2026-12-21** — создание карточки кандзи из слова больше не подставляет колоду слова: выбор колоды пустой и обязательный, в списке только колоды кандзи; строка названия колоды резервирует место, чтобы форма не прыгала.
-- **2026-12-20** — по итогам внешнего ревью в оперативный бэклог сразу после импорта добавлены #57–#59: тесты сохранения и восстановления, разгрузка крупных файлов и опасных мутаций, синхронизация документации. Новые возможности откладываем до этих проверок.
-- **2026-12-20** — #60 `perf-accessibility-audit` и #61 `real-user-pilot` сняты с бэклога: нет слабого компьютера для замеров и нет пилотных пользователей.
-- **2026-12-23** — `csv-import-clipboard-multi` и `deck-transfer-import` реализованы, проверены пользователем и слиты в `main`; пункты #52 и #53 удалены из бэклога.
-- **2026-12-23** — добавлен обзор «Кандзи без карточек»: полоса на вкладке «Кандзи», вычисляемый список, модалка слов и создание карточки кандзи.
-- **2026-12-23** — выпущена версия 1.16.1.
-- **2026-12-23** — слова разбора фразы больше не привязываются к карточке-фразе и к самой открытой карточке; исправление проверено и слито в `main`.
-- **2026-12-23** — `electron-storage-tests` реализованы, проверены и слиты в `main`; пункт #57 удалён из оперативного бэклога. Добавлен ручной чек-лист Electron-смоука в `docs/TESTING.md`.
-- **2026-12-23** — `maintainability-cleanup` реализован, проверен и слит в `main`; пункт #58 удалён из оперативного бэклога. Крупные экраны разгружены, оценки и сброс прогресса вынесены в `progress-ops`.
-- **2026-12-23** — `docs-sync` выполнен, проверен и слит в `main`; пункт #59 удалён из оперативного бэклога. README, тестовая документация и архитектура синхронизированы с кодом, в чек-лист релиза добавлена проверка версии и README.
-- **2026-12-23** — `csv-card-export` и `last-deck` реализованы, проверены пользователем и слиты в `main`; пункты #2 и #55 удалены из оперативного бэклога.
-- **2026-12-23** — полное восстановление незавершённой сессии реализовано, проверено пользователем и слито в `main`; кнопка «Продолжить» продолжает сохранённую сессию с той же карточки и заменяет `lastDeckId`.
-- **2026-12-23** — запуск изучения слов с кандзи из просмотра карточки и строки колоды, отдельная иконка редактирования и тултипы в стиле приложения реализованы, проверены пользователем и слиты в `main`.
-- **2026-12-23** — полировка кольца дневной цели на главной проверена и слита в `main`; выпущена версия 1.16.2.
+- **2026-11-17** — typed answer mode and kanji example speech moved to the active backlog. TTS autoplay — active backlog as `explore`. CSV card export — active backlog. Reminders — limbo. macOS, Linux, cloud sync, and mobile app — deep backlog.
+- **2026-11-17** — cloze cards and card templates/note types — limbo. Reverse cards, quiz mode, listening, and shadowing — deep backlog. Bury related cards, new/review ratio, defer card, vacation mode, and flexible SRS intervals — active backlog.
+- **2026-11-17** — stroke order, handwriting practice, pitch accent, furigana, radicals, and grammar with SRS — limbo due to data sources and licenses. Image OCR — active backlog as `explore`: offline via Tesseract.js is possible. Mini reading library — deep backlog. Sentence mining left for review.
+- **2026-11-17** — furigana moved to deep backlog: cards already have readings, no third-party data needed. Sentence mining — limbo: the user sees no point. CC BY-SA 3.0 terms and a practical attribution plan added to the KanjiVG description.
+- **2026-11-17** — organization: trash, deck merge/split, and bulk editing — active backlog. Nested decks and global duplicate search — deep backlog. Anki `.apkg` import — limbo: we do not touch commercial formats. Saved filters removed from the backlog — filters already exist.
+- **2026-11-17** — motivation: weekly report — deep backlog. Achievements, study timer, and daily quests — limbo. Reminders stay in limbo, with a stronger reason: Kotoba does not retain the user or demand anything from them. Streak freeze is already in active backlog.
+- **2026-11-17** — interface: high-contrast theme and keyboard navigation — active backlog. Font scale — deep backlog. PWA and mobile layout merged into one item `mobile-pwa`: a separate mobile layout without a mobile build is not required.
+- **2026-11-17** — custom accent palette — limbo: a palette would let users spoil the design.
+- **2026-11-17** — data: cloud backup — deep backlog as `explore`; full sync, auto-update, and version history — deep backlog. Backup encryption and deck sharing by link — limbo. The initial list has been fully reviewed.
+- **2026-11-21** — implemented features removed from the backlog: trash with restore and retention setting, deck merge and split. Both merged into `main`.
+- **2026-11-21** — rule established: if a branch implements a feature from the backlog, the feature is removed from the backlog when merging into `main`.
+- **2026-11-21** — card OCR moved from active backlog to deep backlog, next to the mobile app: there is no natural desktop scenario, while on a phone the camera is the main input method. A cheaper alternative was proposed for desktop — creating a card from the clipboard.
+- **2026-11-19** — added task `bulk-keep-selection`: on the “Cards” tab, do not reset selection after a bulk action so several operations can be performed in a row.
+- **2026-11-19** — added task `tag-suggestions`: suggest existing tags, including in bulk adding on the “Cards” tab.
+- **2026-11-23** — added large feature `interactive-tour`: an interactive app tour on first launch. Status `explore`: a scenario and prototype are needed first.
+- **2026-11-23** — after merging TTS features, autoplay on flip and kanji example speech were removed from the active backlog; items renumbered.
+- **2026-11-27** — `interactive-tour` implemented and merged into `main`; the item was removed from the backlog.
+- **2026-12-11** — after core dictionary, items 22–31 were added to the active backlog: dictionary hints in text and translation, cards from text, form and gloss highlighting, readings, template for “Word”, duplicates by lemma, search by lemma, glosses, part-of-speech filter, and detail layer. #17–#20 updated: the dictionary provides lemmas and parts of speech, so #18 and #19 are no longer blocked by full tokenization.
+- **2026-12-11** — `reading-library` and `sentence-mining` removed from the backlog: “Library” and the reader already cover text upload, reading, translation, glosses, and card creation. `furigana`, `duplicate-scan`, and OCR updated for the new dictionary: readings and lemmas now exist, but meanings without a detail layer do not.
+- **2026-12-11** — added idea `word-senses`: one word with several meanings by deck. Progress stays at the meaning level; first cheap steps (add meaning to another deck, links between meanings), the large model later.
+- **2026-12-12** — added idea `word-forms`: one word card with kana and kanji, “add kanji spelling” action, and merging duplicates by kana/lemma. This is a step toward a word-centric model, related to `word-senses` and `note-types`.
+- **2026-12-12** — added idea `study-script`: study mode for kana, kanji, or both forms; depends on `word-forms`. The radical variant with removal of the “Word” template is described in #32 as a separate L branch.
+- **2026-12-12** — for the radical variant the following scheme was chosen: separate kana signs are a system “Kana symbols” template hidden from the user; cards live in protected built-in container decks. Only mnemonics and notes can be changed; word, reading, template, deck, moving, and deletion are locked. The kana map is preserved, and user words live in “Word” with kana and kanji.
+- **2026-12-12** — the system kana deck remains a regular deck but gets the `system`/`locked` flag; `isProtectedDeck` checks the flag rather than `defaultTemplate === 'kana'`. This decouples deck protection from the card template.
+- **2026-12-12** — the system kana deck has no own limits: new cards, reviews, session size, and mode come from global settings. The exception is display order: “table order” / “random” (`sessionOrder`), so signs are learned in order and reviewed randomly. The rest of the deck settings panel is not shown.
+- **2026-12-12** — `pos-dictionary` tested by the user, merged into `main` (`f91d03c`), branch deleted; item 21 removed from the backlog.
+- **2026-12-12** — branch `card-model` started (L, 6/6): template unification, word with kana and kanji, system kana characters, study mode.
+- **2026-12-12** — added phrase ideas to the active backlog: `phrase-card` template, `phrase-breakdown`, cards from tokens `phrase-word-cards`, and phrase creation from texts `text-phrase-cards`.
+- **2026-12-13** — `card-model` merged into `main` (`42a34a6`), branch deleted; #32 and #33 removed from the backlog. Branch `search` started: search without a palette, navigation to card search.
+- **2026-12-13** — search became a separate results page: the sidebar field searches cards and texts; cards can be previewed and edited, and texts opened in the reader.
+- **2026-12-13** — `search` merged into `main` (`e90aa5a`), branch deleted; test installer `Kotoba-Setup-1.14.2-search.exe` checked. [ARCHITECTURE.md](ARCHITECTURE.md) added; architectural refactoring in steps started.
+- **2026-12-13** — template capabilities registry in `card-templates.ts`; `CardForm` split into sections (check notice, base-form suggestion, kanji fields, right panel).
+- **2026-12-13** — data schema version raised to 3; migrations extracted to `migrations.ts` with a version chain and old-data tests.
+- **2026-12-13** — moving and deleting cards protected in `card-ops.ts` and `trash.ts`; the form refuses to save system-deck cards.
+- **2026-12-13** — text search extracted to `text-search.ts`, opening the reader — to shared `useOpenText`.
+- **2026-12-13** — architectural refactoring completed and merged into `main` (`47e70c9`): architecture note, template registry, version 3 migrations, mutation protection, shared text search. 711 tests, data intact.
+- **2026-12-14** — branch `feature/kanji-reading-types`: KANJIDIC2 reading type index, automatic on/kun/name in the form, badges in preview and study.
+- **2026-12-14** — kanji reading validation: soft warning after blur, saving is not blocked.
+- **2026-12-14** — `feature/kanji-reading-types` merged into `main`; version 1.15.0 released.
+- **2026-12-14** — active backlog reordered: value and novelty first, then cosmetics; dependent tickets sit after prerequisites.
+- **2026-12-14** — `answer-input` implemented, tested by the user, and merged into `main`; `answer-input` item removed from active backlog.
+- **2026-12-14** — `furigana` moved to active backlog after #25 (dictionary readings), with dependencies on #17 and #25 for text; `kanji-components` remains in deep backlog.
+- **2026-12-14** — `word-pos-lemma` implemented, tested by the user, and merged into `main`; `word-pos-lemma` item removed from active backlog.
+- **2026-12-15** — `text-tokenization` implemented, tested by the user, and merged into `main`; `text-tokenization` item removed from active backlog.
+- **2026-12-15** — `text-card-creation` implemented, tested by the user, and merged into `main`; item #18 removed from active backlog.
+- **2026-12-15** — `text-marks-dictionary` implemented, tested by the user, and merged into `main`; item #22 removed from active backlog.
+- **2026-12-15** — `reading-suggestions` implemented, tested by the user, and merged into `main`; item #25 removed from active backlog.
+- **2026-12-16** — `furigana` implemented, tested by the user, and merged into `main`; item #38 removed from active backlog. Along with it, kana and transcription wrapping in reading hints was fixed.
+- **2026-12-16** — `lemma-duplicates`, `gloss-lemma`, and `morphology-search` implemented, tested by the user, and merged into `main`; items #27, #24, and #20 removed from active backlog.
+- **2026-12-16** — `lemma-search-cards` implemented, tested by the user, and merged into `main`; item #28 removed from active backlog. Item `text-vocabulary-gaps` removed as unnecessary.
+- **2026-12-16** — “Phrase” template (`phrase-card`) implemented, tested by the user, and merged into `main`; item #34 removed from active backlog.
+- **2026-12-17** — `phrase-breakdown` implemented, tested by the user, and merged into `main`; item #35 removed from active backlog.
+- **2026-12-17** — in new kanji cards, on/kun/name readings are filled from KANJIDIC2 automatically.
+- **2026-12-17** — version 1.16.0 released.
+- **2026-12-17** — after `text-phrase-cards`, CSV/TSV import and JSON deck import features were added to active backlog: template fields, kanji readings, duplicates, safe update, encodings, undo, mapping, preview, and export.
+- **2026-12-17** — `phrase-word-cards` implemented, tested by the user, and merged into `main`; item #36 removed from active backlog.
+- **2026-12-17** — `text-phrase-cards` implemented, tested by the user, and merged into `main`; item #37 removed from active backlog. Note and card origin are not stored.
+- **2026-12-17** — added #54 `free-browse`, #55 `last-deck`, #56 `furigana-known-only` to active backlog; rejected “continue reading”, known-character filter in the card list, and a separate Zen mode.
+- **2026-12-20** — import tab “Kana” renamed to “Words”; `csv-import-screen` removed from the backlog: a separate import screen is not needed, the template is already selected in the form.
+- **2026-12-20** — `csv-import-undo`, `csv-import-auto-mapping`, and `csv-import-reading-autofill` implemented, tested by the user, and merged into `main`; items #44, #45, and #47 removed from active backlog.
+- **2026-12-21** — `csv-import-validation` and `csv-import-preview` implemented, tested by the user, and merged into `main`; items #48 and #49 removed from active backlog.
+- **2026-12-21** — creating a kanji card from a word no longer fills the word's deck: deck selection is empty and required, and only kanji decks are listed; the deck name row reserves space so the form does not jump.
+- **2026-12-20** — after external review, #57–#59 were added to active backlog immediately after import: save/recovery tests, splitting large files and dangerous mutations, documentation sync. New features are postponed until these checks.
+- **2026-12-20** — #60 `perf-accessibility-audit` and #61 `real-user-pilot` removed from the backlog: there is no weak computer for measurements and no pilot users.
+- **2026-12-23** — `csv-import-clipboard-multi` and `deck-transfer-import` implemented, tested by the user, and merged into `main`; items #52 and #53 removed from the backlog.
+- **2026-12-23** — added “Kanji without cards” overview: banner on the “Kanji” tab, computed list, words modal, and kanji card creation.
+- **2026-12-23** — version 1.16.1 released.
+- **2026-12-23** — phrase breakdown words are no longer linked to the phrase card or the currently open card; fix tested and merged into `main`.
+- **2026-12-23** — `electron-storage-tests` implemented, tested, and merged into `main`; item #57 removed from active backlog. Manual Electron smoke checklist added to `docs/TESTING.md`.
+- **2026-12-23** — `maintainability-cleanup` implemented, tested, and merged into `main`; item #58 removed from active backlog. Large screens split, ratings and progress reset extracted to `progress-ops`.
+- **2026-12-23** — `docs-sync` completed, tested, and merged into `main`; item #59 removed from active backlog. README, testing docs, and architecture synced with code; version and README checks added to the release checklist.
+- **2026-12-23** — `csv-card-export` and `last-deck` implemented, tested by the user, and merged into `main`; items #2 and #55 removed from active backlog.
+- **2026-12-23** — full unfinished-session restore implemented, tested by the user, and merged into `main`; the “Continue” button resumes the saved session from the same card and replaces `lastDeckId`.
+- **2026-12-23** — starting study of words with kanji from card preview and the deck row, a separate edit icon, and app-style tooltips implemented, tested by the user, and merged into `main`.
+- **2026-12-23** — daily goal ring polish on Home tested and merged into `main`; version 1.16.2 released.
+- **2026-12-24** — landing rework, new interactive demos, author letter, English documentation, and the localization guide completed, tested by the user, and merged into `main`; the `landing-update` item was removed from the active backlog.

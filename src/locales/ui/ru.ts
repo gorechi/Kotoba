@@ -1,6 +1,6 @@
 export const messages: Record<string, string> = {
   "brand.name": "Котоба",
-  "brand.tag": "японский по карточкам",
+  "brand.tag": "кана, кандзи и слова",
   "save.saving": "Сохранение…",
   "save.saved": "Сохранено",
   "save.error": "Не сохранено",

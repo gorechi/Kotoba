@@ -1,49 +1,49 @@
-# Словарный индекс частей речи
+# Part-of-speech dictionary index
 
-Это сгенерированные файлы. Не редактируйте их вручную.
+These files are generated. Do not edit them by hand.
 
-- `core.json` — написание и чтение → упакованное число: виды слова, класс спряжения,
-  признаки и номер основной статьи JMdict.
-- `variants.json` — номера статей для слов, у которых несколько частотных вариантов
-  (`はし`, `こう` и подобные).
-- `readings.json` — обратный индекс «номер статьи → чтения»: массив пар
-  `[кана, частотная_форма]`, где второй элемент равен `1` для частотной формы.
-  Частотные чтения идут первыми; поисковые пометки `sk` не включаются.
-- `manifest.json` — источник, версия, контрольные суммы и размеры файлов.
+- `core.json` — spelling and reading → packed number: word kinds, conjugation class,
+  features, and the main JMdict entry ID.
+- `variants.json` — entry IDs for words that have several common variants
+  (`はし`, `こう`, and similar).
+- `readings.json` — reverse index “entry ID → readings”: an array of pairs
+  `[kana, common_form]`, where the second element is `1` for the common form.
+  Common readings come first; search markers `sk` are not included.
+- `manifest.json` — source, version, checksums, and file sizes.
 
-Формат упакованного числа описан в
+The packed number format is described in
 [`src/lib/analysis/pos-dictionary-format.ts`](../../lib/analysis/pos-dictionary-format.ts).
 
-## Пересборка
+## Rebuilding
 
 ```bash
 npm run dictionary:build
 ```
 
-Команда скачает зафиксированный архив, проверит SHA256 и соберёт индекс.
+The command downloads the pinned archive, verifies its SHA256, and builds the index.
 
-Если архив уже скачан:
+If the archive is already downloaded:
 
 ```bash
 npm run dictionary:build -- --zip path/to/jmdict-eng-3.6.2+20261208010459.json.zip
 ```
 
-Если есть распакованный JSON:
+If you have extracted JSON:
 
 ```bash
 npm run dictionary:build -- --source path/to/jmdict-eng-3.6.2.json
 ```
 
-При `--source` контрольная сумма архива не проверяется; для обычной сборки
-используйте `--zip` или команду без аргументов.
+With `--source`, the archive checksum is not verified; for a regular build,
+use `--zip` or the command without arguments.
 
-## Источник и лицензия
+## Source and license
 
-Индекс построен из **JMdict** через
+The index is built from **JMdict** via
 [jmdict-simplified](https://github.com/scriptin/jmdict-simplified).
-JMdict распространяется по лицензии
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-Производный индекс распространяется по той же лицензии.
+JMdict is distributed under the
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license.
+The derived index is distributed under the same license.
 
-Сборка и формат индекса: `scripts/build-pos-dictionary.mjs` и
+Build and index format: `scripts/build-pos-dictionary.mjs` and
 [`src/lib/analysis/pos-dictionary-format.ts`](../../lib/analysis/pos-dictionary-format.ts).

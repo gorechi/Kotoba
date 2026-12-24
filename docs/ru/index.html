@@ -918,6 +918,545 @@
               </div>
             </div>
           </article>
+
+          <article class="spotlight reveal" aria-labelledby="spotlight-sets-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Наборы карточек</p>
+              <h3 id="spotlight-sets-title">
+                Точечная практика<br /><em>под текущую задачу.</em>
+              </h3>
+              <p>
+                Когда учить всю колоду не хочется, можно собрать набор под
+                конкретную цель: только просроченные, только новые, карточки из
+                уже изученных знаков, ошибки за последние 7 дней, проблемные или
+                марафон из 50 случайных карточек. Готовые наборы запускаются в
+                один клик, а свой набор сохраняет фильтры и потом открывается из
+                «Мои наборы».
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  В конструкторе есть колода, что учить, тип карточки,
+                  письменность (хирагана или катакана), тег, «только из изученных
+                  знаков», размер набора, размер сессии и порядок — по порядку
+                  или случайно.
+                </li>
+                <li>
+                  Сразу видно, сколько карточек подходит под условия; можно
+                  начать подход, открыть свободный просмотр или сохранить набор,
+                  а потом редактировать и удалять его — карточки при этом
+                  остаются.
+                </li>
+                <li>
+                  Свои наборы не учитывают дневные лимиты колод: это отдельный
+                  режим свободной практики. Приостановленные карточки в наборы не
+                  попадают.
+                </li>
+                <li>
+                  Даже готовый набор можно сначала посмотреть без оценок и
+                  изменения прогресса.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="sets-demo" data-sets-demo>
+                <div class="sets-demo-head">
+                  <div>
+                    <span class="sets-demo-label">Свой набор</span>
+                    <span class="sets-demo-sub">правила и фильтры</span>
+                  </div>
+                  <span class="sets-demo-count">
+                    <b data-sets-count>18</b>
+                    <span data-sets-count-label>карточек</span>
+                  </span>
+                </div>
+
+                <div class="sets-demo-quick" role="group" aria-label="Готовые наборы">
+                  <span>Готовые:</span>
+                  <button type="button" data-sets-preset="overdue">Просроченные</button>
+                  <button type="button" data-sets-preset="new">Новые</button>
+                  <button type="button" data-sets-preset="mistakes">Ошибки недели</button>
+                  <button type="button" data-sets-preset="problems">Проблемные</button>
+                  <button type="button" data-sets-preset="kanji">Только кандзи</button>
+                </div>
+
+                <div class="sets-demo-grid">
+                  <label class="sets-demo-field">
+                    <span>Колода</span>
+                    <select data-sets-deck>
+                      <option value="all">Все колоды</option>
+                      <option value="kana">Кана</option>
+                      <option value="words">Слова</option>
+                      <option value="kanji">Кандзи</option>
+                    </select>
+                  </label>
+                  <label class="sets-demo-field">
+                    <span>Что учить</span>
+                    <select data-sets-status>
+                      <option value="all">Любые карточки</option>
+                      <option value="overdue">Только просроченные</option>
+                      <option value="new">Только новые</option>
+                      <option value="mistakes">Ошибки за неделю</option>
+                      <option value="problems">Проблемные</option>
+                    </select>
+                  </label>
+                  <label class="sets-demo-field">
+                    <span>Тип</span>
+                    <select data-sets-kind>
+                      <option value="all">Все</option>
+                      <option value="kana">Кана</option>
+                      <option value="kanji">Кандзи</option>
+                      <option value="word">Слова</option>
+                      <option value="verb">Глаголы</option>
+                      <option value="adjective">Прилагательные</option>
+                      <option value="phrase">Фразы</option>
+                    </select>
+                  </label>
+                  <label class="sets-demo-field">
+                    <span>Тег</span>
+                    <select data-sets-tag>
+                      <option value="any">Любой</option>
+                      <option value="food">#еда</option>
+                      <option value="nature">#природа</option>
+                      <option value="verb">#глагол</option>
+                    </select>
+                  </label>
+                  <label class="sets-demo-field">
+                    <span>Размер набора</span>
+                    <select data-sets-limit>
+                      <option value="10">10</option>
+                      <option value="20">20</option>
+                      <option value="50" selected>50</option>
+                      <option value="100">100</option>
+                      <option value="200">200</option>
+                      <option value="0">Без ограничения</option>
+                    </select>
+                  </label>
+                  <div class="sets-demo-field">
+                    <span>Письменность</span>
+                    <div class="sets-demo-scripts" role="group" aria-label="Письменность">
+                      <button type="button" class="is-active" data-sets-script="any" aria-pressed="true">Любая</button>
+                      <button type="button" data-sets-script="hiragana" aria-pressed="false">あ</button>
+                      <button type="button" data-sets-script="katakana" aria-pressed="false">ア</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sets-demo-foot">
+                  <p class="sets-demo-hint">
+                    Набор не учитывает дневные лимиты колод — это свободная
+                    практика.
+                  </p>
+                  <div class="sets-demo-actions">
+                    <button type="button" class="sets-demo-secondary" data-sets-save>
+                      Сохранить
+                    </button>
+                    <button type="button" class="sets-demo-primary" data-sets-start>
+                      Начать
+                    </button>
+                  </div>
+                </div>
+
+                <p class="sets-demo-notice" data-sets-notice aria-live="polite"></p>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight spotlight--reverse reveal" aria-labelledby="spotlight-problems-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Проблемные карточки</p>
+              <h3 id="spotlight-problems-title">
+                Ошибки сами<br /><em>собираются в список.</em>
+              </h3>
+              <p>
+                «Проблемные» — это не отдельная колода, а экран поверх истории
+                ошибок. Сюда попадают карточки, где накопилось две ошибки и
+                больше или была ошибка за последние 14 дней. Список отсортирован
+                по числу ошибок и свежести: сначала то, что мешает больше всего.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  На экране видно, сколько карточек всего, доступно и на паузе;
+                  каждую можно открыть или приостановить, а затем вернуть в
+                  учёбу.
+                </li>
+                <li>
+                  Кнопка «Учить проблемные» запускает подход только по доступным
+                  карточкам — не нужно искать их по колодам.
+                </li>
+                <li>
+                  Автопауза приостанавливает карточку, когда число ошибок
+                  достигает порога: 3, 5, 10 или 15; можно выключить совсем.
+                </li>
+                <li>
+                  В наборах карточек есть готовый набор «Проблемные», а «Ошибки
+                  за неделю» — отдельный набор для свежих промахов.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="problems-demo" data-problems-demo>
+                <div class="sets-demo-head">
+                  <div>
+                    <span class="sets-demo-label">Проблемные карточки</span>
+                    <span class="sets-demo-sub">фильтр по истории ошибок</span>
+                  </div>
+                  <span class="sets-demo-count">
+                    <b data-problems-total>3</b>
+                    <span>всего</span>
+                  </span>
+                </div>
+
+                <div class="problems-demo-stats">
+                  <div>
+                    <b data-problems-active>3</b>
+                    <span>доступно</span>
+                  </div>
+                  <div>
+                    <b data-problems-paused>0</b>
+                    <span>на паузе</span>
+                  </div>
+                </div>
+
+                <ul class="problems-demo-list">
+                  <li class="problems-demo-item" data-problem-item>
+                    <div class="problems-demo-main">
+                      <div class="problems-demo-title">
+                        <b lang="ja">水</b><span>みず</span>
+                      </div>
+                      <div class="problems-demo-meta">
+                        Колода «Мои слова» · последняя ошибка сегодня
+                      </div>
+                    </div>
+                    <span class="problems-demo-lapses">4 ошибки</span>
+                    <button
+                      type="button"
+                      class="problems-demo-pause"
+                      data-problem-pause
+                      data-pause-label="Приостановить"
+                      data-resume-label="Вернуть"
+                      aria-pressed="false"
+                    >
+                      Приостановить
+                    </button>
+                  </li>
+                  <li class="problems-demo-item" data-problem-item>
+                    <div class="problems-demo-main">
+                      <div class="problems-demo-title">
+                        <b lang="ja">食べる</b><span>たべる</span>
+                      </div>
+                      <div class="problems-demo-meta">
+                        Колода «Глаголы» · последняя ошибка 5 дней назад
+                      </div>
+                    </div>
+                    <span class="problems-demo-lapses">2 ошибки</span>
+                    <button
+                      type="button"
+                      class="problems-demo-pause"
+                      data-problem-pause
+                      data-pause-label="Приостановить"
+                      data-resume-label="Вернуть"
+                      aria-pressed="false"
+                    >
+                      Приостановить
+                    </button>
+                  </li>
+                  <li class="problems-demo-item" data-problem-item>
+                    <div class="problems-demo-main">
+                      <div class="problems-demo-title">
+                        <b lang="ja">学校</b><span>がっこう</span>
+                      </div>
+                      <div class="problems-demo-meta">
+                        Колода «Слова» · последняя ошибка 2 дня назад
+                      </div>
+                    </div>
+                    <span class="problems-demo-lapses">1 ошибка</span>
+                    <button
+                      type="button"
+                      class="problems-demo-pause"
+                      data-problem-pause
+                      data-pause-label="Приостановить"
+                      data-resume-label="Вернуть"
+                      aria-pressed="false"
+                    >
+                      Приостановить
+                    </button>
+                  </li>
+                </ul>
+
+                <div class="problems-demo-foot">
+                  <label class="problems-demo-auto">
+                    <span>Автопауза</span>
+                    <select data-problems-auto>
+                      <option value="0">Выключена</option>
+                      <option value="3">После 3 ошибок</option>
+                      <option value="5">После 5 ошибок</option>
+                      <option value="10">После 10 ошибок</option>
+                      <option value="15">После 15 ошибок</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    class="problems-demo-study"
+                    data-problems-study
+                    data-study-template="Учить {n}"
+                  >
+                    Учить 3
+                  </button>
+                </div>
+
+                <p class="sets-demo-notice" data-problems-notice aria-live="polite"></p>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight reveal" aria-labelledby="spotlight-deck-settings-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Настройки колоды</p>
+              <h3 id="spotlight-deck-settings-title">
+                У каждой колоды<br /><em>свой ритм.</em>
+              </h3>
+              <p>
+                Настройки колоды открываются на её странице и перекрывают общие.
+                Для своих колод можно разрешить или отключить новые карточки,
+                задать свой лимит новых в день, ограничить повторения, выбрать
+                размер сессии, порядок показа и режим изучения.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Лимит новых карточек — от 1 до 500 в день; можно оставить
+                  общее значение. Лимит повторений — от 1 до 2000 и действует
+                  только на карточки к повторению, новые считаются отдельно.
+                </li>
+                <li>
+                  Размер сессии — до 500 карточек или без ограничения
+                  (<code>0</code>), порядок сессии — случайно, в порядке колоды,
+                  сначала новые или сначала повторения; порядок новых карточек —
+                  по порядку или случайно.
+                </li>
+                <li>
+                  Режим изучения можно задать для конкретной колоды: чтение,
+                  письмо или как в общих настройках. Настройки колоды имеют
+                  приоритет над глобальными.
+                </li>
+                <li>
+                  У встроенных колод каны можно выбрать только порядок знаков —
+                  по таблице или случайно; глобальные лимиты и режим для них не
+                  меняются. Кнопка сброса возвращает значения к общим.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="deck-settings-demo" data-deck-settings-demo>
+                <div class="sets-demo-head">
+                  <div>
+                    <span class="sets-demo-label">Колода «Мои слова»</span>
+                    <span class="sets-demo-sub">настройки колоды</span>
+                  </div>
+                  <span class="deck-settings-demo-badge">свои</span>
+                </div>
+
+                <label class="deck-settings-check">
+                  <input type="checkbox" checked data-deck-allow-new />
+                  <span>Разрешить новые карточки</span>
+                </label>
+
+                <div class="deck-settings-grid">
+                  <label class="deck-settings-field">
+                    <span>Новых в день</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="500"
+                      value="10"
+                      inputmode="numeric"
+                      data-deck-new
+                    />
+                  </label>
+                  <label class="deck-settings-field">
+                    <span>Повторений в день</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="2000"
+                      value="100"
+                      inputmode="numeric"
+                      data-deck-reviews
+                    />
+                  </label>
+                  <label class="deck-settings-field">
+                    <span>Карточек за сессию</span>
+                    <select data-deck-session>
+                      <option value="10">10</option>
+                      <option value="20" selected>20</option>
+                      <option value="50">50</option>
+                      <option value="0">Весь набор</option>
+                    </select>
+                  </label>
+                  <label class="deck-settings-field">
+                    <span>Порядок сессии</span>
+                    <select data-deck-order>
+                      <option value="reviews-first">Сначала повторения</option>
+                      <option value="new-first">Сначала новые</option>
+                      <option value="deck">В порядке колоды</option>
+                      <option value="random">Случайно</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="deck-settings-mode">
+                  <span>Режим изучения</span>
+                  <div class="deck-settings-segmented" role="group" aria-label="Режим изучения">
+                    <button type="button" class="is-active" data-deck-mode-button="global" aria-pressed="true">
+                      Как в настройках
+                    </button>
+                    <button type="button" data-deck-mode-button="reading" aria-pressed="false">
+                      Чтение
+                    </button>
+                    <button type="button" data-deck-mode-button="writing" aria-pressed="false">
+                      Письмо
+                    </button>
+                  </div>
+                </div>
+
+                <div class="deck-settings-demo-foot">
+                  <p
+                    class="deck-settings-summary"
+                    data-deck-settings-summary
+                    data-summary-template="Новых: {new} · Повторений: {reviews} · Сессия: {session} · Режим: {mode}"
+                  >
+                    Новых: 10 · Повторений: 100 · Сессия: 20 · Режим: как в настройках
+                  </p>
+                  <button type="button" class="sets-demo-secondary" data-deck-reset>
+                    Сбросить к общим
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="spotlight spotlight--reverse reveal" aria-labelledby="spotlight-comfort-title">
+            <div class="spotlight-copy">
+              <p class="kicker">Удобство чтения</p>
+              <h3 id="spotlight-comfort-title">
+                Читать и повторять<br /><em>в своём темпе.</em>
+              </h3>
+              <p>
+                Фуригану можно скрыть, показывать по кнопке или оставить
+                включённой всегда — она работает в карточках, свободном просмотре
+                и читалке. В читалке отдельно переключаются подчёркивания и
+                пометки: пометка подсвечивает все такие же фрагменты текста и
+                помогает не спотыкаться на одном слове.
+              </p>
+
+              <ul class="check-list">
+                <li>
+                  Мнемоника не показывается сама: она скрыта, пока вы не откроете
+                  её кнопкой с лампочкой, — карточка не подсказывает лишнего.
+                </li>
+                <li>
+                  Свободный просмотр листает колоду или набор по порядку без
+                  оценок, SRS, прогресса и истории: стрелки листают, пробел
+                  переворачивает, <kbd>Esc</kbd> выходит.
+                </li>
+                <li>
+                  Фуригана по кнопке доступна и в изучении, и в просмотре, и в
+                  читалке; подчёркивания и пометки запоминаются и не сбрасываются
+                  при переходе между текстами.
+                </li>
+              </ul>
+            </div>
+
+            <div class="spotlight-demo">
+              <div class="comfort-demo" data-comfort-demo data-furigana="off">
+                <div class="comfort-demo-head">
+                  <div>
+                    <span class="sets-demo-label">Читалка · пример</span>
+                    <span class="sets-demo-sub">фуригана и пометки</span>
+                  </div>
+                  <div class="comfort-demo-modes" role="group" aria-label="Фуригана">
+                    <button type="button" class="is-active" data-furigana-mode="off" aria-pressed="true">
+                      Скрыть
+                    </button>
+                    <button type="button" data-furigana-mode="button" aria-pressed="false">
+                      По кнопке
+                    </button>
+                    <button type="button" data-furigana-mode="always" aria-pressed="false">
+                      Всегда
+                    </button>
+                  </div>
+                </div>
+
+                <div class="comfort-demo-toolbar">
+                  <button
+                    type="button"
+                    class="comfort-toggle comfort-furigana-toggle"
+                    data-comfort-furigana-toggle
+                    aria-pressed="false"
+                    hidden
+                  >
+                    Фуригана
+                  </button>
+                  <button
+                    type="button"
+                    class="comfort-toggle is-on"
+                    data-comfort-underlines
+                    aria-pressed="true"
+                  >
+                    Подчёркивания
+                  </button>
+                  <button
+                    type="button"
+                    class="comfort-toggle is-on"
+                    data-comfort-glosses
+                    aria-pressed="true"
+                  >
+                    Пометки
+                  </button>
+                  <button
+                    type="button"
+                    class="comfort-toggle"
+                    data-comfort-mnemonic
+                    aria-pressed="false"
+                  >
+                    Мнемоника
+                  </button>
+                </div>
+
+                <p class="comfort-text" lang="ja">
+                  <span class="comfort-ruby" data-ruby="きょう">今日</span>は
+                  <span class="comfort-ruby" data-ruby="いい">いい</span>
+                  <span class="comfort-ruby is-glossed" data-ruby="てんき" data-gloss="погода">天気</span>です
+                  <span class="comfort-ruby" data-ruby="ね">ね</span>。
+                </p>
+
+                <p class="comfort-gloss" data-comfort-gloss>
+                  Пометка: <b lang="ja">天気</b> — <span data-comfort-gloss-text>погода</span>
+                </p>
+
+                <div class="comfort-mnemonic" data-comfort-mnemonic-panel hidden>
+                  <span class="comfort-mnemonic-label">Мнемоника</span>
+                  <p>水 — четыре капли вокруг струи.</p>
+                </div>
+
+                <div class="comfort-browse">
+                  <span>Свободный просмотр</span>
+                  <span><kbd>←</kbd> <kbd>→</kbd> · <kbd>Пробел</kbd> · <kbd>Esc</kbd></span>
+                  <b>прогресс не меняется</b>
+                </div>
+
+                <p class="sets-demo-hint">
+                  Фуригана работает в карточках, просмотре и читалке;
+                  подчёркивания и пометки можно скрыть в один клик.
+                </p>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -1084,51 +1623,6 @@
             <article class="detail reveal">
               <span class="detail-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <circle cx="12" cy="12" r="8" />
-                  <path d="M12 8v4l3 2" />
-                </svg>
-              </span>
-              <h3>Свои наборы</h3>
-              <p>
-                Готовые наборы для просроченных, новых, изученных знаков, только
-                кандзи, по тегу, марафона на 50 карточек, ошибок и проблемных
-                карточек. Свой набор собирается с фильтрами по колоде, типу,
-                письменности, тегу, размеру, размеру сессии и порядку.
-              </p>
-            </article>
-
-            <article class="detail reveal">
-              <span class="detail-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.2-3 4" />
-                  <path d="M12 17h.01" />
-                </svg>
-              </span>
-              <h3>Проблемные карточки</h3>
-              <p>
-                Карточки с частыми или недавними ошибками собраны на одном
-                экране — их можно сразу проработать, не разыскивая по колодам.
-              </p>
-            </article>
-
-            <article class="detail reveal">
-              <span class="detail-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                  <path d="M3 10h18M8 10v10M13 10v10" />
-                </svg>
-              </span>
-              <h3>Настройки колоды</h3>
-              <p>
-                Новые карточки в день, лимит повторений, порядок и режим
-                изучения задаются глобально или отдельно для каждой колоды.
-              </p>
-            </article>
-
-            <article class="detail reveal">
-              <span class="detail-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
                   <circle cx="12" cy="12" r="4" />
                   <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
                 </svg>
@@ -1185,20 +1679,6 @@
               </p>
             </article>
 
-            <article class="detail reveal">
-              <span class="detail-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                  <path d="M7 9h10M7 13h6M7 17h4" />
-                </svg>
-              </span>
-              <h3>Удобство чтения</h3>
-              <p>
-                Фуригана выключена, по кнопке или всегда; подчёркивания и пометки
-                в тексте; мнемоники скрыты до открытия; свободный просмотр не
-                меняет прогресс.
-              </p>
-            </article>
           </div>
         </div>
       </section>

@@ -872,4 +872,410 @@
 
     syncTrash()
   }
+
+  // Custom-set builder demo.
+  const SETS_POOL = [
+    ...Array.from({ length: 12 }, (_, index) => ({
+      deck: 'kana',
+      type: 'kana',
+      script: index < 7 ? 'hiragana' : 'katakana',
+      tags: [],
+      state:
+        index < 6
+          ? 'new'
+          : index < 9
+            ? 'overdue'
+            : index === 9
+              ? 'mistake'
+              : index === 10
+                ? 'problem'
+                : 'learning',
+    })),
+    { deck: 'words', type: 'word', script: 'hiragana', tags: ['food'], state: 'learning' },
+    { deck: 'words', type: 'word', script: 'hiragana', tags: ['food'], state: 'overdue' },
+    { deck: 'words', type: 'word', script: 'katakana', tags: ['food'], state: 'new' },
+    { deck: 'words', type: 'word', script: 'hiragana', tags: ['nature'], state: 'overdue' },
+    { deck: 'words', type: 'word', script: 'hiragana', tags: ['nature'], state: 'mistake' },
+    { deck: 'words', type: 'word', script: 'katakana', tags: [], state: 'problem' },
+    { deck: 'words', type: 'verb', script: 'hiragana', tags: ['verb'], state: 'learning' },
+    { deck: 'words', type: 'verb', script: 'hiragana', tags: ['verb'], state: 'new' },
+    { deck: 'words', type: 'verb', script: 'hiragana', tags: ['verb'], state: 'overdue' },
+    { deck: 'words', type: 'adjective', script: 'hiragana', tags: ['nature'], state: 'new' },
+    { deck: 'kanji', type: 'kanji', script: 'kanji', tags: ['nature'], state: 'learning' },
+    { deck: 'kanji', type: 'kanji', script: 'kanji', tags: ['nature'], state: 'overdue' },
+    { deck: 'kanji', type: 'kanji', script: 'kanji', tags: ['nature'], state: 'new' },
+    { deck: 'kanji', type: 'kanji', script: 'kanji', tags: ['food'], state: 'mistake' },
+    { deck: 'kanji', type: 'kanji', script: 'kanji', tags: [], state: 'problem' },
+    { deck: 'kanji', type: 'kanji', script: 'kanji', tags: [], state: 'learning' },
+  ]
+
+  for (const demo of document.querySelectorAll('[data-sets-demo]')) {
+    const count = demo.querySelector('[data-sets-count]')
+    const countLabel = demo.querySelector('[data-sets-count-label]')
+    const deckSelect = demo.querySelector('[data-sets-deck]')
+    const statusSelect = demo.querySelector('[data-sets-status]')
+    const kindSelect = demo.querySelector('[data-sets-kind]')
+    const tagSelect = demo.querySelector('[data-sets-tag]')
+    const limitSelect = demo.querySelector('[data-sets-limit]')
+    const scriptButtons = [...demo.querySelectorAll('[data-sets-script]')]
+    const quickButtons = [...demo.querySelectorAll('[data-sets-preset]')]
+    const saveButton = demo.querySelector('[data-sets-save]')
+    const startButton = demo.querySelector('[data-sets-start]')
+    const notice = demo.querySelector('[data-sets-notice]')
+    if (
+      !(deckSelect instanceof HTMLSelectElement) ||
+      !(statusSelect instanceof HTMLSelectElement) ||
+      !(kindSelect instanceof HTMLSelectElement) ||
+      !(tagSelect instanceof HTMLSelectElement) ||
+      !(limitSelect instanceof HTMLSelectElement)
+    ) {
+      continue
+    }
+
+    const isRu = document.documentElement.lang === 'ru'
+    let script = 'any'
+    const zeroText = isRu
+      ? 'Под эти условия не подходит ни одна карточка.'
+      : 'No cards match these filters.'
+    const cardWord = (value) => {
+      if (!isRu) return value === 1 ? 'card' : 'cards'
+      const mod10 = value % 10
+      const mod100 = value % 100
+      if (mod10 === 1 && mod100 !== 11) return 'карточка'
+      if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) {
+        return 'карточки'
+      }
+      return 'карточек'
+    }
+
+    const setScript = (next) => {
+      script = next
+      for (const button of scriptButtons) {
+        const active = button.dataset.setsScript === script
+        button.classList.toggle('is-active', active)
+        button.setAttribute('aria-pressed', String(active))
+      }
+    }
+
+    const clearQuick = () => {
+      for (const button of quickButtons) button.classList.remove('is-active')
+    }
+
+    const currentCount = () => {
+      const deck = deckSelect.value
+      const status = statusSelect.value
+      const kind = kindSelect.value
+      const tag = tagSelect.value
+      const limit = Number(limitSelect.value) || 0
+      const matched = SETS_POOL.filter((card) => {
+        if (deck !== 'all' && card.deck !== deck) return false
+        if (kind !== 'all' && card.type !== kind) return false
+        if (kind !== 'kanji' && script !== 'any' && card.script !== script) {
+          return false
+        }
+        if (tag !== 'any' && !card.tags.includes(tag)) return false
+        if (status === 'overdue' && card.state !== 'overdue') return false
+        if (status === 'new' && card.state !== 'new') return false
+        if (status === 'mistakes' && card.state !== 'mistake') return false
+        if (status === 'problems' && card.state !== 'problem') return false
+        return true
+      })
+      return limit > 0 ? Math.min(matched.length, limit) : matched.length
+    }
+
+    const refresh = () => {
+      const value = currentCount()
+      if (count) count.textContent = String(value)
+      if (countLabel) countLabel.textContent = cardWord(value)
+      if (saveButton instanceof HTMLButtonElement) saveButton.disabled = value === 0
+      if (startButton instanceof HTMLButtonElement) startButton.disabled = value === 0
+      if (notice && value === 0) notice.textContent = zeroText
+      else if (notice && notice.textContent === zeroText) notice.textContent = ''
+      return value
+    }
+
+    for (const select of [deckSelect, statusSelect, kindSelect, tagSelect, limitSelect]) {
+      select.addEventListener('change', () => {
+        clearQuick()
+        refresh()
+      })
+    }
+
+    for (const button of scriptButtons) {
+      button.addEventListener('click', () => {
+        clearQuick()
+        setScript(button.dataset.setsScript || 'any')
+        refresh()
+      })
+    }
+
+    const presets = {
+      overdue: { status: 'overdue', kind: 'all', script: 'any' },
+      new: { status: 'new', kind: 'all', script: 'any' },
+      mistakes: { status: 'mistakes', kind: 'all', script: 'any' },
+      problems: { status: 'problems', kind: 'all', script: 'any' },
+      kanji: { status: 'all', kind: 'kanji', script: 'any' },
+    }
+
+    for (const button of quickButtons) {
+      button.addEventListener('click', () => {
+        const preset = presets[button.dataset.setsPreset]
+        if (!preset) return
+        deckSelect.value = 'all'
+        tagSelect.value = 'any'
+        statusSelect.value = preset.status
+        kindSelect.value = preset.kind
+        setScript(preset.script)
+        clearQuick()
+        button.classList.add('is-active')
+        refresh()
+      })
+    }
+
+    saveButton?.addEventListener('click', () => {
+      const value = refresh()
+      if (!value || !notice) return
+      notice.textContent = isRu
+        ? `Набор сохранён в «Мои наборы»: ${value} ${cardWord(value)}.`
+        : `Saved to “My sets”: ${value} ${cardWord(value)}.`
+    })
+
+    startButton?.addEventListener('click', () => {
+      const value = refresh()
+      if (!value || !notice) return
+      notice.textContent = isRu
+        ? `Запуск набора: ${value} ${cardWord(value)}.`
+        : `Starting set: ${value} ${cardWord(value)}.`
+    })
+
+    refresh()
+  }
+
+  // Problem cards demo: pause, resume and study the active list.
+  for (const demo of document.querySelectorAll('[data-problems-demo]')) {
+    const items = [...demo.querySelectorAll('[data-problem-item]')]
+    const active = demo.querySelector('[data-problems-active]')
+    const paused = demo.querySelector('[data-problems-paused]')
+    const study = demo.querySelector('[data-problems-study]')
+    const notice = demo.querySelector('[data-problems-notice]')
+    const auto = demo.querySelector('[data-problems-auto]')
+    if (!items.length) continue
+
+    const isRu = document.documentElement.lang === 'ru'
+    const refresh = () => {
+      const pausedCount = items.filter((item) =>
+        item.classList.contains('is-paused'),
+      ).length
+      const activeCount = items.length - pausedCount
+      if (active) active.textContent = String(activeCount)
+      if (paused) paused.textContent = String(pausedCount)
+      if (study instanceof HTMLButtonElement) {
+        study.disabled = activeCount === 0
+        const template = study.dataset.studyTemplate || 'Study {n}'
+        study.textContent = template.replace('{n}', String(activeCount))
+      }
+      return activeCount
+    }
+
+    for (const item of items) {
+      const button = item.querySelector('[data-problem-pause]')
+      button?.addEventListener('click', () => {
+        const isPaused = item.classList.toggle('is-paused')
+        if (button instanceof HTMLButtonElement) {
+          button.setAttribute('aria-pressed', String(isPaused))
+          button.textContent = isPaused
+            ? button.dataset.resumeLabel || 'Restore'
+            : button.dataset.pauseLabel || 'Suspend'
+        }
+        if (notice) notice.textContent = ''
+        refresh()
+      })
+    }
+
+    study?.addEventListener('click', () => {
+      const activeCount = refresh()
+      if (!activeCount || !notice) return
+      notice.textContent = isRu
+        ? `Сессия: ${activeCount} проблемных ${
+            activeCount === 1 ? 'карточка' : activeCount < 5 ? 'карточки' : 'карточек'
+          }.`
+        : `Session: ${activeCount} problem card${activeCount === 1 ? '' : 's'}.`
+    })
+
+    auto?.addEventListener('change', () => {
+      if (!(auto instanceof HTMLSelectElement) || !notice) return
+      const label = auto.selectedOptions[0]?.textContent?.trim() || ''
+      notice.textContent = `${isRu ? 'Автопауза: ' : 'Auto-pause: '}${label.toLocaleLowerCase()}`
+    })
+
+    refresh()
+  }
+
+  // Per-deck settings demo.
+  for (const demo of document.querySelectorAll('[data-deck-settings-demo]')) {
+    const allow = demo.querySelector('[data-deck-allow-new]')
+    const newInput = demo.querySelector('[data-deck-new]')
+    const reviews = demo.querySelector('[data-deck-reviews]')
+    const session = demo.querySelector('[data-deck-session]')
+    const order = demo.querySelector('[data-deck-order]')
+    const modeButtons = [...demo.querySelectorAll('[data-deck-mode-button]')]
+    const summary = demo.querySelector('[data-deck-settings-summary]')
+    const reset = demo.querySelector('[data-deck-reset]')
+    if (
+      !(allow instanceof HTMLInputElement) ||
+      !(newInput instanceof HTMLInputElement) ||
+      !(reviews instanceof HTMLInputElement) ||
+      !(session instanceof HTMLSelectElement) ||
+      !(order instanceof HTMLSelectElement) ||
+      !summary
+    ) {
+      continue
+    }
+
+    const isRu = document.documentElement.lang === 'ru'
+    let mode = 'global'
+
+    const clamp = (input) => {
+      const min = Number(input.min) || 1
+      const max = Number(input.max) || 9999
+      const raw = Number(input.value)
+      return Number.isFinite(raw) ? Math.min(max, Math.max(min, Math.round(raw))) : min
+    }
+
+    const setMode = (next) => {
+      mode = next
+      for (const button of modeButtons) {
+        const activeButton = button.dataset.deckModeButton === mode
+        button.classList.toggle('is-active', activeButton)
+        button.setAttribute('aria-pressed', String(activeButton))
+      }
+    }
+
+    const refresh = () => {
+      const newValue = allow.checked
+        ? String(clamp(newInput))
+        : isRu
+          ? 'выкл'
+          : 'off'
+      const reviewsValue = String(clamp(reviews))
+      const sessionValue =
+        session.selectedOptions[0]?.textContent?.trim().toLocaleLowerCase() || ''
+      const modeValue =
+        modeButtons
+          .find((button) => button.dataset.deckModeButton === mode)
+          ?.textContent?.trim()
+          .toLocaleLowerCase() || ''
+      const template =
+        summary.dataset.summaryTemplate ||
+        'New: {new} · Reviews: {reviews} · Session: {session} · Mode: {mode}'
+      summary.textContent = template
+        .replace('{new}', newValue)
+        .replace('{reviews}', reviewsValue)
+        .replace('{session}', sessionValue)
+        .replace('{mode}', modeValue)
+    }
+
+    allow.addEventListener('change', () => {
+      newInput.disabled = !allow.checked
+      refresh()
+    })
+
+    for (const input of [newInput, reviews]) {
+      input.addEventListener('input', refresh)
+      input.addEventListener('change', () => {
+        input.value = String(clamp(input))
+        refresh()
+      })
+    }
+
+    session.addEventListener('change', refresh)
+    order.addEventListener('change', refresh)
+
+    for (const button of modeButtons) {
+      button.addEventListener('click', () => {
+        setMode(button.dataset.deckModeButton || 'global')
+        refresh()
+      })
+    }
+
+    reset?.addEventListener('click', () => {
+      allow.checked = true
+      newInput.disabled = false
+      newInput.value = '10'
+      reviews.value = '100'
+      session.value = '20'
+      order.value = 'reviews-first'
+      setMode('global')
+      refresh()
+    })
+
+    setMode(mode)
+    newInput.disabled = !allow.checked
+    refresh()
+  }
+
+  // Reading comfort demo: furigana mode, underlines, glosses and mnemonics.
+  for (const demo of document.querySelectorAll('[data-comfort-demo]')) {
+    const text = demo.querySelector('.comfort-text')
+    const modeButtons = [...demo.querySelectorAll('[data-furigana-mode]')]
+    const furiganaToggle = demo.querySelector('[data-comfort-furigana-toggle]')
+    const underlines = demo.querySelector('[data-comfort-underlines]')
+    const glosses = demo.querySelector('[data-comfort-glosses]')
+    const mnemonic = demo.querySelector('[data-comfort-mnemonic]')
+    const glossPanel = demo.querySelector('[data-comfort-gloss]')
+    const mnemonicPanel = demo.querySelector('[data-comfort-mnemonic-panel]')
+    if (!text) continue
+
+    const setFuriganaMode = (next) => {
+      demo.dataset.furigana = next
+      for (const button of modeButtons) {
+        const active = button.dataset.furiganaMode === next
+        button.classList.toggle('is-active', active)
+        button.setAttribute('aria-pressed', String(active))
+      }
+      if (furiganaToggle) {
+        furiganaToggle.hidden = next !== 'button'
+        furiganaToggle.classList.remove('is-on')
+        furiganaToggle.setAttribute('aria-pressed', 'false')
+      }
+      demo.classList.remove('is-furigana-open')
+    }
+
+    for (const button of modeButtons) {
+      button.addEventListener('click', () => {
+        setFuriganaMode(button.dataset.furiganaMode || 'off')
+      })
+    }
+
+    furiganaToggle?.addEventListener('click', () => {
+      const open = demo.classList.toggle('is-furigana-open')
+      furiganaToggle.classList.toggle('is-on', open)
+      furiganaToggle.setAttribute('aria-pressed', String(open))
+    })
+
+    underlines?.addEventListener('click', () => {
+      const on = !underlines.classList.contains('is-on')
+      underlines.classList.toggle('is-on', on)
+      underlines.setAttribute('aria-pressed', String(on))
+      text.classList.toggle('is-no-underlines', !on)
+    })
+
+    glosses?.addEventListener('click', () => {
+      const on = !glosses.classList.contains('is-on')
+      glosses.classList.toggle('is-on', on)
+      glosses.setAttribute('aria-pressed', String(on))
+      text.classList.toggle('is-no-glosses', !on)
+      if (glossPanel) glossPanel.hidden = !on
+    })
+
+    mnemonic?.addEventListener('click', () => {
+      if (!mnemonicPanel) return
+      const open = mnemonicPanel.hidden
+      mnemonicPanel.hidden = !open
+      mnemonic.classList.toggle('is-on', open)
+      mnemonic.setAttribute('aria-pressed', String(open))
+    })
+
+    setFuriganaMode(demo.dataset.furigana || 'off')
+  }
 })()

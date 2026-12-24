@@ -61,6 +61,10 @@ describe('landing pages', () => {
         'data-reader-demo',
         'data-kana-demo',
         'data-trash-demo',
+        'data-sets-demo',
+        'data-problems-demo',
+        'data-deck-settings-demo',
+        'data-comfort-demo',
       ]) {
         expect(html).toContain(hook)
       }

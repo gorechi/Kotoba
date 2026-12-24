@@ -26,7 +26,6 @@
 - **Works offline.** Fonts and card data are bundled with the app; the only network request is the update check.
 - **Gentle by design.** Small batches of new cards, calm animations, and no pressure — you study at your own pace.
 - **Yours to shape.** Built-in decks are ready to study, and custom decks and cards take a couple of clicks.
-- **Three languages.** The interface is available in English, Russian, and Spanish and can be switched at any time.
 
 ## Download
 
@@ -57,7 +56,7 @@ Kotoba also runs in the browser for development — see [Development](#developme
 ### Study
 
 - **Built-in kana decks** — hiragana and katakana, 71 cards each (46 basic characters + 25 voiced). Basic characters include example words.
-- **Kanji N5 and N4** — 103 N5 and 181 N4 kanji with readings, meanings, and up to two example words. Meanings and translations follow the app language. The built-in cards are protected from editing; create your own kanji deck to add or change cards.
+- **Kanji N5 and N4** — 103 N5 and 181 N4 kanji with readings, meanings, and up to two example words. The built-in cards are protected from editing; create your own kanji deck to add or change cards.
 - **Reading and Writing modes** - choose a mode next to the Study button. Reading shows Japanese and asks for the reading and meaning; Writing shows the meaning and asks you to write the Japanese yourself. In a Reading session, the keyboard icon in the header turns on typed answer checking: enter the reading in romaji, kana, or Cyrillic, and the app checks it and records a separate input accuracy. The Normal/Hard setting controls whether the transcription is visible in Writing mode.
 - **Spaced repetition** — a card returns after 10 minutes, 12 hours, 1 day, 3 days, and so on, based on your rating. New cards are introduced in small portions to avoid overload.
 - **Mistake review** — at the end of a session you see the cards you marked “Again”, with reading, translation, and a listen button. “Practice mistakes again” starts a session with just those cards.
@@ -232,7 +231,7 @@ The app works offline and does not download fonts from the network. The landing 
 
 Caveat is distributed under SIL OFL 1.1: it can be freely used, modified, and embedded. The MIT license applies to the app code; it does not apply to the font.
 
-The built-in N4 kanji readings, vocabulary, and example-word glosses are derived from **KANJIDIC2** and **JMdict** (Electronic Dictionary Research and Development Group), distributed under **CC BY-SA 4.0**. The word selection structure was adapted from the open [JLPT Kanji](https://github.com/vakho10/jlpt-kanji) project. Russian translations and the compact card format were prepared for this project. The derived N4 content remains available under CC BY-SA 4.0.
+The built-in N4 kanji readings, vocabulary, and example-word glosses are derived from **KANJIDIC2** and **JMdict** (Electronic Dictionary Research and Development Group), distributed under **CC BY-SA 4.0**. The word selection structure was adapted from the open [JLPT Kanji](https://github.com/vakho10/jlpt-kanji) project. The compact card format was prepared for this project. The derived N4 content remains available under CC BY-SA 4.0.
 
 The part-of-speech index in `src/data/dictionary` is derived from JMdict via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). It is distributed under CC BY-SA 4.0. The source version and checksums are in `src/data/dictionary/manifest.json`; rebuild and license details are in [`src/data/dictionary/README.md`](src/data/dictionary/README.md).
 

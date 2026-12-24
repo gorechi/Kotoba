@@ -25,8 +25,7 @@
 - автоматическая страховочная копия текущих данных в `%APPDATA%\Kotoba\backups\` перед импортом;
 - если страховочную копию создать не удалось — импорт отменяется;
 - два режима: **«Заменить всё»** и **«Добавить колоды»** (без дублирования встроенных колод);
-- отмена импорта в текущей сессии;
-- строки RU/EN.
+- отмена импорта в текущей сессии.
 
 **Критерии готовности:**
 
@@ -37,7 +36,7 @@
 - после импорта можно нажать «Отменить импорт» и вернуть прежние данные;
 - `npm run build` проходит, ошибок в консоли нет.
 
-**Файлы:** `src/lib/backup.ts`, `src/lib/normalize.ts`, `src/components/BackupPanel.tsx`, `electron/backup.cjs`, `electron/main.cjs`, `electron/preload.cjs`, `src/types.ts`, `src/locales/ru.ts`, `src/locales/en.ts`, `src/styles.css`.
+**Файлы:** `src/lib/backup.ts`, `src/lib/normalize.ts`, `src/components/BackupPanel.tsx`, `electron/backup.cjs`, `electron/main.cjs`, `electron/preload.cjs`, `src/types.ts`, `src/styles.css`.
 
 **Реализовано в ветке `feature/data-reliability`:**
 
@@ -47,7 +46,7 @@
 - Electron создаёт `backups/kotoba-before-import-*.json`; при ошибке импорт отменяется;
 - режимы «Заменить всё» и «Добавить колоды»;
 - кнопка «Отменить импорт» сохраняется при переходе между страницами;
-- строки RU/EN, `npm run build` проходит.
+- `npm run build` проходит.
 
 ### 1.2. Восстановление после повреждённого файла `[x]`
 
@@ -75,7 +74,7 @@
 - импорт копии и «начать с нуля» возвращают приложение к работе;
 - `npm run build` проходит, ошибок в консоли нет.
 
-**Файлы:** `electron/storage.cjs`, `electron/main.cjs`, `src/lib/storage.ts`, `src/state/store.tsx`, `src/components/RecoveryScreen.tsx`, `src/App.tsx`, `src/components/Icon.tsx`, `src/locales/ru.ts`, `src/locales/en.ts`, `src/styles.css`.
+**Файлы:** `electron/storage.cjs`, `electron/main.cjs`, `src/lib/storage.ts`, `src/state/store.tsx`, `src/components/RecoveryScreen.tsx`, `src/App.tsx`, `src/components/Icon.tsx`, `src/styles.css`.
 
 ### 1.3. Видимый статус сохранения `[x]`
 
@@ -103,7 +102,7 @@
 - закрытие после успешного сохранения происходит;
 - `npm run build` проходит.
 
-**Файлы:** `src/state/store.tsx`, `src/components/TitleBar.tsx`, `src/App.tsx`, `src/lib/storage.ts`, `src/types.ts`, `electron/main.cjs`, `src/locales/ru.ts`, `src/locales/en.ts`, `src/styles.css`.
+**Файлы:** `src/state/store.tsx`, `src/components/TitleBar.tsx`, `src/App.tsx`, `src/lib/storage.ts`, `src/types.ts`, `electron/main.cjs`, `src/styles.css`.
 
 ### 1.4. Защита от второго экземпляра `[x]`
 
@@ -170,7 +169,7 @@
 - копия импортируется существующим импортом;
 - `npm run build` и `npm run dist` проходят.
 
-**Файлы:** `src/types.ts`, `src/lib/normalize.ts`, `src/data/seed.ts`, `src/components/BackupPanel.tsx`, `src/styles.css`, `src/locales/ru.ts`, `src/locales/en.ts`, `electron/backup.cjs`, `electron/storage.cjs`, `electron/main.cjs`, `electron/preload.cjs`.
+**Файлы:** `src/types.ts`, `src/lib/normalize.ts`, `src/data/seed.ts`, `src/components/BackupPanel.tsx`, `src/styles.css`, `electron/backup.cjs`, `electron/storage.cjs`, `electron/main.cjs`, `electron/preload.cjs`.
 
 ### 1.6. Точечная запись прогресса `[x]`
 
@@ -230,27 +229,23 @@
 
 ## 3. Производительность и структура (P2)
 
-### 3.1. Локали и контентные переводы `[x]`
-
-`i18n.ts` грузит оба языка сразу (`import.meta.glob(..., { eager: true })`), а в локалях лежат ещё и переводы кандзи (ru — ~112 КБ, en — ~86 КБ). Разделить UI-строки и контентные переводы, неактивный язык подгружать лениво.
-
-### 3.2. Ленивые маршруты `[x]`
+### 3.1. Ленивые маршруты `[x]`
 
 Один JS-чанк ~677 КБ, Vite уже предупреждает. Ленивые `CardBrowser`, `Stats`, `Decks`, Help и данные кандзи.
 
-### 3.3. Сабсет шрифта `[x]`
+### 3.2. Сабсет шрифта `[x]`
 
 Klee One занимал 8,7 МБ. Шрифт использовался только в режиме «Дзен»; после удаления режима шрифт и сабсет удалены.
 
-### 3.4. CSS и крупные компоненты `[x]`
+### 3.3. CSS и крупные компоненты `[x]`
 
 `styles.css` — ~7 000 строк. Разбить по фичам. `CardBrowser`, `Session`, `Decks` — вынести хуки и подкомпоненты.
 
-### 3.5. Точечные обновления `[x]`
+### 3.4. Точечные обновления `[x]`
 
 `structuredClone` на каждое редактирование и полные перезаписи массивов. Перейти на targeted immutable-обновления, как уже сделано в `rateCard`.
 
-### 3.6. Кэш проверки обновлений `[x]`
+### 3.5. Кэш проверки обновлений `[x]`
 
 Проверять не чаще раза в сутки и запоминать результат, чтобы не дёргать GitHub при каждом запуске.
 
@@ -258,9 +253,9 @@ Klee One занимал 8,7 МБ. Шрифт использовался толь
 
 ## 4. Интерфейс (P2)
 
-### 4.1. Онбординг и язык `[x]`
+### 4.1. Онбординг `[x]`
 
-`DEFAULT_LOCALE = 'en'`, но `index.html` имеет `lang="ru"` и русский заголовок. Новый пользователь видит английский интерфейс с русским заголовком. Добавить 2–3 шага: язык (с определением системного), цель дня, первая колода.
+Новому пользователю нужны короткие шаги при первом запуске: цель дня и первая колода.
 
 ### 4.2. Цель дня на главной `[x]`
 

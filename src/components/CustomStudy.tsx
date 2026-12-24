@@ -16,6 +16,7 @@ import { deckTitle } from '../lib/content'
 import { uid } from '../lib/utils'
 import { Icon } from './Icon'
 import { ConfirmDialog, Modal } from './Modal'
+import { ModeSwitch } from './ModeSwitch'
 import { Select } from './Select'
 
 type HomePreset = CustomStudyPreset | 'tag'
@@ -282,10 +283,7 @@ export function CustomStudy({
           <h2>{t('customStudy.title')}</h2>
           <p className="section-sub">{t('customStudy.sub')}</p>
         </div>
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => openBuilder()}>
-          <Icon name="plus" size={15} />
-          {t('customStudy.create')}
-        </button>
+        <ModeSwitch />
       </div>
 
       <div className="custom-study-group">

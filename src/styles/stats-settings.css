@@ -120,10 +120,17 @@
   width: 100%;
   max-width: 34px;
   border-radius: 7px 7px 3px 3px;
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+  background: var(--accent);
   position: relative;
   min-height: 3px;
   transition: height 0.4s ease;
+}
+
+.chart-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 .chart-bar.empty {
@@ -473,7 +480,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--heat-2), var(--green));
+  background: var(--green);
   transition: width 0.4s ease;
 }
 
@@ -701,7 +708,7 @@
   width: 100%;
   max-width: 40px;
   border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+  background: var(--accent);
   min-height: 3px;
 }
 
@@ -781,7 +788,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--heat-2), var(--green));
+  background: var(--green);
 }
 
 .forecast-done {
@@ -833,7 +840,7 @@
   max-width: 32px;
   min-height: 3px;
   border-radius: 6px 6px 3px 3px;
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+  background: var(--accent);
 }
 
 .upcoming-bar.is-empty {

@@ -280,20 +280,24 @@ export function Stats() {
                     className={`chart-bar${point.reviews === 0 ? ' empty' : ''}`}
                     style={{ height: `${height}%` }}
                   >
-                    {point.writingReviews > 0 && (
-                      <span
-                        className="chart-bar-writing"
-                        style={{ height: `${writingShare}%` }}
-                      />
-                    )}
-                    {point.inputReviews > 0 && (
-                      <span
-                        className="chart-bar-input"
-                        style={{
-                          height: `${inputShare}%`,
-                          bottom: `${writingShare}%`,
-                        }}
-                      />
+                    {(point.writingReviews > 0 || point.inputReviews > 0) && (
+                      <span className="chart-bar-fill">
+                        {point.writingReviews > 0 && (
+                          <span
+                            className="chart-bar-writing"
+                            style={{ height: `${writingShare}%` }}
+                          />
+                        )}
+                        {point.inputReviews > 0 && (
+                          <span
+                            className="chart-bar-input"
+                            style={{
+                              height: `${inputShare}%`,
+                              bottom: `${writingShare}%`,
+                            }}
+                          />
+                        )}
+                      </span>
                     )}
                     {point.reviews > 0 && <span className="chart-value">{point.reviews}</span>}
                   </div>

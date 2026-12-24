@@ -40,6 +40,8 @@ export type IconName =
   | 'trophy'
   | 'target'
   | 'mountain'
+  | 'tag'
+  | 'thumbs-down'
   | 'calendar'
   | 'eye'
   | 'expand'
@@ -287,6 +289,18 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="m3 20 6-11 4 6.5 3-5 5 9.5Z" />
       <path d="m7.5 13.5 1.5 1.5 1.5-1.5" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />
+      <circle cx="7" cy="7" r="1.4" />
+    </>
+  ),
+  'thumbs-down': (
+    <>
+      <path d="M17 14V2" />
+      <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
     </>
   ),
   calendar: (

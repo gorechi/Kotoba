@@ -717,7 +717,7 @@
   width: 100%;
   max-width: 40px;
   border-radius: 6px 6px 2px 2px;
-  background: transparent;
+  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
   border: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
   min-height: 3px;
 }
@@ -725,6 +725,10 @@
 .recap-bar.is-empty {
   background: var(--line);
   border-color: transparent;
+}
+
+[data-theme='dark'] .recap-bar:not(.is-empty) {
+  background: var(--bg-deep);
 }
 
 .recap-day {
@@ -851,13 +855,17 @@
   max-width: 32px;
   min-height: 3px;
   border-radius: 6px 6px 3px 3px;
-  background: transparent;
+  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
   border: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
 }
 
 .upcoming-bar.is-empty {
   background: var(--line);
   border-color: transparent;
+}
+
+[data-theme='dark'] .upcoming-bar:not(.is-empty) {
+  background: var(--bg-deep);
 }
 
 .upcoming-label {

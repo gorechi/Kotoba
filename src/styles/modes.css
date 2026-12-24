@@ -208,13 +208,6 @@
   background: var(--bg);
 }
 
-.writing-panel .panel-head h2,
-.input-panel .panel-head h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .mode-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

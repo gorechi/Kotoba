@@ -322,10 +322,7 @@ export function Stats() {
       <section className="panel writing-panel">
         <div className="panel-head">
           <div>
-            <h2>
-              <i className="legend-dot writing" />
-              {t('stats.writingPanel')}
-            </h2>
+            <h2>{t('stats.writingPanel')}</h2>
             <p>{t('stats.writingPanelSub')}</p>
           </div>
           <span className="chart-total">{t('stats.today', { n: writingToday.reviews })}</span>
@@ -354,10 +351,7 @@ export function Stats() {
       <section className="panel input-panel">
         <div className="panel-head">
           <div>
-            <h2>
-              <i className="legend-dot input" />
-              {t('stats.inputPanel')}
-            </h2>
+            <h2>{t('stats.inputPanel')}</h2>
             <p>{t('stats.inputPanelSub')}</p>
           </div>
           <span className="chart-total">{t('stats.today', { n: inputToday.reviews })}</span>

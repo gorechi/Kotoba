@@ -1125,25 +1125,22 @@ code {
 }
 
 .demo-answer {
-  position: absolute;
-  right: 38px;
-  bottom: 38px;
-  left: 38px;
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
   gap: 8px;
-  opacity: 0;
   color: var(--ink-soft);
   font-size: 17px;
-  transform: translateY(6px);
-  transition: opacity 0.3s, transform 0.3s;
+}
+
+.demo-card.is-revealed .demo-hint {
+  display: none;
 }
 
 .demo-card.is-revealed .demo-answer {
-  opacity: 1;
-  transform: none;
+  display: flex;
+  animation: panel-in 0.28s ease;
 }
 
 .demo-answer b {
@@ -1858,12 +1855,6 @@ code {
 
   .demo-card {
     padding: 30px 22px;
-  }
-
-  .demo-answer {
-    right: 22px;
-    bottom: 26px;
-    left: 22px;
   }
 
   .mode-card {

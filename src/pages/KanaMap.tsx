@@ -175,7 +175,7 @@ export function KanaMap({ onStudyCard }: { onStudyCard: (cardId: string, deckId:
           <ModeSwitch />
           <button
             type="button"
-            className={`btn btn-ghost btn-small${editMode ? ' active' : ''}`}
+            className={`btn btn-ghost btn-small kana-map-edit-toggle${editMode ? ' active' : ''}`}
             aria-pressed={editMode}
             title={t('kanaMap.editMnemonics')}
             onClick={() => setEditMode((current) => !current)}

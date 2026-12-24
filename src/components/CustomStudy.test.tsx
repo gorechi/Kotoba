@@ -8,6 +8,7 @@ const { store } = vi.hoisted(() => ({
   store: {
     data: null as unknown,
     update: vi.fn(),
+    setSettings: vi.fn(),
   },
 }))
 
@@ -60,6 +61,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   store.update.mockClear()
+  store.setSettings.mockClear()
 })
 
 describe('CustomStudy', () => {
@@ -81,7 +83,7 @@ describe('CustomStudy', () => {
     const onStart = vi.fn(() => true)
     render(<CustomStudy onStart={onStart} onBrowse={noopBrowse} />)
 
-    fireEvent.click(screen.getByText('customStudy.create'))
+    fireEvent.click(screen.getByText('customStudy.createTitle'))
     fireEvent.click(screen.getByLabelText('customStudy.knownCharsOnly'))
     fireEvent.click(screen.getByText('customStudy.start'))
 
@@ -126,7 +128,7 @@ describe('CustomStudy', () => {
     const onBrowse = vi.fn(() => true)
     render(<CustomStudy onStart={onStart} onBrowse={onBrowse} />)
 
-    fireEvent.click(screen.getByText('customStudy.create'))
+    fireEvent.click(screen.getByText('customStudy.createTitle'))
     fireEvent.click(screen.getByLabelText('customStudy.knownCharsOnly'))
     fireEvent.click(screen.getByRole('button', { name: 'customStudy.browse' }))
 
@@ -146,5 +148,16 @@ describe('CustomStudy', () => {
     const section = screen.getByText('customStudy.title').closest('section')
     const head = section?.querySelector('.section-head')
     expect(head?.nextElementSibling?.classList.contains('custom-study-group')).toBe(true)
+  })
+
+  it('показывает переключатель режима вместо кнопки создания', () => {
+    render(<CustomStudy onStart={vi.fn(() => true)} onBrowse={noopBrowse} />)
+
+    const head = screen.getByText('customStudy.title').closest('.section-head')
+    expect(head?.querySelector('.mode-switch')).toBeTruthy()
+    expect(screen.queryByText('customStudy.create')).toBeNull()
+
+    fireEvent.click(screen.getByText('mode.writing'))
+    expect(store.setSettings).toHaveBeenCalledWith({ studyMode: 'writing' })
   })
 })

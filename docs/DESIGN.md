@@ -403,6 +403,15 @@ The images are generated from `src/styles/base.css` by `npm run palette:build`; 
 - Bulk actions go through selection and a compact menu, without a modal for every action.
 - Template change is a dropdown in the actions panel, not a separate window.
 
+### Statistics
+
+- The Statistics screen uses only the green palette: the activity heatmap scale `--heat-0`…`--heat-4` and the semantic `--green`. Token values are listed in the palette table above; light and dark themes use their own values for the same tokens.
+- The activity chart uses the heatmap scale for its segments and legend: reading — `--heat-2`, input — `--heat-3`, writing — `--heat-4`. The stacked segments are flat fills without gradients or outlines.
+- The weekly recap and upcoming-week bars use `--heat-3`; empty values use `--line`.
+- The activity calendar uses the full `--heat-0`…`--heat-4` scale for activity levels.
+- Progress indicators, completion states, and positive deltas use `--green`.
+- Exceptions are allowed only when colour carries its own meaning: the deck colour in the deck list, or another colour determined by the logic of the coloured element (a semantic status, an accent highlight of a state). For example, the streak flame at the top keeps its accent colour. Colour on this screen is not used decoratively.
+
 ## 6. Texts and tone
 
 - The tone is calm and neutral. No exclamation marks, pressure, “come on!”, or promises.
@@ -481,6 +490,10 @@ The images are generated from `src/styles/base.css` by `npm run palette:build`; 
 - Added CSV card export (a deck or all cards) with UTF-8 BOM and import-compatible columns, and a “Continue” button for the last studied deck; the export format round-trips through import, and `lastDeckId` is stored as an optional settings field.
 - Full session restore replaced `lastDeckId`: an unfinished session is saved as a snapshot after every transition to the next card, survives closing, crashes, and restarts, and the “Continue” button is hidden after normal completion.
 - From the “Words with this kanji” block in card preview, a reading or writing session can be started with all words, verbs, and adjectives containing this character; launch was removed from the edit form.
+
+### 24 December 2026
+
+- Statistics uses only the green palette of the activity heatmap (`--heat-0`…`--heat-4`) and `--green`; exceptions are deck colour and colours determined by the logic of the coloured element. The activity chart uses `--heat-2` for reading, `--heat-3` for input, and `--heat-4` for writing; weekly recap and upcoming-week bars use `--heat-3`. Gradients and dotted outlines on statistics bars were removed.
 
 ## 9. Checklist for a new UI
 

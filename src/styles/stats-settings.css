@@ -104,7 +104,7 @@
 }
 
 .chart-col.today .chart-label {
-  color: var(--accent);
+  color: var(--text-soft);
   font-weight: 600;
 }
 
@@ -120,18 +120,29 @@
   width: 100%;
   max-width: 34px;
   border-radius: 7px 7px 3px 3px;
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+  background: transparent;
   position: relative;
   min-height: 3px;
   transition: height 0.4s ease;
 }
 
-.chart-bar.empty {
-  background: var(--line);
+.chart-bar-fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
-.chart-col.today .chart-bar {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+.chart-bar-segment {
+  flex: none;
+  width: 100%;
+  min-height: 2px;
+}
+
+.chart-bar.empty {
+  background: var(--line);
 }
 
 .chart-value {
@@ -301,13 +312,13 @@
 .goal-ring-track {
   fill: none;
   stroke: var(--line);
-  stroke-width: 8;
+  stroke-width: 6;
 }
 
 .goal-ring-value {
   fill: none;
   stroke: var(--green);
-  stroke-width: 8;
+  stroke-width: 6;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.45s ease;
 }
@@ -473,7 +484,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--heat-2), var(--green));
+  background: var(--green);
   transition: width 0.4s ease;
 }
 
@@ -695,13 +706,14 @@
   width: 100%;
   display: flex;
   align-items: flex-end;
+  justify-content: center;
 }
 
 .recap-bar {
   width: 100%;
   max-width: 40px;
   border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+  background: var(--heat-3);
   min-height: 3px;
 }
 
@@ -750,7 +762,7 @@
   font-size: 34px;
   font-weight: 650;
   letter-spacing: -0.02em;
-  color: var(--accent);
+  color: var(--green);
   font-variant-numeric: tabular-nums;
 }
 
@@ -781,7 +793,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--heat-2), var(--green));
+  background: var(--green);
 }
 
 .forecast-done {
@@ -833,7 +845,7 @@
   max-width: 32px;
   min-height: 3px;
   border-radius: 6px 6px 3px 3px;
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+  background: var(--heat-3);
 }
 
 .upcoming-bar.is-empty {
@@ -847,7 +859,7 @@
 }
 
 .upcoming-label.is-today {
-  color: var(--accent);
+  color: var(--text-soft);
   font-weight: 600;
 }
 

@@ -97,10 +97,10 @@ export function DailyGoalCard({
   )
 }
 
-const MILESTONE_META: Record<Milestone['type'], { icon: IconName; labelKey: string }> = {
-  reviews: { icon: 'layers', labelKey: 'stats.milestoneReviews' },
-  cards: { icon: 'book', labelKey: 'stats.milestoneCards' },
-  streak: { icon: 'flame', labelKey: 'stats.milestoneStreak' },
+const MILESTONE_LABELS: Record<Milestone['type'], string> = {
+  reviews: 'stats.milestoneReviews',
+  cards: 'stats.milestoneCards',
+  streak: 'stats.milestoneStreak',
 }
 
 export function MilestoneCard({ milestone }: { milestone: Milestone | null }) {
@@ -128,7 +128,7 @@ export function MilestoneCard({ milestone }: { milestone: Milestone | null }) {
     )
   }
 
-  const meta = MILESTONE_META[milestone.type]
+  const labelKey = MILESTONE_LABELS[milestone.type]
 
   return (
     <section className="panel milestone-panel">
@@ -142,11 +142,11 @@ export function MilestoneCard({ milestone }: { milestone: Milestone | null }) {
 
       <div className="milestone-body">
         <span className={`milestone-icon milestone-icon--${milestone.type}`}>
-          <Icon name={meta.icon} size={22} />
+          <Icon name="mountain" size={22} />
         </span>
         <div className="milestone-main">
           <div className="milestone-top">
-            <span>{t(meta.labelKey)}</span>
+            <span>{t(labelKey)}</span>
             <strong>
               {milestone.current} / {milestone.target}
             </strong>
@@ -238,7 +238,7 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
   const { t, locale } = useI18n()
   const rows: { icon: IconName; label: string; value: string; sub: string }[] = [
     {
-      icon: 'flame',
+      icon: 'calendar',
       label: t('stats.recordsBestDay'),
       value: records.bestDay
         ? t('stats.recordsReviews', { n: records.bestDay.reviews })
@@ -256,7 +256,7 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
         : '',
     },
     {
-      icon: 'sparkles',
+      icon: 'flame',
       label: t('stats.recordsLongestStreak'),
       value:
         records.longestStreak > 0
@@ -265,7 +265,7 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
       sub: '',
     },
     {
-      icon: 'check',
+      icon: 'target',
       label: t('stats.recordsBestAccuracy'),
       value: records.bestAccuracy ? `${records.bestAccuracy.accuracy}%` : '—',
       sub: records.bestAccuracy

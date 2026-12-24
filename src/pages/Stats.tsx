@@ -116,14 +116,14 @@ export function Stats() {
         </div>
         <div className="stat-tile">
           <span className="stat-tile-icon">
-            <Icon name="chart" size={22} />
+            <Icon name="target" size={22} />
           </span>
           <strong>{percent(weekAccuracy)}</strong>
           <span>{t('stats.accuracy7')}</span>
         </div>
         <div className="stat-tile">
           <span className="stat-tile-icon">
-            <Icon name="book" size={22} />
+            <Icon name="layers" size={22} />
           </span>
           <strong>{overall.learned}</strong>
           <span>{t('stats.learnedOf', { total: overall.total })}</span>
@@ -263,6 +263,7 @@ export function Stats() {
             const inputShare = point.reviews
               ? (point.inputReviews / point.reviews) * 100
               : 0
+            const readingShare = Math.max(0, 100 - writingShare - inputShare)
             return (
               <div
                 className={`chart-col${point.key === todayKey ? ' today' : ''}`}
@@ -280,20 +281,27 @@ export function Stats() {
                     className={`chart-bar${point.reviews === 0 ? ' empty' : ''}`}
                     style={{ height: `${height}%` }}
                   >
-                    {point.writingReviews > 0 && (
-                      <span
-                        className="chart-bar-writing"
-                        style={{ height: `${writingShare}%` }}
-                      />
-                    )}
-                    {point.inputReviews > 0 && (
-                      <span
-                        className="chart-bar-input"
-                        style={{
-                          height: `${inputShare}%`,
-                          bottom: `${writingShare}%`,
-                        }}
-                      />
+                    {point.reviews > 0 && (
+                      <span className="chart-bar-fill">
+                        {point.writingReviews > 0 && (
+                          <span
+                            className="chart-bar-segment chart-bar-writing"
+                            style={{ height: `${writingShare}%` }}
+                          />
+                        )}
+                        {point.inputReviews > 0 && (
+                          <span
+                            className="chart-bar-segment chart-bar-input"
+                            style={{ height: `${inputShare}%` }}
+                          />
+                        )}
+                        {point.readingReviews > 0 && (
+                          <span
+                            className="chart-bar-segment chart-bar-reading"
+                            style={{ height: `${readingShare}%` }}
+                          />
+                        )}
+                      </span>
                     )}
                     {point.reviews > 0 && <span className="chart-value">{point.reviews}</span>}
                   </div>
@@ -314,10 +322,7 @@ export function Stats() {
       <section className="panel writing-panel">
         <div className="panel-head">
           <div>
-            <h2>
-              <i className="legend-dot writing" />
-              {t('stats.writingPanel')}
-            </h2>
+            <h2>{t('stats.writingPanel')}</h2>
             <p>{t('stats.writingPanelSub')}</p>
           </div>
           <span className="chart-total">{t('stats.today', { n: writingToday.reviews })}</span>
@@ -346,10 +351,7 @@ export function Stats() {
       <section className="panel input-panel">
         <div className="panel-head">
           <div>
-            <h2>
-              <i className="legend-dot input" />
-              {t('stats.inputPanel')}
-            </h2>
+            <h2>{t('stats.inputPanel')}</h2>
             <p>{t('stats.inputPanelSub')}</p>
           </div>
           <span className="chart-total">{t('stats.today', { n: inputToday.reviews })}</span>

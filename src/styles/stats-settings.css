@@ -301,13 +301,13 @@
 .goal-ring-track {
   fill: none;
   stroke: var(--line);
-  stroke-width: 8;
+  stroke-width: 6;
 }
 
 .goal-ring-value {
   fill: none;
   stroke: var(--green);
-  stroke-width: 8;
+  stroke-width: 6;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.45s ease;
 }

@@ -717,12 +717,14 @@
   width: 100%;
   max-width: 40px;
   border-radius: 6px 6px 2px 2px;
-  background: var(--accent);
+  background: transparent;
+  border: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
   min-height: 3px;
 }
 
 .recap-bar.is-empty {
   background: var(--line);
+  border-color: transparent;
 }
 
 .recap-day {
@@ -849,11 +851,13 @@
   max-width: 32px;
   min-height: 3px;
   border-radius: 6px 6px 3px 3px;
-  background: var(--accent);
+  background: transparent;
+  border: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
 }
 
 .upcoming-bar.is-empty {
   background: var(--line);
+  border-color: transparent;
 }
 
 .upcoming-label {

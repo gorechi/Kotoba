@@ -189,11 +189,19 @@
 }
 
 .legend-dot.writing {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
 }
 
 .legend-dot.input {
-  background: var(--bg);
+  background: var(--surface-2);
+}
+
+[data-theme='dark'] .legend-dot.writing {
+  background: var(--bg-deep);
+}
+
+[data-theme='dark'] .legend-dot.input {
+  background: color-mix(in srgb, var(--bg-deep) 60%, var(--surface-2));
 }
 
 .chart-bar-reading {
@@ -201,11 +209,19 @@
 }
 
 .chart-bar-writing {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
 }
 
 .chart-bar-input {
-  background: var(--bg);
+  background: var(--surface-2);
+}
+
+[data-theme='dark'] .chart-bar-writing {
+  background: var(--bg-deep);
+}
+
+[data-theme='dark'] .chart-bar-input {
+  background: color-mix(in srgb, var(--bg-deep) 60%, var(--surface-2));
 }
 
 .mode-stats {
@@ -221,7 +237,7 @@
   padding: 14px 16px;
   border-radius: 13px;
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--bg-deep) 70%, var(--surface-2));
 }
 
 .mode-stats strong {
@@ -239,7 +255,15 @@
 
 .input-panel .mode-stats > div {
   border-color: var(--line);
-  background: var(--bg);
+  background: var(--surface-2);
+}
+
+[data-theme='dark'] .mode-stats > div {
+  background: var(--bg-deep);
+}
+
+[data-theme='dark'] .input-panel .mode-stats > div {
+  background: color-mix(in srgb, var(--bg-deep) 60%, var(--surface-2));
 }
 
 @media (max-width: 820px) {

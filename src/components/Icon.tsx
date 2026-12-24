@@ -39,6 +39,7 @@ export type IconName =
   | 'kanji'
   | 'trophy'
   | 'target'
+  | 'mountain'
   | 'calendar'
   | 'eye'
   | 'expand'
@@ -280,6 +281,12 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M12 20v2" />
       <path d="M2 12h2" />
       <path d="M20 12h2" />
+    </>
+  ),
+  mountain: (
+    <>
+      <path d="m3 20 6-11 4 6.5 3-5 5 9.5Z" />
+      <path d="m7.5 13.5 1.5 1.5 1.5-1.5" />
     </>
   ),
   calendar: (

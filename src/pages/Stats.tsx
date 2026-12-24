@@ -123,7 +123,7 @@ export function Stats() {
         </div>
         <div className="stat-tile">
           <span className="stat-tile-icon">
-            <Icon name="book" size={22} />
+            <Icon name="layers" size={22} />
           </span>
           <strong>{overall.learned}</strong>
           <span>{t('stats.learnedOf', { total: overall.total })}</span>

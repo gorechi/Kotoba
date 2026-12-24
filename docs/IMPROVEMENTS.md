@@ -1,314 +1,314 @@
-# План улучшений Котобы
+# Kotoba improvement plan
 
-> Справочный документ для обсуждения. Номера пунктов (`1.1`, `2.3` и т. д.) можно использовать в переписке, коммитах и задачах.
+> Reference document for discussion. Item numbers (`1.1`, `2.3`, etc.) can be used in conversations, commits, and tasks.
 
-- **Дата:** 2026-11-10
-- **Ветка:** `feature/data-reliability` → `main`
-- **Последний выпуск:** 1.8.0 — пункты 1.1–1.6
-- **Сейчас в работе:** —
-- **Статус:** `[ ]` не начато · `[~]` в работе · `[x]` готово · `[–]` решено не делать
-- **Приоритеты:** `P0` — данные и безопасность · `P1` — надёжность и фундамент · `P2` — UX, производительность и структура · `P3` — новые возможности
-
----
-
-## 1. Надёжность данных (P0)
-
-### 1.1. Строгая проверка импорта и страховочная копия `[x]`
-
-**Проблема.** `normalizeData()` всегда добавляет встроенные колоды и карточки и не отвергает мусор. `BackupPanel` использует его для предпросмотра. Если выбрать произвольный JSON, предпросмотр покажет правдоподобные числа, а после подтверждения данные заменятся стартовым набором.
-
-**Что сделать:**
-
-- отдельный валидатор резервной копии: объект, массивы `decks`/`cards`, хотя бы одна валидная колода, поддержка `version: 1/2` и легаси-файлов без версии;
-- предпросмотр с реальными количествами из файла и числом пропущенных повреждённых записей;
-- отказ от импорта с понятным сообщением, если файл не похож на копию Котобы;
-- автоматическая страховочная копия текущих данных в `%APPDATA%\Kotoba\backups\` перед импортом;
-- если страховочную копию создать не удалось — импорт отменяется;
-- два режима: **«Заменить всё»** и **«Добавить колоды»** (без дублирования встроенных колод);
-- отмена импорта в текущей сессии.
-
-**Критерии готовности:**
-
-- случайный JSON (`{ "hello": "world" }`) не открывает подтверждение импорта;
-- валидная копия показывает настоящие количества колод и карточек;
-- перед импортом появляется файл `backups/kotoba-before-import-*.json`;
-- режим «Добавить колоды» сохраняет текущие данные и добавляет только свои колоды из копии;
-- после импорта можно нажать «Отменить импорт» и вернуть прежние данные;
-- `npm run build` проходит, ошибок в консоли нет.
-
-**Файлы:** `src/lib/backup.ts`, `src/lib/normalize.ts`, `src/components/BackupPanel.tsx`, `electron/backup.cjs`, `electron/main.cjs`, `electron/preload.cjs`, `src/types.ts`, `src/styles.css`.
-
-**Реализовано в ветке `feature/data-reliability`:**
-
-- `inspectBackup()` проверяет форму файла и не подмешивает seed-данные;
-- предпросмотр показывает валидные колоды/карточки и пропущенные записи;
-- невалидный JSON отклоняется до открытия подтверждения;
-- Electron создаёт `backups/kotoba-before-import-*.json`; при ошибке импорт отменяется;
-- режимы «Заменить всё» и «Добавить колоды»;
-- кнопка «Отменить импорт» сохраняется при переходе между страницами;
-- `npm run build` проходит.
-
-### 1.2. Восстановление после повреждённого файла `[x]`
-
-Если `kotoba-content.json` не парсится, `readParts()` возвращает `null`, `normalizeData(null)` создаёт seed-данные, а `dirtyRef` стартует как `ALL_DIRTY` — первый автосейв перезаписывает content, settings, progress и history. Нужно отличать отсутствие файла от повреждения, хранить `.bak`, не сохранять автоматически после ошибки и показывать экран восстановления/импорта.
-
-**Что сделано:**
-
-- файловая логика вынесена в `electron/storage.cjs` и покрыта сценарной проверкой;
-- при записи предыдущая версия каждого файла сохраняется в `.bak`;
-- повреждённый файл переименовывается в `*.corrupt-<дата>` и не затирается;
-- при наличии `.bak` данные восстанавливаются автоматически, основной файл возвращается на место, в приложении появляется уведомление «Часть данных восстановлена…»;
-- если восстановиться не удалось, приложение показывает экран восстановления и **не сохраняет** ничего до выбора действия;
-- на экране можно импортировать резервную копию, попробовать снова, открыть папку с данными или начать с пустого профиля;
-- состояние блокировки хранится в `kotoba-recovery.json` и переживает перезапуск;
-- повреждённые настройки не блокируют приложение: используются значения по умолчанию, показывается предупреждение;
-- потерянный `kotoba-content.json` при наличии прогресса/истории/настроек тоже приводит к экрану восстановления, а не к тихому seed.
-
-**Критерии готовности:**
-
-- битый content без `.bak` → экран восстановления, новые данные не пишутся;
-- битый content с `.bak` → приложение запускается, данные восстановлены, показан баннер;
-- битый progress с `.bak` → прогресс восстановлен;
-- битый settings → приложение работает на значениях по умолчанию и предупреждает;
-- после закрытия на экране восстановления и повторного запуска экран остаётся;
-- импорт копии и «начать с нуля» возвращают приложение к работе;
-- `npm run build` проходит, ошибок в консоли нет.
-
-**Файлы:** `electron/storage.cjs`, `electron/main.cjs`, `src/lib/storage.ts`, `src/state/store.tsx`, `src/components/RecoveryScreen.tsx`, `src/App.tsx`, `src/components/Icon.tsx`, `src/styles.css`.
-
-### 1.3. Видимый статус сохранения `[x]`
-
-`persistDirty()` проглатывает ошибку и помечает данные dirty для повтора, но пользователь ничего не видит. В синхронном сохранении при закрытии ошибка тоже глотается и возвращается `true`. Нужен индикатор «Сохранено / Не удалось сохранить», повтор и корректная обработка sync-ошибки.
-
-**Что сделано:**
-
-- в сторе появилось состояние `saveState`: `idle / saving / saved / error`;
-- в заголовке окна показывается «Сохранение…» и «Сохранено» (последнее скрывается через ~2 секунды);
-- при ошибке в заголовке появляется красный статус «Не сохранено» с кнопкой «Повторить»;
-- дополнительно показывается баннер с объяснением и кнопкой повтора;
-- `flush()` теперь возвращает `boolean`, ждёт текущую запись и повторяет, пока не сохранит все накопленные изменения;
-- кнопка закрытия окна не закрывает приложение, если сохранить не удалось;
-- `savePartsSync` возвращает реальный результат записи, а не всегда `true`;
-- `saveStorageSync()` и `flushSync()` возвращают `boolean`, ошибка синхронной записи больше не теряется;
-- ошибки пишутся в консоль с префиксом `[kotoba] save failed` для диагностики.
-
-**Критерии готовности:**
-
-- при обычном изменении видны статусы «Сохранение…» → «Сохранено»;
-- при ошибке видны «Не сохранено» и баннер с повтором;
-- повтор при продолжающейся ошибке оставляет статус ошибки;
-- после успешного повтора баннер исчезает, статус становится «Сохранено»;
-- закрытие окна при ошибке сохранения не происходит;
-- закрытие после успешного сохранения происходит;
-- `npm run build` проходит.
-
-**Файлы:** `src/state/store.tsx`, `src/components/TitleBar.tsx`, `src/App.tsx`, `src/lib/storage.ts`, `src/types.ts`, `electron/main.cjs`, `src/styles.css`.
-
-### 1.4. Защита от второго экземпляра `[x]`
-
-Два окна могут писать в одни и те же JSON-файлы, и последнее сохранение затрёт первое. Добавить `app.requestSingleInstanceLock()` и фокус уже открытого окна.
-
-**Что сделано:**
-
-- при старте вызывается `app.requestSingleInstanceLock()`;
-- если лок не получен, второй экземпляр завершается через `app.quit()` до создания окна и загрузки данных;
-- на `second-instance` первый экземпляр:
-  - восстанавливает окно из минимизированного состояния;
-  - показывает его, если оно было скрыто;
-  - вызывает `app.focus({ steal: true })` для Windows и `mainWindow.focus()`;
-- добавлены флаги `windowReady` и `pendingFocus`: повторный запуск во время старта не теряется, а фокус применяется после `ready-to-show`;
-- если окна ещё нет или оно уже закрывается, фокус запоминается и применяется к следующему созданному окну;
-- разные `--user-data-dir` по-прежнему могут работать параллельно, потому что это разные наборы данных;
-- один и тот же профиль всегда имеет только одного писателя.
-
-**Критерии готовности:**
-
-- повторный запуск завершается за доли секунды с кодом 0;
-- первый экземпляр остаётся жив, второе окно не создаётся;
-- файлы данных не меняются от запуска второго экземпляра;
-- после сворачивания повторный запуск возвращает окно и фокусирует его;
-- два экземпляра с разными `--user-data-dir` работают независимо;
-- `npm run build` и `npm run dist` проходят.
-
-**Файлы:** `electron/main.cjs`.
-
-### 1.5. Автобэкапы `[x]`
-
-Раз в день и перед импортом/сбросом/крупным обновлением сохранять копию, хранить 5–7 штук, дать возможность восстановиться из интерфейса.
-
-**Что сделано:**
-
-- в `Settings` добавлены `autoBackup` и `backupFolder`; по умолчанию — ежедневно и стандартная папка приложения;
-- на экране **«Данные → Резервные копии»** появился блок **«Резервное копирование»**;
-- в блоке есть:
-  - папка для копий: стандартная `%APPDATA%\Kotoba\backups`, выбор своей папки через нативный диалог, открытие папки и возврат к стандартной;
-  - частота в виде кастомных радиокнопок: никогда, при закрытии, раз в день, раз в два дня, раз в три дня;
-  - последняя копия и количество копий;
-  - кнопка «Создать копию сейчас» (перед ней вызывается `flush()`, чтобы копия была свежей);
-  - подсказка про хранение последних 7 копий;
-- планировщик в главном процессе проверяет срок при запуске (через 5 секунд) и далее раз в час;
-- «раз в день / два / три» считается по календарным дням: одна копия за период, повторные проверки в тот же день ничего не создают;
-- режим «при закрытии» создаёт копию в `window-all-closed` и в `before-quit` (с защитой от двойного срабатывания);
-- «никогда» полностью отключает автоматические копии;
-- автоматические копии — полноценный JSON в формате импорта: колоды, карточки с SRS, настройки и история;
-- хранятся последние 7 автоматических копий; копии перед импортом (`kotoba-before-import-*`) не затрагиваются;
-- имена файлов: `kotoba-auto-YYYY-MM-DD-HHmmss.json`;
-- добавлены IPC-команды для информации, создания, проверки срока, выбора и открытия папки.
-
-**Критерии готовности:**
-
-- блок виден на вкладке «Резервные копии» и содержит все 5 вариантов частоты;
-- ежедневная копия создаётся один раз за календарный день;
-- копия за два/три дня создаётся только по истечении периода;
-- «при закрытии» создаёт копию после закрытия приложения;
-- «никогда» не создаёт автоматических файлов;
-- «создать сейчас» создаёт валидную копию;
-- своя папка используется и для планировщика, и для ручной копии;
-- стандартная папка не затрагивается при своей папке;
-- после 8 копий остаётся 7;
-- копия импортируется существующим импортом;
-- `npm run build` и `npm run dist` проходят.
-
-**Файлы:** `src/types.ts`, `src/lib/normalize.ts`, `src/data/seed.ts`, `src/components/BackupPanel.tsx`, `src/styles.css`, `electron/backup.cjs`, `electron/storage.cjs`, `electron/main.cjs`, `electron/preload.cjs`.
-
-### 1.6. Точечная запись прогресса `[x]`
-
-Сейчас при каждом ответе перезаписывается весь progress-map, а оценка «Снова» ещё и весь content из-за `lastMistakeAt` на карточке. Перенести `lastMistakeAt` в progress, добавить батчинг/троттлинг и запись на выходе из сессии.
-
-**Что сделано:**
-
-- `lastMistakeAt` перенесён из `Card` в `SrsState`, то есть в progress-часть;
-- старые данные мигрируют при загрузке: если `lastMistakeAt` ещё лежит в контенте карточки, он переносится в `srs.lastMistakeAt`;
-- оценка «Снова» больше не помечает content грязным — перезаписываются только progress и history;
-- ответы собираются в пачку:
-  - запись выполняется через 5 секунд после последнего ответа;
-  - при непрерывной учёбе прогресс пишется не реже чем раз в 10 секунд;
-  - ручная отмена оценки и другие изменения прогресса участвуют в том же батче;
-- при выходе из подхода вызывается `flush()` — накопленная пачка сразу пишется на диск;
-- при закрытии приложения синхронный flush по-прежнему записывает всё;
-- редактирование карточек, сброс прогресса и другие изменения контента пишутся сразу, как раньше;
-- «ошибки за неделю» и сортировка ошибок используют `srs.lastMistakeAt`;
-- сброс/отметка «знаю» очищают `lastMistakeAt` вместе с SRS;
-- бэкапы и `readAppData` автоматически получают `lastMistakeAt` из progress.
-
-**Критерии готовности:**
-
-- старый `lastMistakeAt` из контента переносится в progress;
-- после миграции в `kotoba-content.json` больше нет `lastMistakeAt`;
-- оценка «Снова» не перезаписывает content;
-- несколько ответов подряд не пишут progress на каждый ответ;
-- при паузе прогресс записывается;
-- при непрерывной учёбе прогресс пишется не реже раза в 10 секунд;
-- выход из подхода сразу сохраняет оставшуюся пачку;
-- «ошибки за неделю» работают;
-- `npm run build` и `npm run dist` проходят.
-
-**Файлы:** `src/types.ts`, `src/lib/normalize.ts`, `src/lib/custom-study.ts`, `src/pages/CardBrowser.tsx`, `src/state/store.tsx`, `src/App.tsx`.
+- **Date:** 2026-11-10
+- **Branch:** `feature/data-reliability` → `main`
+- **Latest release:** 1.8.0 — items 1.1–1.6
+- **Currently in progress:** —
+- **Status:** `[ ]` not started · `[~]` in progress · `[x]` done · `[–]` decided not to do
+- **Priorities:** `P0` — data and safety · `P1` — reliability and foundation · `P2` — UX, performance, and structure · `P3` — new capabilities
 
 ---
 
-## 2. Тесты, CI и каркас (P1)
+## 1. Data reliability (P0)
 
-### 2.1. Unit-тесты `[ ]`
+### 1.1. Strict import validation and safety copy `[x]`
 
-Нет тестов. Покрыть Vitest чистые модули: `srs`, `normalize`, `backup`, `delimited`, `romaji`, `cyrillic`, `custom-study`, `updates`, `stats`.
+**Problem.** `normalizeData()` always adds built-in decks and cards and does not reject garbage. `BackupPanel` uses it for preview. If an arbitrary JSON file is selected, the preview shows plausible numbers, and after confirmation the data is replaced with the starting set.
+
+**What to do:**
+
+- a dedicated backup validator: an object, `decks`/`cards` arrays, at least one valid deck, support for `version: 1/2` and legacy files without a version;
+- a preview with real counts from the file and the number of skipped damaged records;
+- rejecting an import with a clear message if the file does not look like a Kotoba backup;
+- an automatic safety copy of current data to `%APPDATA%\Kotoba\backups\` before import;
+- if the safety copy could not be created — the import is cancelled;
+- two modes: **“Replace everything”** and **“Add decks”** (without duplicating built-in decks);
+- import undo in the current session.
+
+**Acceptance criteria:**
+
+- a random JSON file (`{ "hello": "world" }`) does not open import confirmation;
+- a valid backup shows real deck and card counts;
+- before import, a `backups/kotoba-before-import-*.json` file appears;
+- “Add decks” mode preserves current data and adds only custom decks from the backup;
+- after import, “Undo import” can be clicked to restore previous data;
+- `npm run build` passes, with no console errors.
+
+**Files:** `src/lib/backup.ts`, `src/lib/normalize.ts`, `src/components/BackupPanel.tsx`, `electron/backup.cjs`, `electron/main.cjs`, `electron/preload.cjs`, `src/types.ts`, `src/styles.css`.
+
+**Implemented in branch `feature/data-reliability`:**
+
+- `inspectBackup()` checks the file shape and does not mix in seed data;
+- preview shows valid decks/cards and skipped records;
+- invalid JSON is rejected before confirmation opens;
+- Electron creates `backups/kotoba-before-import-*.json`; on error the import is cancelled;
+- “Replace everything” and “Add decks” modes;
+- the “Undo import” button persists when navigating between pages;
+- `npm run build` passes.
+
+### 1.2. Recovery after a damaged file `[x]`
+
+If `kotoba-content.json` fails to parse, `readParts()` returns `null`, `normalizeData(null)` creates seed data, and `dirtyRef` starts as `ALL_DIRTY` — the first autosave overwrites content, settings, progress, and history. We need to distinguish a missing file from damage, keep `.bak`, not save automatically after an error, and show a recovery/import screen.
+
+**What was done:**
+
+- file logic was extracted into `electron/storage.cjs` and covered by a scenario check;
+- when writing, the previous version of each file is preserved in `.bak`;
+- a damaged file is renamed to `*.corrupt-<date>` and is not overwritten;
+- if `.bak` exists, data is restored automatically, the main file is returned to its place, and the app shows the notice “Some data has been recovered…”;
+- if recovery failed, the app shows the recovery screen and **does not save** anything until an action is chosen;
+- on that screen you can import a backup, try again, open the data folder, or start with an empty profile;
+- the blocked state is stored in `kotoba-recovery.json` and survives a restart;
+- damaged settings do not block the app: default values are used and a warning is shown;
+- a missing `kotoba-content.json` when progress/history/settings exist also opens the recovery screen instead of silently seeding data.
+
+**Acceptance criteria:**
+
+- damaged content without `.bak` → recovery screen, no new data is written;
+- damaged content with `.bak` → the app starts, data is recovered, and a banner is shown;
+- damaged progress with `.bak` → progress is recovered;
+- damaged settings → the app works with default values and warns;
+- after closing on the recovery screen and relaunching, the screen remains;
+- importing a backup and “start from scratch” bring the app back to work;
+- `npm run build` passes, with no console errors.
+
+**Files:** `electron/storage.cjs`, `electron/main.cjs`, `src/lib/storage.ts`, `src/state/store.tsx`, `src/components/RecoveryScreen.tsx`, `src/App.tsx`, `src/components/Icon.tsx`, `src/styles.css`.
+
+### 1.3. Visible save status `[x]`
+
+`persistDirty()` swallows the error and marks data dirty for retry, but the user sees nothing. Synchronous saving on close also swallows the error and returns `true`. We need a “Saved / Failed to save” indicator, a retry, and correct handling of synchronous errors.
+
+**What was done:**
+
+- a `saveState` state was added to the store: `idle / saving / saved / error`;
+- the window header shows “Saving…” and “Saved” (the latter hides after ~2 seconds);
+- on error, the header shows a red “Not saved” status with a “Retry” button;
+- a banner with an explanation and retry button is shown additionally;
+- `flush()` now returns `boolean`, waits for the current write, and retries until all accumulated changes are saved;
+- the window close button does not close the app if saving failed;
+- `savePartsSync` returns the real write result instead of always `true`;
+- `saveStorageSync()` and `flushSync()` return `boolean`, so a synchronous write error is no longer lost;
+- errors are logged to the console with the prefix `[kotoba] save failed` for diagnostics.
+
+**Acceptance criteria:**
+
+- on a normal change, “Saving…” → “Saved” statuses are visible;
+- on error, “Not saved” and a retry banner are visible;
+- retrying during an ongoing error keeps the error status;
+- after a successful retry, the banner disappears and the status becomes “Saved”;
+- closing the window does not happen while a save error persists;
+- closing happens after a successful save;
+- `npm run build` passes.
+
+**Files:** `src/state/store.tsx`, `src/components/TitleBar.tsx`, `src/App.tsx`, `src/lib/storage.ts`, `src/types.ts`, `electron/main.cjs`, `src/styles.css`.
+
+### 1.4. Protection from a second instance `[x]`
+
+Two windows can write to the same JSON files, and the last save overwrites the first. Add `app.requestSingleInstanceLock()` and focus the already open window.
+
+**What was done:**
+
+- `app.requestSingleInstanceLock()` is called at startup;
+- if the lock is not obtained, the second instance exits through `app.quit()` before creating a window or loading data;
+- on `second-instance`, the first instance:
+  - restores the window from a minimized state;
+  - shows it if it was hidden;
+  - calls `app.focus({ steal: true })` for Windows and `mainWindow.focus()`;
+- `windowReady` and `pendingFocus` flags are added: a repeated launch during startup is not lost, and focus is applied after `ready-to-show`;
+- if the window does not exist yet or is already closing, focus is remembered and applied to the next created window;
+- different `--user-data-dir` values can still run in parallel because they use different data sets;
+- the same profile always has only one writer.
+
+**Acceptance criteria:**
+
+- a repeated launch exits within fractions of a second with code 0;
+- the first instance stays alive and no second window is created;
+- data files do not change when the second instance launches;
+- after minimizing, a repeated launch restores and focuses the window;
+- two instances with different `--user-data-dir` work independently;
+- `npm run build` and `npm run dist` pass.
+
+**Files:** `electron/main.cjs`.
+
+### 1.5. Auto-backups `[x]`
+
+Once a day and before import/reset/major update, save a copy, keep 5–7 of them, and allow restoring from the interface.
+
+**What was done:**
+
+- `autoBackup` and `backupFolder` were added to `Settings`; by default — daily and the app's standard folder;
+- the **“Backup”** block appeared on the **“Data → Backups”** screen;
+- the block contains:
+  - backup folder: default `%APPDATA%\Kotoba\backups`, choosing a custom folder via the native dialog, opening the folder, and returning to the default;
+  - frequency as custom radio buttons: never, on close, once a day, every two days, every three days;
+  - the latest backup and the number of copies;
+  - a “Create backup now” button (calls `flush()` first so the copy is fresh);
+  - a hint about keeping the latest 7 copies;
+- the scheduler in the main process checks the due time at startup (after 5 seconds) and then once an hour;
+- “once a day / two days / three days” is counted by calendar days: one copy per period, and repeated checks on the same day create nothing;
+- “on close” mode creates a copy in `window-all-closed` and `before-quit` (with protection against double triggering);
+- “never” completely disables automatic copies;
+- automatic copies are full JSON in the import format: decks, cards with SRS, settings, and history;
+- the latest 7 automatic copies are kept; pre-import copies (`kotoba-before-import-*`) are not affected;
+- file names: `kotoba-auto-YYYY-MM-DD-HHmmss.json`;
+- IPC commands were added for info, creation, due check, choosing a folder, and opening a folder.
+
+**Acceptance criteria:**
+
+- the block is visible on the “Backups” tab and contains all 5 frequency options;
+- a daily copy is created once per calendar day;
+- a two/three-day copy is created only after the period expires;
+- “on close” creates a copy after the app closes;
+- “never” does not create automatic files;
+- “create now” creates a valid copy;
+- a custom folder is used by both the scheduler and manual copy;
+- the default folder is not touched when a custom folder is chosen;
+- after 8 copies, 7 remain;
+- the copy imports through the existing import;
+- `npm run build` and `npm run dist` pass.
+
+**Files:** `src/types.ts`, `src/lib/normalize.ts`, `src/data/seed.ts`, `src/components/BackupPanel.tsx`, `src/styles.css`, `electron/backup.cjs`, `electron/storage.cjs`, `electron/main.cjs`, `electron/preload.cjs`.
+
+### 1.6. Targeted progress writes `[x]`
+
+Currently every answer rewrites the whole progress map, and the “Again” rating also rewrites the whole content because of `lastMistakeAt` on the card. Move `lastMistakeAt` to progress, add batching/throttling, and write on session exit.
+
+**What was done:**
+
+- `lastMistakeAt` moved from `Card` to `SrsState`, i.e. into the progress part;
+- old data migrates on load: if `lastMistakeAt` is still in card content, it is moved to `srs.lastMistakeAt`;
+- the “Again” rating no longer marks content dirty — only progress and history are rewritten;
+- answers are collected into a batch:
+  - the write happens 5 seconds after the last answer;
+  - during continuous study, progress is written at least once every 10 seconds;
+  - manual rating undo and other progress changes participate in the same batch;
+- exiting the session calls `flush()` — the accumulated batch is immediately written to disk;
+- on app close, synchronous flush still writes everything;
+- card editing, progress reset, and other content changes are written immediately, as before;
+- “mistakes for the week” and mistake sorting use `srs.lastMistakeAt`;
+- resetting / marking as known clears `lastMistakeAt` along with SRS;
+- backups and `readAppData` automatically receive `lastMistakeAt` from progress.
+
+**Acceptance criteria:**
+
+- old `lastMistakeAt` from content moves to progress;
+- after migration, `kotoba-content.json` no longer contains `lastMistakeAt`;
+- the “Again” rating does not rewrite content;
+- several consecutive answers do not write progress on every answer;
+- on pause, progress is written;
+- during continuous study, progress is written at least once every 10 seconds;
+- exiting the session immediately saves the remaining batch;
+- “mistakes for the week” work;
+- `npm run build` and `npm run dist` pass.
+
+**Files:** `src/types.ts`, `src/lib/normalize.ts`, `src/lib/custom-study.ts`, `src/pages/CardBrowser.tsx`, `src/state/store.tsx`, `src/App.tsx`.
+
+---
+
+## 2. Tests, CI, and scaffolding (P1)
+
+### 2.1. Unit tests `[ ]`
+
+There are no tests. Cover pure modules with Vitest: `srs`, `normalize`, `backup`, `delimited`, `romaji`, `cyrillic`, `custom-study`, `updates`, `stats`.
 
 ### 2.2. CI `[ ]`
 
-`.github/workflows/ci.yml` существует локально, но `.gitignore` содержит `.github/workflows/*`, поэтому CI не попадает в репозиторий. Убрать правило, добавить `npm run typecheck`, `npm test` и `npm run build`.
+`.github/workflows/ci.yml` exists locally, but `.gitignore` contains `.github/workflows/*`, so CI is not committed to the repository. Remove the rule and add `npm run typecheck`, `npm test`, and `npm run build`.
 
-### 2.3. Lint и форматирование `[ ]`
+### 2.3. Lint and formatting `[ ]`
 
-Добавить Biome или ESLint + Prettier и единый `npm run check`.
+Add Biome or ESLint + Prettier and a single `npm run check`.
 
 ### 2.4. Error Boundary `[x]`
 
-Любая ошибка рендера сейчас даёт белый экран. Добавить экран «Что-то пошло не так» с кнопками «Перезагрузить» и «Открыть папку с данными».
+Any render error currently produces a white screen. Add a “Something went wrong” screen with “Reload” and “Open data folder” buttons.
 
 ---
 
-## 3. Производительность и структура (P2)
+## 3. Performance and structure (P2)
 
-### 3.1. Ленивые маршруты `[x]`
+### 3.1. Lazy routes `[x]`
 
-Один JS-чанк ~677 КБ, Vite уже предупреждает. Ленивые `CardBrowser`, `Stats`, `Decks`, Help и данные кандзи.
+One JS chunk was ~677 KB, and Vite was already warning. Make `CardBrowser`, `Stats`, `Decks`, Help, and kanji data lazy.
 
-### 3.2. Сабсет шрифта `[x]`
+### 3.2. Font subset `[x]`
 
-Klee One занимал 8,7 МБ. Шрифт использовался только в режиме «Дзен»; после удаления режима шрифт и сабсет удалены.
+Klee One took 8.7 MB. The font was used only in “Zen” mode; after removing the mode, the font and subset were removed.
 
-### 3.3. CSS и крупные компоненты `[x]`
+### 3.3. CSS and large components `[x]`
 
-`styles.css` — ~7 000 строк. Разбить по фичам. `CardBrowser`, `Session`, `Decks` — вынести хуки и подкомпоненты.
+`styles.css` — ~7,000 lines. Split it by feature. Extract hooks and subcomponents from `CardBrowser`, `Session`, and `Decks`.
 
-### 3.4. Точечные обновления `[x]`
+### 3.4. Targeted updates `[x]`
 
-`structuredClone` на каждое редактирование и полные перезаписи массивов. Перейти на targeted immutable-обновления, как уже сделано в `rateCard`.
+`structuredClone` on every edit and full array rewrites. Move to targeted immutable updates as already done in `rateCard`.
 
-### 3.5. Кэш проверки обновлений `[x]`
+### 3.5. Update check cache `[x]`
 
-Проверять не чаще раза в сутки и запоминать результат, чтобы не дёргать GitHub при каждом запуске.
-
----
-
-## 4. Интерфейс (P2)
-
-### 4.1. Онбординг `[x]`
-
-Новому пользователю нужны короткие шаги при первом запуске: цель дня и первая колода.
-
-### 4.2. Цель дня на главной `[x]`
-
-`dailyGoalProgress()` уже есть, но используется только в статистике. Добавить кольцо/полосу «12 из 20 сегодня» в hero.
-
-### 4.3. Действия в сессии и мнемоники `[x]`
-
-Добавить «Редактировать карточку» и «Приостановить» прямо в сессии. Расширить мнемонику: сейчас `canUseMnemonic` разрешает её только для встроенной каны, хотя поле есть у всех карточек.
-
-### 4.4. Доступность модалок `[x]`
-
-В `Modal.tsx` нет focus trap, начального фокуса и возврата фокуса. Добавить `aria-labelledby`, блокировку скролла и `prefers-reduced-motion` для анимаций переворота.
-
-### 4.5. Состояние окна `[x]`
-
-Сохранять размер, позицию и максимизацию между запусками.
-
-### 4.6. Поиск и палитра команд `[x]`
-
-Поиск по Help, `Ctrl+K` для перехода к колоде/карточке, `S` — озвучить, `?` — показать горячие клавиши.
+Check no more than once a day and remember the result so GitHub is not hit on every launch.
 
 ---
 
-## 5. Новые возможности (P3)
+## 4. Interface (P2)
 
-### 5.1. Режим ввода ответа `[ ]`
+### 4.1. Onboarding `[x]`
 
-Третий режим или тумблер в «Чтении»: ввод ромадзи/каны/кандзи с автопроверкой через wanakana. Даст более честную точность, чем самооценка.
+A new user needs short first-run steps: the daily goal and the first deck.
 
-### 5.2. Улучшение TTS `[ ]`
+### 4.2. Daily goal on Home `[x]`
 
-Выбор голоса и скорости, автоплей при перевороте, отдельные кнопки озвучки для слов.
+`dailyGoalProgress()` already exists but is used only in statistics. Add a ring/bar “12 of 20 today” in the hero.
 
-### 5.3. Экспорт и шаринг колод `[x]`
+### 4.3. Session actions and mnemonics `[x]`
 
-Экспорт одной колоды в JSON и импорт как новой колоды. Экспорт карточек в CSV пока не входит.
+Add “Edit card” and “Suspend” directly in the session. Extend mnemonics: currently `canUseMnemonic` allows them only for built-in kana, although the field exists on all cards.
 
-### 5.4. CSV: предпросмотр и дубликаты `[x]`
+### 4.4. Modal accessibility `[x]`
 
-Показывать первые строки, искать совпадения по `front`/`reading` с опциями «пропустить / обновить / добавить».
+`Modal.tsx` has no focus trap, initial focus, or focus return. Add `aria-labelledby`, scroll locking, and `prefers-reduced-motion` for flip animations.
 
-### 5.5. Leech-карточки `[x]`
+### 4.5. Window state `[x]`
 
-Экран «проблемные карточки» по `lapses` и `lastMistakeAt`, автопауза после N ошибок и готовый набор.
+Save size, position, and maximized state between launches.
 
-### 5.6. Напоминания `[ ]`
+### 4.6. Search and command palette `[x]`
 
-Локальные уведомления в выбранное время, без сервера.
+Search in Help, `Ctrl+K` to jump to a deck/card, `S` to speak, `?` to show hotkeys.
 
-### 5.7. День начинается в 4 утра `[x]`
+---
 
-Сейчас `dayKey` — календарная дата. Настройка «день начинается в …» защитит серию при занятиях после полуночи.
+## 5. New capabilities (P3)
 
-### 5.8. Merge-импорт `[x]`
+### 5.1. Typed answer mode `[ ]`
 
-Входит в 1.1: добавление колод из резервной копии без замены текущих данных.
+A third mode or toggle in “Reading”: romaji/kana/kanji input with automatic checking through wanakana. It will give more honest accuracy than self-assessment.
+
+### 5.2. TTS improvements `[ ]`
+
+Voice and speed selection, autoplay on flip, and separate speech buttons for words.
+
+### 5.3. Deck export and sharing `[x]`
+
+Export a single deck to JSON and import it as a new deck. CSV card export is not part of this yet.
+
+### 5.4. CSV: preview and duplicates `[x]`
+
+Show the first rows, search matches by `front`/`reading` with “skip / update / add” options.
+
+### 5.5. Leech cards `[x]`
+
+A “problem cards” screen based on `lapses` and `lastMistakeAt`, auto-pause after N mistakes, and a preset set.
+
+### 5.6. Reminders `[ ]`
+
+Local notifications at a chosen time, without a server.
+
+### 5.7. The day starts at 4 a.m. `[x]`
+
+Currently `dayKey` is a calendar date. The “day starts at …” setting will protect the streak during study after midnight.
+
+### 5.8. Merge import `[x]`
+
+Included in 1.1: adding decks from a backup without replacing current data.

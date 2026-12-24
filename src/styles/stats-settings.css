@@ -139,8 +139,8 @@
   flex: none;
   width: 100%;
   min-height: 2px;
-  outline: 2px dotted color-mix(in srgb, var(--muted) 55%, transparent);
-  outline-offset: -1px;
+  outline: 4px dotted color-mix(in srgb, var(--muted) 55%, transparent);
+  outline-offset: -2px;
 }
 
 .chart-bar.empty {

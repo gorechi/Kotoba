@@ -238,7 +238,7 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
   const { t, locale } = useI18n()
   const rows: { icon: IconName; label: string; value: string; sub: string }[] = [
     {
-      icon: 'flame',
+      icon: 'calendar',
       label: t('stats.recordsBestDay'),
       value: records.bestDay
         ? t('stats.recordsReviews', { n: records.bestDay.reviews })
@@ -256,7 +256,7 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
         : '',
     },
     {
-      icon: 'sparkles',
+      icon: 'flame',
       label: t('stats.recordsLongestStreak'),
       value:
         records.longestStreak > 0
@@ -265,7 +265,7 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
       sub: '',
     },
     {
-      icon: 'check',
+      icon: 'target',
       label: t('stats.recordsBestAccuracy'),
       value: records.bestAccuracy ? `${records.bestAccuracy.accuracy}%` : '—',
       sub: records.bestAccuracy

@@ -116,7 +116,7 @@ export function Stats() {
         </div>
         <div className="stat-tile">
           <span className="stat-tile-icon">
-            <Icon name="chart" size={22} />
+            <Icon name="target" size={22} />
           </span>
           <strong>{percent(weekAccuracy)}</strong>
           <span>{t('stats.accuracy7')}</span>

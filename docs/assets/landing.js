@@ -203,4 +203,172 @@
       syncReveal()
     })
   }
+
+  // Subtle tilt on screenshot and card frames.
+  if (
+    !reduceMotion &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  ) {
+    for (const frame of document.querySelectorAll('[data-tilt]')) {
+      let targetX = 0
+      let targetY = 0
+      let currentX = 0
+      let currentY = 0
+      let tiltFrame = 0
+      const animateTilt = () => {
+        currentX += (targetX - currentX) * 0.12
+        currentY += (targetY - currentY) * 0.12
+        frame.style.setProperty('--tilt-x', (currentX * 4).toFixed(2))
+        frame.style.setProperty('--tilt-y', (-currentY * 3).toFixed(2))
+        if (
+          Math.abs(targetX - currentX) > 0.001 ||
+          Math.abs(targetY - currentY) > 0.001
+        ) {
+          tiltFrame = window.requestAnimationFrame(animateTilt)
+        } else {
+          tiltFrame = 0
+        }
+      }
+      const startTilt = () => {
+        if (!tiltFrame) tiltFrame = window.requestAnimationFrame(animateTilt)
+      }
+      frame.addEventListener('pointermove', (event) => {
+        const rect = frame.getBoundingClientRect()
+        targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 2
+        targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 2
+        startTilt()
+      })
+      frame.addEventListener('pointerleave', () => {
+        targetX = 0
+        targetY = 0
+        startTilt()
+      })
+    }
+  }
+
+  // Example rating chips in the study section.
+  for (const demo of document.querySelectorAll('[data-rating-demo]')) {
+    const result = demo.querySelector('[data-rating-result]')
+    const buttons = [...demo.querySelectorAll('.rating-option')]
+    if (!result || !buttons.length) continue
+    const initial = result.textContent
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', 'false')
+      button.addEventListener('click', () => {
+        for (const item of buttons) {
+          const active = item === button
+          item.classList.toggle('is-active', active)
+          item.setAttribute('aria-pressed', String(active))
+        }
+        result.textContent = button.dataset.result || initial
+      })
+    }
+  }
+
+  // Typed answer checking demo.
+  for (const form of document.querySelectorAll('[data-typing-demo]')) {
+    if (!(form instanceof HTMLFormElement)) continue
+    const input = form.querySelector('input')
+    const result = form.querySelector('[data-typing-result]')
+    if (!input || !result) continue
+    const accepted = (form.dataset.accepted || '')
+      .split('|')
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean)
+    const initial = result.textContent
+    const setState = (text, state) => {
+      result.textContent = text
+      result.classList.toggle('is-correct', state === 'correct')
+      result.classList.toggle('is-wrong', state === 'wrong')
+      if (state === 'wrong') input.setAttribute('aria-invalid', 'true')
+      else input.removeAttribute('aria-invalid')
+    }
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const value = input.value.trim().toLowerCase()
+      if (!value) {
+        setState(form.dataset.empty || initial, '')
+        input.focus()
+        return
+      }
+      const correct = accepted.includes(value)
+      setState(
+        correct
+          ? form.dataset.correct || 'Correct'
+          : form.dataset.wrong || 'Try again',
+        correct ? 'correct' : 'wrong',
+      )
+    })
+    input.addEventListener('input', () => setState(initial, ''))
+  }
+
+  // Kanji explorer tabs.
+  for (const explorer of document.querySelectorAll('[data-kanji-explorer]')) {
+    const tabs = [...explorer.querySelectorAll('[data-kanji-tab]')]
+    const panels = [...explorer.querySelectorAll('[data-kanji-panel]')]
+    const activateKanji = (key) => {
+      for (const tab of tabs) {
+        const active = tab.dataset.kanjiTab === key
+        tab.classList.toggle('is-active', active)
+        tab.setAttribute('aria-selected', String(active))
+        tab.tabIndex = active ? 0 : -1
+      }
+      for (const panel of panels) {
+        const active = panel.dataset.kanjiPanel === key
+        panel.classList.toggle('is-active', active)
+        panel.hidden = !active
+      }
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activateKanji(tab.dataset.kanjiTab))
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        event.preventDefault()
+        const next =
+          event.key === 'ArrowRight'
+            ? tabs[(index + 1) % tabs.length]
+            : tabs[(index - 1 + tabs.length) % tabs.length]
+        next.focus()
+        activateKanji(next.dataset.kanjiTab)
+      })
+    })
+    const activeTab = tabs.find((tab) => tab.classList.contains('is-active')) ?? tabs[0]
+    if (activeTab) activateKanji(activeTab.dataset.kanjiTab)
+  }
+
+  // Reader demo: click a word and see its reading, meaning and a card preview.
+  for (const demo of document.querySelectorAll('[data-reader-demo]')) {
+    const words = [...demo.querySelectorAll('[data-reader-word]')]
+    const surface = demo.querySelector('[data-reader-surface]')
+    const reading = demo.querySelector('[data-reader-reading]')
+    const meaning = demo.querySelector('[data-reader-meaning]')
+    const pos = demo.querySelector('[data-reader-pos]')
+    const created = demo.querySelector('[data-reader-created]')
+    const cardButton = demo.querySelector('[data-reader-card]')
+    if (!words.length) continue
+
+    const selectWord = (word) => {
+      for (const item of words) item.classList.toggle('is-active', item === word)
+      if (surface) surface.textContent = word.dataset.surface || ''
+      if (reading) reading.textContent = word.dataset.reading || ''
+      if (meaning) meaning.textContent = word.dataset.meaning || ''
+      if (pos) pos.textContent = word.dataset.pos || ''
+      if (created) {
+        created.hidden = true
+        created.textContent = ''
+      }
+    }
+
+    for (const word of words) {
+      word.addEventListener('click', () => selectWord(word))
+    }
+    cardButton?.addEventListener('click', () => {
+      const active = words.find((word) => word.classList.contains('is-active')) ?? words[0]
+      if (!active || !created) return
+      created.hidden = false
+      created.textContent = `${active.dataset.surface} — ${active.dataset.reading} — ${active.dataset.meaning}`
+    })
+    const initial = words.find((word) => word.classList.contains('is-active')) ?? words[0]
+    if (initial) selectWord(initial)
+  }
 })()

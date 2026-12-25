@@ -81,9 +81,9 @@
 }
 
 .mode-badge.writing {
-  color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 35%, var(--line));
-  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .mode-badge.browse {
@@ -132,7 +132,7 @@
   font-size: clamp(18px, 2.4vw, 24px);
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--blue);
+  color: var(--accent);
   overflow-wrap: anywhere;
 }
 
@@ -142,9 +142,9 @@
   gap: 7px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px dashed color-mix(in srgb, var(--blue) 45%, var(--line));
-  background: color-mix(in srgb, var(--blue) 7%, transparent);
-  color: var(--blue);
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--accent);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -153,8 +153,8 @@
 }
 
 .writing-reveal:hover {
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  border-color: var(--blue);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: var(--accent);
 }
 
 /* ============================================================

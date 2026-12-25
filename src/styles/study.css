@@ -496,7 +496,7 @@
   flex: none;
   margin-top: 2px;
   font-size: clamp(17px, 2.4vw, 23px);
-  color: var(--blue);
+  color: var(--accent);
 }
 
 .answer-writing .answer-meaning {

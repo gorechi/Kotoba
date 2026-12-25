@@ -158,10 +158,6 @@
   flex: none;
 }
 
-.hero-goal.is-complete .goal-ring-value {
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--green) 45%, transparent));
-}
-
 .hero-meta {
   display: flex;
   gap: 18px;

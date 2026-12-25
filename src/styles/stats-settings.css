@@ -323,10 +323,6 @@
   transition: stroke-dashoffset 0.45s ease;
 }
 
-.goal-panel.is-complete .goal-ring-value {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--green) 40%, transparent));
-}
-
 .goal-ring-center {
   position: absolute;
   inset: 0;

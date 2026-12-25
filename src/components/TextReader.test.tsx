@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { TextReader } from './TextReader'
 import { createTextDocument } from '../lib/texts'
 import { tokenizeText } from '../lib/analysis/text-tokens'
-import { makeCard, makeData, makeDeck, makeSettings } from '../test/factories'
+import { makeCard, makeData, makeDeck, makeSettings, makeSrs } from '../test/factories'
 import type { Card } from '../types'
 
 const { store } = vi.hoisted(() => ({
@@ -936,6 +936,83 @@ describe('TextReader', () => {
         .querySelector('.translation-workspace-text .furigana')
         ?.getAttribute('data-furigana'),
     ).toBe('た')
+    expect(document.querySelector('.translation-workspace-text')?.textContent).toBe(
+      '食べた。',
+    )
+  })
+
+  it('в режиме «только неизученные» скрывает фуригану изученного кандзи в читалке', async () => {
+    const text = createTextDocument('Текст', '食べた。', 1)
+    store.data = makeData({
+      texts: [text],
+      cards: [
+        makeCard({
+          id: 'kanji-food',
+          deckId: 'deck-1',
+          template: 'kanji',
+          front: '食',
+          srs: makeSrs({
+            introduced: true,
+            due: Date.now() + 86_400_000,
+            interval: 10,
+            lastRating: 'easy',
+          }),
+        }),
+      ],
+      settings: makeSettings({ furigana: 'always', furiganaUnknownOnly: true }),
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    await waitFor(() => {
+      expect(document.querySelector('.furigana')).toBeTruthy()
+    })
+    expect(document.querySelector('.furigana.is-hidden')?.textContent).toBe('食')
+    expect(document.querySelector('.furigana:not(.is-hidden)')).toBeNull()
+    expect(document.querySelector('.text-reader')?.textContent).toBe('食べた。')
+
+    fireEvent.click(screen.getByText('texts.cardsMode'))
+    await waitFor(() => {
+      expect(document.querySelector('.text-word .furigana')).toBeTruthy()
+    })
+    expect(document.querySelector('.text-word .furigana.is-hidden')).toBeTruthy()
+    expect(document.querySelector('.text-word .furigana:not(.is-hidden)')).toBeNull()
+  })
+
+  it('в режиме «только неизученные» скрывает фуригану изученного кандзи в переводе', async () => {
+    const text = createTextDocument('Текст', '食べた。', 1)
+    store.data = makeData({
+      texts: [text],
+      cards: [
+        makeCard({
+          id: 'kanji-food',
+          deckId: 'deck-1',
+          template: 'kanji',
+          front: '食',
+          srs: makeSrs({
+            introduced: true,
+            due: Date.now() + 86_400_000,
+            interval: 10,
+            lastRating: 'easy',
+          }),
+        }),
+      ],
+      settings: makeSettings({ furigana: 'always', furiganaUnknownOnly: true }),
+    })
+
+    render(<TextReader text={text} onBack={() => {}} />)
+    fireEvent.click(screen.getByText('texts.translationMode'))
+
+    await waitFor(() => {
+      expect(
+        document.querySelector('.translation-workspace-text .furigana'),
+      ).toBeTruthy()
+    })
+    expect(
+      document.querySelector('.translation-workspace-text .furigana.is-hidden'),
+    ).toBeTruthy()
+    expect(
+      document.querySelector('.translation-workspace-text .furigana:not(.is-hidden)'),
+    ).toBeNull()
     expect(document.querySelector('.translation-workspace-text')?.textContent).toBe(
       '食べた。',
     )

@@ -35,6 +35,7 @@ import {
   furiganaReadingForToken,
   furiganaVisible,
 } from '../lib/furigana'
+import { buildKnownCharacterIndex } from '../lib/known-characters'
 import { speakJa } from '../lib/tts'
 import { analyzeWordHint, type WordHint as WordHintData } from '../lib/analysis'
 import type { TextToken } from '../lib/analysis/text-tokens'
@@ -224,6 +225,12 @@ export function TextReader({ text, onBack }: TextReaderProps) {
   const showGlosses = data.settings?.textGlossMarks !== false
   const furiganaMode = data.settings.furigana ?? 'off'
   const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
+  const furiganaUnknownOnly = data.settings.furiganaUnknownOnly === true
+  const knownCharacters = useMemo(
+    () =>
+      furiganaUnknownOnly ? buildKnownCharacterIndex(data.cards, Date.now()) : undefined,
+    [furiganaUnknownOnly, data.cards],
+  )
   const translationsByKey = useMemo(
     () =>
       new Map(
@@ -700,6 +707,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       tokens={tokens}
       offset={0}
       furigana={furiganaActive}
+      knownCharacters={knownCharacters}
     />
   )
 
@@ -788,6 +796,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
                 text={surface}
                 reading={reading}
                 visible={furiganaActive}
+                knownCharacters={knownCharacters}
               />
             ) : (
               surface
@@ -828,6 +837,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
               mark.start,
               furiganaActive,
               `mark-${mark.start}`,
+              knownCharacters,
             )}
           </button>,
         )
@@ -864,6 +874,7 @@ export function TextReader({ text, onBack }: TextReaderProps) {
       showGlosses={showGlosses}
       tokens={tokens}
       furigana={furiganaActive}
+      knownCharacters={knownCharacters}
       transcription={data.settings.defaultTranscription}
       onToggleGlosses={toggleGlosses}
       onSetGloss={setGloss}

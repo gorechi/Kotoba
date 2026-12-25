@@ -6,12 +6,15 @@ import {
   furiganaReadingForToken,
   normalizeFuriganaReading,
 } from '../lib/furigana'
+import { hasUnknownKanji, type KnownCharacterIndex } from '../lib/known-characters'
 
 interface FuriganaTextProps {
   text: string
   reading?: string
   /** Показывать чтение; разметка остаётся той же, чтобы не менялся перенос. */
   visible?: boolean
+  /** Если задан, чтение показывается только над неизученными кандзи. */
+  knownCharacters?: KnownCharacterIndex
 }
 
 /**
@@ -23,6 +26,7 @@ export function FuriganaText({
   text,
   reading,
   visible = true,
+  knownCharacters,
 }: FuriganaTextProps) {
   const normalized = reading ? normalizeFuriganaReading(reading) : ''
   const segments = useMemo(
@@ -30,7 +34,9 @@ export function FuriganaText({
     [normalized, text],
   )
   if (!containsKanji(text) || !normalized) return <>{text}</>
-  const hiddenClass = visible ? '' : ' is-hidden'
+  const fallbackHidden =
+    !visible || (knownCharacters !== undefined && !hasUnknownKanji(text, knownCharacters))
+  const hiddenClass = fallbackHidden ? ' is-hidden' : ''
   if (!segments) {
     return (
       <span
@@ -43,19 +49,24 @@ export function FuriganaText({
   }
   return (
     <>
-      {segments.map((segment, index) =>
-        segment.reading ? (
+      {segments.map((segment, index) => {
+        if (!segment.reading) {
+          return <Fragment key={`${index}-${segment.text}`}>{segment.text}</Fragment>
+        }
+        const hidden =
+          !visible ||
+          (knownCharacters !== undefined &&
+            !hasUnknownKanji(segment.text, knownCharacters))
+        return (
           <span
             key={`${index}-${segment.text}`}
-            className={`furigana${hiddenClass}`}
+            className={`furigana${hidden ? ' is-hidden' : ''}`}
             data-furigana={segment.reading}
           >
             {segment.text}
           </span>
-        ) : (
-          <Fragment key={`${index}-${segment.text}`}>{segment.text}</Fragment>
-        ),
-      )}
+        )
+      })}
     </>
   )
 }
@@ -70,6 +81,7 @@ export function renderTokenizedText(
   offset: number,
   furigana: boolean,
   keyPrefix = 'furigana',
+  knownCharacters?: KnownCharacterIndex,
 ): ReactNode {
   if (!text || !tokens?.length) return text
   const start = offset
@@ -99,6 +111,7 @@ export function renderTokenizedText(
             text={slice}
             reading={reading}
             visible={furigana}
+            knownCharacters={knownCharacters}
           />,
         )
         cursor = localEnd

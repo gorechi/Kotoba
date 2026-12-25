@@ -674,6 +674,17 @@ export function Settings({
             ))}
           </div>
           <p className="hint">{t('settings.furiganaHint')}</p>
+          <label className="settings-check furigana-unknown-only">
+            <input
+              type="checkbox"
+              checked={data.settings.furiganaUnknownOnly === true}
+              onChange={(event) =>
+                setSettings({ furiganaUnknownOnly: event.target.checked })
+              }
+            />
+            <span>{t('settings.furiganaUnknownOnly')}</span>
+          </label>
+          <p className="hint">{t('settings.furiganaUnknownOnlyHint')}</p>
         </section>
 
         <section className="panel settings-tab settings-tab--cards">

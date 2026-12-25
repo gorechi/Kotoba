@@ -46,12 +46,28 @@ const wordCard = (id: string, overrides: Partial<Card> = {}): Card =>
     ...overrides,
   })
 
+const knownKanjiCard = (front: string): Card =>
+  makeCard({
+    id: `kanji-${front}`,
+    deckId: 'deck-1',
+    template: 'kanji',
+    front,
+    readings: [{ id: 'reading-1', kana: 'しょく', transcription: 'shoku' }],
+    srs: makeSrs({
+      introduced: true,
+      due: Date.now() + 86_400_000,
+      interval: 10,
+      lastRating: 'easy',
+    }),
+  })
+
 function setup(options: {
   cards?: Card[]
   items?: QueueItem[]
   mode?: 'reading' | 'writing'
   readingInput?: boolean
   furigana?: 'off' | 'button' | 'always'
+  furiganaUnknownOnly?: boolean
   onClose?: () => void
 }) {
   const cards = options.cards ?? [wordCard('word-1')]
@@ -61,6 +77,7 @@ function setup(options: {
     settings: makeSettings({
       readingInput: options.readingInput ?? true,
       furigana: options.furigana ?? 'off',
+      furiganaUnknownOnly: options.furiganaUnknownOnly ?? false,
     }),
   })
   const items = options.items ?? cards.map((card) => ({ cardId: card.id, isNew: false }))
@@ -381,5 +398,60 @@ describe('Session: фуригана', () => {
       document.querySelector('.face-back .face-furigana')?.textContent,
     ).toBe('たべる')
     expect(document.querySelector('.flashcard')?.className).not.toContain('flipped')
+  })
+
+  it('в режиме «только неизученные» скрывает чтение изученного слова', () => {
+    setup({
+      furigana: 'always',
+      furiganaUnknownOnly: true,
+      cards: [wordCard('word-1'), knownKanjiCard('食')],
+      items: [{ cardId: 'word-1', isNew: false }],
+    })
+
+    expect(document.querySelector('.face-furigana')?.textContent).toBe('')
+  })
+
+  it('в режиме «только неизученные» оставляет чтение смешанного слова', () => {
+    setup({
+      furigana: 'always',
+      furiganaUnknownOnly: true,
+      cards: [
+        wordCard('word-mixed', {
+          front: '食べ物',
+          kanaForm: 'たべもの',
+          reading: 'tabemono',
+          meaning: 'еда',
+        }),
+        knownKanjiCard('食'),
+      ],
+      items: [{ cardId: 'word-mixed', isNew: false }],
+    })
+
+    expect(document.querySelector('.face-furigana')?.textContent).toBe('たべもの')
+  })
+
+  it('после изучения кандзи чтение исчезает без ручного сброса', () => {
+    const view = setup({
+      furigana: 'always',
+      furiganaUnknownOnly: true,
+      cards: [wordCard('word-1')],
+      items: [{ cardId: 'word-1', isNew: false }],
+    })
+    expect(document.querySelector('.face-furigana')?.textContent).toBe('たべる')
+
+    store.data = {
+      ...store.data,
+      cards: [...store.data.cards, knownKanjiCard('食')],
+    }
+    view.rerender(
+      <Session
+        deckId="deck-1"
+        items={[{ cardId: 'word-1', isNew: false }]}
+        mode="reading"
+        onClose={() => {}}
+      />,
+    )
+
+    expect(document.querySelector('.face-furigana')?.textContent).toBe('')
   })
 })

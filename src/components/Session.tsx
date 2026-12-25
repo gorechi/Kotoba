@@ -26,6 +26,7 @@ import {
   furiganaReadingForCard,
   furiganaVisible,
 } from '../lib/furigana'
+import { buildKnownCharacterIndex, hasUnknownKanji } from '../lib/known-characters'
 import { isKanjiTemplate, isPhraseTemplate } from '../lib/card-templates'
 import { intervalPreview } from '../lib/srs'
 import { buildStudyQueue, showsFormsOnStudyCard } from '../lib/study'
@@ -177,9 +178,20 @@ export function Session({
   const isWriting = !browse && mode === 'writing'
   const furiganaMode = data.settings.furigana ?? 'off'
   const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
+  const furiganaUnknownOnly = data.settings.furiganaUnknownOnly === true
+  const knownCharacters = useMemo(
+    () =>
+      furiganaUnknownOnly ? buildKnownCharacterIndex(data.cards, Date.now()) : undefined,
+    [furiganaUnknownOnly, data.cards],
+  )
   const frontFuriganaReading =
     card && furiganaActive
       ? furiganaReadingForCard(card, frontPrimary)
+      : ''
+  const visibleFrontFurigana =
+    frontFuriganaReading &&
+    (!knownCharacters || hasUnknownKanji(frontPrimary, knownCharacters))
+      ? frontFuriganaReading
       : ''
   const writingDifficulty = data.settings.writingDifficulty
   const hasMeaning = Boolean(meaningText)
@@ -842,7 +854,7 @@ export function Session({
                 ) : (
                   <>
                     <div className="face-furigana">
-                      {furiganaActive ? frontFuriganaReading : ''}
+                      {furiganaActive ? visibleFrontFurigana : ''}
                     </div>
                     {isPhrase ? (
                       <div className="phrase-front">{frontPrimary}</div>
@@ -992,7 +1004,7 @@ export function Session({
                   isPhrase={isPhrase}
                   isKanji={isKanji}
                   frontPrimary={frontPrimary}
-                  frontFuriganaReading={frontFuriganaReading}
+                  frontFuriganaReading={visibleFrontFurigana}
                   meaningText={meaningText}
                   transcriptionDiff={transcriptionDiff}
                   cardShowsForms={cardShowsForms}

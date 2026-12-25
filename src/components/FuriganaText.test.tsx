@@ -3,6 +3,29 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { FuriganaText, renderTokenizedText } from './FuriganaText'
 import type { TextToken } from '../lib/analysis/text-tokens'
+import { buildKnownCharacterIndex } from '../lib/known-characters'
+import { makeCard, makeSrs } from '../test/factories'
+
+const NOW = new Date(2026, 0, 15, 12, 0, 0).getTime()
+
+function knownIndex(fronts: string[]) {
+  return buildKnownCharacterIndex(
+    fronts.map((front, index) =>
+      makeCard({
+        id: `known-${index}`,
+        front,
+        template: 'kanji',
+        srs: makeSrs({
+          introduced: true,
+          due: NOW + 86_400_000,
+          interval: 10,
+          lastRating: 'easy',
+        }),
+      }),
+    ),
+    NOW,
+  )
+}
 
 afterEach(cleanup)
 
@@ -45,6 +68,55 @@ describe('FuriganaText', () => {
     expect(ruby?.textContent).toBe('学生')
     expect(container.textContent).toBe('学生')
   })
+
+  it('скрывает чтение только над изученными кандзи, сохраняя текст', () => {
+    const { container } = render(
+      <FuriganaText
+        text="食べ物"
+        reading="たべもの"
+        knownCharacters={knownIndex(['食'])}
+      />,
+    )
+
+    const rubies = [...container.querySelectorAll('.furigana')]
+    expect(rubies.map((ruby) => ruby.textContent)).toEqual(['食', '物'])
+    expect(rubies.map((ruby) => ruby.classList.contains('is-hidden'))).toEqual([
+      true,
+      false,
+    ])
+    expect(container.textContent).toBe('食べ物')
+  })
+
+  it('скрывает чтение целиком, если все кандзи изучены', () => {
+    const { container } = render(
+      <FuriganaText
+        text="学生"
+        reading="がくせい"
+        knownCharacters={knownIndex(['学', '生'])}
+      />,
+    )
+
+    const rubies = container.querySelectorAll('.furigana.is-hidden')
+    expect(rubies).toHaveLength(1)
+    expect(rubies[0].textContent).toBe('学生')
+    expect(container.querySelector('.furigana:not(.is-hidden)')).toBeNull()
+    expect(container.textContent).toBe('学生')
+  })
+
+  it('скрывает чтение рядом, если все кандзи слова изучены', () => {
+    const { container } = render(
+      <FuriganaText
+        text="食べる"
+        reading="のむ"
+        knownCharacters={knownIndex(['食'])}
+      />,
+    )
+
+    expect(container.querySelector('.furigana')).toBeNull()
+    expect(container.querySelector('.furigana-fallback.is-hidden')?.textContent).toBe(
+      '食べる',
+    )
+  })
 })
 
 describe('renderTokenizedText', () => {
@@ -82,6 +154,25 @@ describe('renderTokenizedText', () => {
     )
 
     expect(container.querySelector('.furigana.is-hidden')).toBeTruthy()
+    expect(container.querySelector('.furigana:not(.is-hidden)')).toBeNull()
+    expect(container.textContent).toBe('食べた。')
+  })
+
+  it('передаёт фильтр изученных кандзи в токены', () => {
+    const { container } = render(
+      <div>
+        {renderTokenizedText(
+          '食べた。',
+          tokens,
+          0,
+          true,
+          'furigana',
+          knownIndex(['食']),
+        )}
+      </div>,
+    )
+
+    expect(container.querySelector('.furigana.is-hidden')?.textContent).toBe('食')
     expect(container.querySelector('.furigana:not(.is-hidden)')).toBeNull()
     expect(container.textContent).toBe('食べた。')
   })

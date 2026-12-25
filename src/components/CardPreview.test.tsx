@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { CardPreview } from './CardPreview'
 import { KanjiStudyProvider } from '../lib/study-launch'
-import { makeCard, makeDeck } from '../test/factories'
+import { makeCard, makeDeck, makeSrs } from '../test/factories'
 import type { Card, Deck } from '../types'
 
 const { store } = vi.hoisted(() => ({
@@ -15,6 +15,8 @@ const { store } = vi.hoisted(() => ({
         defaultTranscription: 'romaji',
         duplicateAction: 'ask',
         furigana: 'off' as 'off' | 'button' | 'always',
+        furiganaUnknownOnly: false,
+        studyScript: 'kanji' as 'kanji' | 'hiragana' | 'katakana' | 'both',
       },
     },
     update: vi.fn(),
@@ -42,6 +44,7 @@ beforeEach(() => {
   store.data.cards = []
   store.data.decks = []
   store.data.settings.furigana = 'off'
+  store.data.settings.furiganaUnknownOnly = false
   store.update.mockClear()
 })
 
@@ -285,6 +288,43 @@ describe('CardPreview', () => {
     expect(containerRuby()).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'furigana.toggle' }))
     expect(containerRuby()).toMatchObject({ text: '水', reading: 'みず' })
+  })
+
+  it('в режиме «только неизученные» скрывает чтение изученного кандзи', () => {
+    store.data.settings.furigana = 'always'
+    store.data.settings.furiganaUnknownOnly = true
+    store.data.cards = [
+      makeCard({
+        id: 'kanji-food',
+        deckId: 'deck-1',
+        template: 'kanji',
+        front: '食',
+        srs: makeSrs({
+          introduced: true,
+          due: Date.now() + 86_400_000,
+          interval: 10,
+          lastRating: 'easy',
+        }),
+      }),
+    ]
+    const card = makeCard({
+      id: 'word-food',
+      deckId: 'deck-1',
+      template: 'word',
+      front: '食べ物',
+      kanaForm: 'たべもの',
+      reading: 'tabemono',
+      meaning: 'еда',
+    })
+
+    render(<CardPreview card={card} onClose={() => {}} />)
+
+    const rubies = [...document.querySelectorAll('.furigana')]
+    expect(rubies.map((ruby) => ruby.textContent)).toEqual(['食', '物'])
+    expect(rubies.map((ruby) => ruby.classList.contains('is-hidden'))).toEqual([
+      true,
+      false,
+    ])
   })
 
   it('показывает многострочную карточку-фразу и её контекст', () => {

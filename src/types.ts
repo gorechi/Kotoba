@@ -277,6 +277,8 @@ export interface Settings {
   studyScript: StudyScript
   /** Когда показывать фуригану над кандзи. */
   furigana: FuriganaMode
+  /** Показывать фуригану только над неизученными кандзи. */
+  furiganaUnknownOnly: boolean
   /** Сложность режима письма. */
   writingDifficulty: WritingDifficulty
   /** Чем измеряется ежедневная цель. */

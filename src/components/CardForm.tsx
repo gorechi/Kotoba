@@ -428,7 +428,7 @@ export function CardForm({
   // потери фокуса. Так сохранённая карточка с чужим шаблоном не покажет
   // ложные формы при открытии.
   useEffect(() => {
-    if (!isCheckedCardTemplate(template)) return
+    if (!isCheckedCardTemplate(template) && template !== 'word') return
     const value = startFront.trim()
     if (!value) return
 
@@ -471,11 +471,30 @@ export function CardForm({
       return
     }
 
-    if (!isCheckedCardTemplate(activeTemplate)) {
+    if (!isCheckedCardTemplate(activeTemplate) && activeTemplate !== 'word') {
       setBaseCandidates([])
       setKeptBase(null)
       setFormsVisible(false)
       setTemplateCheck(null)
+      return
+    }
+
+    if (activeTemplate === 'word') {
+      const request = suggestionRequestRef.current + 1
+      suggestionRequestRef.current = request
+      setBaseCandidates([])
+      setKeptBase(null)
+      setFormsVisible(false)
+      void detectTemplateCheck(cleanFront, 'word')
+        .then((check) => {
+          if (request !== suggestionRequestRef.current) return
+          setTemplateCheck(check)
+        })
+        .catch(() => {
+          if (request === suggestionRequestRef.current) {
+            setTemplateCheck(null)
+          }
+        })
       return
     }
 
@@ -620,7 +639,7 @@ export function CardForm({
       setKanjiForm('')
     }
     if (
-      cardTemplateCapabilities(next).detection !== 'none' &&
+      (cardTemplateCapabilities(next).detection !== 'none' || next === 'word') &&
       nextFront.trim()
     ) {
       checkTemplate(next)
@@ -1060,7 +1079,8 @@ export function CardForm({
   const hasMismatchNotice =
     templateCheck?.status === 'kanjiCount' ||
     templateCheck?.status === 'mismatch' ||
-    templateCheck?.status === 'ambiguous'
+    templateCheck?.status === 'ambiguous' ||
+    templateCheck?.status === 'suggestion'
   const mismatchNotice = hasMismatchNotice ? (
     <TemplateCheckNotice check={templateCheck} onChangeTemplate={changeTemplate} />
   ) : null

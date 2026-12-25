@@ -19,6 +19,7 @@ import { cardMeaning, deckTitle } from '../lib/content'
 import { analyzeWordHint, type TextToken } from '../lib/analysis'
 import { cardsMatchingText } from '../lib/text-marks'
 import { findGlossEntry, type GlossContext } from '../lib/glosses'
+import type { KnownCharacterIndex } from '../lib/known-characters'
 import { findPhraseCardDuplicates } from '../lib/phrase-card'
 import {
   deckGroupsForCard,
@@ -45,6 +46,7 @@ interface TranslationWorkspaceProps {
   showGlosses: boolean
   tokens?: TextToken[]
   furigana?: boolean
+  knownCharacters?: KnownCharacterIndex
   transcription?: 'romaji' | 'cyrillic'
   onToggleGlosses: () => void
   onSetGloss: (
@@ -68,6 +70,7 @@ interface TranslationRowProps {
   showGlosses: boolean
   tokens?: TextToken[]
   furigana: boolean
+  knownCharacters?: KnownCharacterIndex
   transcription: 'romaji' | 'cyrillic'
   onSetGloss: (
     term: string,
@@ -123,6 +126,7 @@ function TranslationRow({
   showGlosses,
   tokens,
   furigana,
+  knownCharacters,
   transcription,
   onSetGloss,
   onCardMarked,
@@ -526,6 +530,7 @@ function TranslationRow({
               tokens={tokens}
               offset={sentence.start}
               furigana={furigana}
+              knownCharacters={knownCharacters}
             />
           </div>
         </div>
@@ -871,6 +876,7 @@ export function TranslationWorkspace({
   showGlosses,
   tokens,
   furigana = false,
+  knownCharacters,
   transcription = 'romaji',
   onToggleGlosses,
   onSetGloss,
@@ -961,6 +967,7 @@ export function TranslationWorkspace({
               showGlosses={showGlosses}
               tokens={tokens}
               furigana={furigana}
+              knownCharacters={knownCharacters}
               transcription={transcription}
               onSetGloss={onSetGloss}
               onCardMarked={onCardMarked}

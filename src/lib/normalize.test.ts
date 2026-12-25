@@ -113,6 +113,7 @@ describe('normalizeData: настройки', () => {
     expect(settings.duplicateAction).toBe('ask')
     expect(settings.studyScript).toBe('kanji')
     expect(settings.furigana).toBe('off')
+    expect(settings.furiganaUnknownOnly).toBe(false)
     expect(settings.readingInput).toBe(false)
     expect(settings.srs).toMatchObject({
       preset: 'standard',
@@ -134,6 +135,14 @@ describe('normalizeData: настройки', () => {
     expect(
       normalizeData({ settings: { furigana: 'oops' } }).settings.furigana,
     ).toBe('off')
+    expect(
+      normalizeData({ settings: { furiganaUnknownOnly: true } }).settings
+        .furiganaUnknownOnly,
+    ).toBe(true)
+    expect(
+      normalizeData({ settings: { furiganaUnknownOnly: 'yes' } }).settings
+        .furiganaUnknownOnly,
+    ).toBe(false)
     expect(
       normalizeData({ settings: { studyScript: 'hiragana' } }).settings
         .studyScript,

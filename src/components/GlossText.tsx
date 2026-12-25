@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import type { TextGloss } from '../types'
 import type { TextToken } from '../lib/analysis/text-tokens'
+import type { KnownCharacterIndex } from '../lib/known-characters'
 import { findGlossMatches } from '../lib/glosses'
 import { renderTokenizedText } from './FuriganaText'
 
@@ -11,6 +12,8 @@ interface GlossTextProps {
   /** Смещение текста в координатах токенов. */
   offset?: number
   furigana?: boolean
+  /** Если задан, чтение показывается только над неизученными кандзи. */
+  knownCharacters?: KnownCharacterIndex
 }
 
 /** Показывает текст с подсветкой размеченных фрагментов и фуриганой. */
@@ -20,12 +23,13 @@ export function GlossText({
   tokens,
   offset = 0,
   furigana = false,
+  knownCharacters,
 }: GlossTextProps) {
   const matches = findGlossMatches(text, glosses ?? [], tokens, offset)
   if (matches.length === 0) {
     return (
       <>
-        {renderTokenizedText(text, tokens, offset, furigana, 'plain')}
+        {renderTokenizedText(text, tokens, offset, furigana, 'plain', knownCharacters)}
       </>
     )
   }
@@ -43,6 +47,7 @@ export function GlossText({
             offset + cursor,
             furigana,
             `gap-${cursor}`,
+            knownCharacters,
           )}
         </Fragment>,
       )
@@ -60,6 +65,7 @@ export function GlossText({
           offset + match.start,
           furigana,
           `gloss-${match.start}`,
+          knownCharacters,
         )}
       </span>,
     )
@@ -75,6 +81,7 @@ export function GlossText({
           offset + cursor,
           furigana,
           `tail-${cursor}`,
+          knownCharacters,
         )}
       </Fragment>,
     )

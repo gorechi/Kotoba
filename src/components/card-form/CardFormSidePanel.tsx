@@ -172,7 +172,16 @@ export function CardFormSidePanel({
     )
   }
 
-  if (wordKanjiPanel) return <>{wordKanjiPanel}</>
+  if (wordKanjiPanel) {
+    return mismatchNotice ? (
+      <div className="side-stack">
+        {mismatchNotice}
+        {wordKanjiPanel}
+      </div>
+    ) : (
+      <>{wordKanjiPanel}</>
+    )
+  }
 
   return null
 }

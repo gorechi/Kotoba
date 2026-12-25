@@ -3,6 +3,7 @@ import {
   buildKnownCharacterIndex,
   cardCharacters,
   hasOnlyKnownCharacters,
+  hasUnknownKanji,
   isCharacterKnown,
 } from './known-characters'
 import { makeCard, makeSrs } from '../test/factories'
@@ -128,5 +129,28 @@ describe('isCharacterKnown', () => {
     ]
     const index = buildKnownCharacterIndex(cards, NOW)
     expect(isCharacterKnown('え', index)).toBe(true)
+  })
+})
+
+describe('hasUnknownKanji', () => {
+  const index = buildKnownCharacterIndex(
+    [
+      learnedCard('食', { template: 'kanji' }),
+      learnedCard('学', { template: 'kanji' }),
+      learnedCard('生', { template: 'kanji' }),
+      learnedCard('校', { template: 'kanji' }),
+    ],
+    NOW,
+  )
+
+  it('находит неизученный кандзи среди изученных', () => {
+    expect(hasUnknownKanji('食べ物', index)).toBe(true)
+    expect(hasUnknownKanji('学生', index)).toBe(false)
+  })
+
+  it('не считает кану и служебные знаки неизученными кандзи', () => {
+    expect(hasUnknownKanji('たべる', index)).toBe(false)
+    expect(hasUnknownKanji('人々', index)).toBe(true)
+    expect(hasUnknownKanji('々', index)).toBe(false)
   })
 })

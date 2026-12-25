@@ -47,6 +47,38 @@ export function TemplateCheckNotice({
     )
   }
 
+  if (check?.status === 'suggestion') {
+    return (
+      <div
+        className="base-suggestion base-suggestion--hint"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="base-suggestion-head">
+          <Icon name="bulb" size={14} />
+          <strong>{t('cardForm.templateSuggestion')}</strong>
+        </div>
+        <p className="base-suggestion-body">
+          {t('cardForm.templateSuggestionBody', {
+            pos: t(`pos.${check.kind}`),
+            template: cardTemplateName(t, check.suggested),
+          })}
+        </p>
+        <div className="base-suggestion-actions">
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => onChangeTemplate(check.suggested)}
+          >
+            {t('cardForm.templateSuggestionAction', {
+              template: cardTemplateName(t, check.suggested),
+            })}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   if (check?.status === 'mismatch') {
     return (
       <div

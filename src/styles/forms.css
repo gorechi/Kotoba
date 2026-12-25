@@ -1378,6 +1378,15 @@ button.phrase-breakdown-item:hover {
   color: var(--amber);
 }
 
+.base-suggestion--hint {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.base-suggestion--hint .base-suggestion-head svg {
+  color: var(--muted);
+}
+
 .base-suggestion-body {
   margin: 0;
   color: var(--text-soft);

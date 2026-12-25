@@ -188,6 +188,47 @@ describe('detectTemplateCheck', () => {
       suggested: 'word',
     })
   })
+
+  it('мягко предлагает шаблон для «Слова»', async () => {
+    expect(await detectTemplateCheck('食べる', 'word')).toEqual({
+      status: 'suggestion',
+      kind: 'verb',
+      suggested: 'verb',
+    })
+    expect(await detectTemplateCheck('美しい', 'word')).toEqual({
+      status: 'suggestion',
+      kind: 'adjective',
+      suggested: 'adjective',
+    })
+    expect(await detectTemplateCheck('静か', 'word')).toEqual({
+      status: 'suggestion',
+      kind: 'naAdjective',
+      suggested: 'adjective',
+    })
+  })
+
+  it('не предлагает шаблон для существительных, неоднозначных и незнакомых слов', async () => {
+    expect(await detectTemplateCheck('赤', 'word')).toEqual({
+      status: 'ok',
+      exact: false,
+    })
+    expect(await detectTemplateCheck('勉強', 'word')).toEqual({
+      status: 'ok',
+      exact: false,
+    })
+    expect(await detectTemplateCheck('こう', 'word')).toEqual({
+      status: 'ok',
+      exact: false,
+    })
+    expect(await detectTemplateCheck('きちっと', 'word')).toEqual({
+      status: 'ok',
+      exact: false,
+    })
+    expect(await detectTemplateCheck('ぱぱます', 'word')).toEqual({
+      status: 'ok',
+      exact: false,
+    })
+  })
 })
 
 describe('detectTemplateMismatch (совместимость)', () => {

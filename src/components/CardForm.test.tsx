@@ -1247,6 +1247,63 @@ describe('CardForm', () => {
     ).toBe('kana')
   })
 
+  it('мягко предлагает шаблон для слова-глагола и не блокирует сохранение', async () => {
+    detectTemplateCheck.mockImplementation(async (_word, template) =>
+      template === 'word'
+        ? { status: 'suggestion', kind: 'verb', suggested: 'verb' }
+        : { status: 'ok', exact: false },
+    )
+    render(
+      <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    fireEvent.change(front, { target: { value: '食べる' } })
+    fireEvent.blur(front)
+
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.templateSuggestion')).toBeTruthy()
+    })
+    expect(document.querySelector('.base-suggestion--hint')).toBeTruthy()
+    expect(screen.queryByText('cardForm.templateMismatch')).toBeNull()
+    expect(
+      document.querySelector('#card-template .select-value')?.textContent,
+    ).toBe('word')
+
+    fireEvent.change(screen.getByLabelText('cardForm.meaning'), {
+      target: { value: 'есть' },
+    })
+    fireEvent.click(screen.getByText('cardForm.add'))
+    await waitFor(() => expect(store.update).toHaveBeenCalled())
+  })
+
+  it('меняет шаблон по мягкой подсказке и убирает её', async () => {
+    detectTemplateCheck.mockImplementation(async (_word, template) =>
+      template === 'word'
+        ? { status: 'suggestion', kind: 'verb', suggested: 'verb' }
+        : { status: 'ok', exact: false },
+    )
+    render(
+      <CardForm deckId="deck-1" initialTemplate="word" onClose={() => {}} />,
+    )
+
+    const front = screen.getByLabelText('cardForm.front')
+    fireEvent.change(front, { target: { value: '食べる' } })
+    fireEvent.blur(front)
+    await waitFor(() => {
+      expect(screen.getByText('cardForm.templateSuggestionAction')).toBeTruthy()
+    })
+
+    fireEvent.click(screen.getByText('cardForm.templateSuggestionAction'))
+
+    await waitFor(() => {
+      expect(
+        document.querySelector('#card-template .select-value')?.textContent,
+      ).toBe('verb')
+    })
+    expect(screen.queryByText('cardForm.templateSuggestion')).toBeNull()
+  })
+
   it('прячет формы при открытии карточки с чужим шаблоном', async () => {
     detectTemplateCheck.mockResolvedValue({
       status: 'mismatch',

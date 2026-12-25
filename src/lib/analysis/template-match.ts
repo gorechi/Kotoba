@@ -38,6 +38,11 @@ export type TemplateCheck =
       kinds: WordKind[]
       suggested: SuggestedTemplate
     }
+  | {
+      status: 'suggestion'
+      kind: WordKind
+      suggested: 'verb' | 'adjective'
+    }
   | { status: 'kanjiCount'; suggested: 'word' }
 
 /** Старый формат для тестов и совместимости. */
@@ -222,7 +227,7 @@ export async function lookupDictionaryForm(
  */
 export async function detectTemplateCheck(
   word: string,
-  template: 'verb' | 'adjective' | 'kanji',
+  template: 'word' | 'verb' | 'adjective' | 'kanji',
 ): Promise<TemplateCheck> {
   const value = word.trim()
   if (!value) return { status: 'ok', exact: true }
@@ -230,6 +235,24 @@ export async function detectTemplateCheck(
   if (template === 'kanji') {
     if (isSingleKanji(value)) return { status: 'ok', exact: true }
     return { status: 'kanjiCount', suggested: 'word' }
+  }
+
+  if (template === 'word') {
+    const found = await lookupDictionaryForm(value)
+    if (!found) return { status: 'ok', exact: false }
+    const kinds = normalizeKinds(
+      found.forcedKind ? [found.forcedKind] : found.entry.kinds,
+    )
+    if (kinds.length === 1) {
+      const kind = kinds[0]
+      if (kind === 'verb') {
+        return { status: 'suggestion', kind, suggested: 'verb' }
+      }
+      if (kind === 'adjective' || kind === 'naAdjective') {
+        return { status: 'suggestion', kind, suggested: 'adjective' }
+      }
+    }
+    return { status: 'ok', exact: false }
   }
 
   const found = await lookupDictionaryForm(value)

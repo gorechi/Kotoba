@@ -44,6 +44,12 @@
   }
 }
 
+@media (max-width: 720px) {
+  .template-rows {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 980px) {
   .sidebar {
     width: 200px;

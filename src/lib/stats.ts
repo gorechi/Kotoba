@@ -1,4 +1,13 @@
-import type { AppData, Card, DayStat, Settings, StudyMode, StudyTotals } from '../types'
+import type {
+  AppData,
+  Card,
+  CardTemplate,
+  DayStat,
+  Settings,
+  StudyMode,
+  StudyTotals,
+} from '../types'
+import { CARD_TEMPLATES } from './card-templates'
 import { DAY } from './srs'
 import { dayKey } from './utils'
 import { getActiveLocale } from './i18n'
@@ -99,6 +108,69 @@ export function overallStat(cards: Card[], now = Date.now()): DeckStat {
   }
 }
 
+export interface DeckActivity {
+  reviews: number
+  newCards: number
+  /** Последний день с повторениями или новыми карточками этой колоды. */
+  lastStudiedKey: string | null
+}
+
+/** Активность колоды за последние `days` дней и последний день занятий. */
+export function deckActivity(
+  history: Record<string, DayStat>,
+  deckId: string,
+  now = Date.now(),
+  days = 30,
+  dayStartHour = 0,
+): DeckActivity {
+  let reviews = 0
+  let newCards = 0
+  const cursor = businessDayNoon(now, dayStartHour)
+  for (let i = 0; i < days; i += 1) {
+    const day = history[dayKey(cursor.getTime(), dayStartHour)]
+    reviews += day?.reviewByDeck?.[deckId] ?? 0
+    newCards += day?.newByDeck?.[deckId] ?? 0
+    cursor.setDate(cursor.getDate() - 1)
+  }
+
+  let lastStudiedKey: string | null = null
+  for (const [key, day] of Object.entries(history)) {
+    const count = (day.reviewByDeck?.[deckId] ?? 0) + (day.newByDeck?.[deckId] ?? 0)
+    if (count > 0 && (lastStudiedKey === null || key > lastStudiedKey)) {
+      lastStudiedKey = key
+    }
+  }
+
+  return { reviews, newCards, lastStudiedKey }
+}
+
+export interface TemplateStat {
+  template: CardTemplate
+  total: number
+  learned: number
+  percent: number
+}
+
+/** Изученные и всего карточек по шаблонам; пустые типы не показываются. */
+export function templateBreakdown(cards: Card[]): TemplateStat[] {
+  const byTemplate = new Map<CardTemplate, { total: number; learned: number }>()
+  for (const card of cards) {
+    const entry = byTemplate.get(card.template) ?? { total: 0, learned: 0 }
+    entry.total += 1
+    if (card.srs.introduced) entry.learned += 1
+    byTemplate.set(card.template, entry)
+  }
+  return CARD_TEMPLATES.filter((template) => byTemplate.has(template)).map((template) => {
+    const entry = byTemplate.get(template)!
+    return {
+      template,
+      total: entry.total,
+      learned: entry.learned,
+      percent: entry.total ? Math.round((entry.learned / entry.total) * 100) : 0,
+    }
+  })
+}
+
 export function todayStat(data: AppData, now = Date.now()): DayStat {
   return (
     data.history[dayKey(now, data.settings.dayStartHour)] ?? {
@@ -165,6 +237,44 @@ export interface DayPoint {
   readingReviews: number
   writingReviews: number
   inputReviews: number
+}
+
+export interface PaceStats {
+  windowDays: number
+  activeDays: number
+  reviews: number
+  newCards: number
+  ms: number
+  reviewsPerActiveDay: number | null
+  msPerActiveDay: number | null
+  newPerWeek: number
+  activePercent: number
+}
+
+/** Средний темп за последние `windowDays` дней. */
+export function paceStats(
+  history: Record<string, DayStat>,
+  windowDays = 30,
+  now = Date.now(),
+  dayStartHour = 0,
+): PaceStats {
+  const days = Math.max(1, windowDays)
+  const points = lastDays(history, days, now, dayStartHour)
+  const activeDays = points.filter((point) => point.reviews > 0).length
+  const reviews = points.reduce((sum, point) => sum + point.reviews, 0)
+  const newCards = points.reduce((sum, point) => sum + point.newCards, 0)
+  const ms = points.reduce((sum, point) => sum + point.ms, 0)
+  return {
+    windowDays: days,
+    activeDays,
+    reviews,
+    newCards,
+    ms,
+    reviewsPerActiveDay: activeDays > 0 ? Math.round(reviews / activeDays) : null,
+    msPerActiveDay: activeDays > 0 ? Math.round(ms / activeDays) : null,
+    newPerWeek: Math.round((newCards * 7 * 10) / days) / 10,
+    activePercent: Math.round((activeDays / days) * 100),
+  }
 }
 
 export function lastDays(
@@ -343,6 +453,12 @@ export function totalReviews(history: Record<string, DayStat>): number {
 
 export function totalStudyTime(history: Record<string, DayStat>): number {
   return Object.values(history).reduce((sum, stat) => sum + stat.ms, 0)
+}
+
+export function averageReviewTime(history: Record<string, DayStat>): number | null {
+  const reviews = totalReviews(history)
+  if (reviews <= 0) return null
+  return totalStudyTime(history) / reviews
 }
 
 export interface DailyGoalProgress {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   accuracy,
+  averageReviewTime,
   buildHeatmap,
   dailyGoalProgress,
   dayModeStat,
+  deckActivity,
   deckStat,
   HEATMAP_WEEKS,
   lastDays,
@@ -12,8 +14,10 @@ import {
   nearestMilestone,
   overallStat,
   paceForecast,
+  paceStats,
   personalRecords,
   streak,
+  templateBreakdown,
   todayStat,
   totalModeStudyTime,
   totalReviews,
@@ -391,5 +395,119 @@ describe('todayStat', () => {
     const data = makeData({ history: { '2026-01-15': makeDayStat({ reviews: 4 }) } })
     expect(todayStat(data, NOW).reviews).toBe(4)
     expect(todayStat(makeData(), NOW).reviews).toBe(0)
+  })
+})
+
+describe('deckActivity', () => {
+  const history = {
+    '2026-01-15': makeDayStat({
+      reviewByDeck: { 'deck-1': 5 },
+      newByDeck: { 'deck-1': 2 },
+    }),
+    '2026-01-10': makeDayStat({
+      reviewByDeck: { 'deck-1': 3, 'deck-2': 9 },
+      newByDeck: { 'deck-1': 1 },
+    }),
+    '2025-11-01': makeDayStat({
+      reviewByDeck: { 'deck-1': 7 },
+      newByDeck: { 'deck-1': 1 },
+    }),
+  }
+
+  it('суммирует повторения и новые карточки за 30 дней и находит последний день', () => {
+    expect(deckActivity(history, 'deck-1', NOW)).toEqual({
+      reviews: 8,
+      newCards: 3,
+      lastStudiedKey: '2026-01-15',
+    })
+    expect(deckActivity(history, 'deck-2', NOW)).toEqual({
+      reviews: 9,
+      newCards: 0,
+      lastStudiedKey: '2026-01-10',
+    })
+  })
+
+  it('возвращает нули для колоды без занятий', () => {
+    expect(deckActivity({}, 'deck-1', NOW)).toEqual({
+      reviews: 0,
+      newCards: 0,
+      lastStudiedKey: null,
+    })
+  })
+
+  it('учитывает начало учебного дня', () => {
+    const lateNight = new Date(2026, 0, 16, 2, 0, 0).getTime()
+    expect(deckActivity(history, 'deck-1', lateNight, 30, 3).reviews).toBe(8)
+  })
+})
+
+describe('paceStats', () => {
+  const history = {
+    '2026-01-15': makeDayStat({ reviews: 10, newCards: 2, ms: 300_000 }),
+    '2026-01-14': makeDayStat({ reviews: 20, newCards: 4, ms: 600_000 }),
+    '2026-01-01': makeDayStat({ reviews: 5, newCards: 1, ms: 120_000 }),
+    '2025-12-12': makeDayStat({ reviews: 100, newCards: 50, ms: 999_999 }),
+  }
+
+  it('считает средние значения за 30 дней', () => {
+    expect(paceStats(history, 30, NOW)).toEqual({
+      windowDays: 30,
+      activeDays: 3,
+      reviews: 35,
+      newCards: 7,
+      ms: 1_020_000,
+      reviewsPerActiveDay: 12,
+      msPerActiveDay: 340_000,
+      newPerWeek: 1.6,
+      activePercent: 10,
+    })
+  })
+
+  it('возвращает пустые средние без активности', () => {
+    expect(paceStats({}, 30, NOW)).toMatchObject({
+      activeDays: 0,
+      reviews: 0,
+      newCards: 0,
+      reviewsPerActiveDay: null,
+      msPerActiveDay: null,
+      newPerWeek: 0,
+      activePercent: 0,
+    })
+  })
+})
+
+describe('templateBreakdown', () => {
+  it('считает изученные карточки по типам в порядке шаблонов', () => {
+    const cards = [
+      makeCard({ id: 'kana-fresh', template: 'kana' }),
+      makeCard({
+        id: 'kana-learned',
+        template: 'kana',
+        srs: makeSrs({ introduced: true }),
+      }),
+      makeCard({
+        id: 'word-learned',
+        template: 'word',
+        srs: makeSrs({ introduced: true }),
+      }),
+      makeCard({ id: 'phrase-fresh', template: 'phrase' }),
+    ]
+
+    expect(templateBreakdown(cards)).toEqual([
+      { template: 'kana', total: 2, learned: 1, percent: 50 },
+      { template: 'word', total: 1, learned: 1, percent: 100 },
+      { template: 'phrase', total: 1, learned: 0, percent: 0 },
+    ])
+  })
+})
+
+describe('averageReviewTime', () => {
+  it('считает среднее время на повторение', () => {
+    const history = {
+      '2026-01-14': makeDayStat({ reviews: 4, ms: 40_000 }),
+      '2026-01-15': makeDayStat({ reviews: 6, ms: 60_000 }),
+    }
+    expect(averageReviewTime(history)).toBe(10_000)
+    expect(averageReviewTime({})).toBeNull()
   })
 })

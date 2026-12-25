@@ -64,6 +64,12 @@ export function dueLabel(due: number, introduced: boolean, now = Date.now()): st
   return translate('due.inMonths', { n })
 }
 
+export function formatShortDate(key: string, intl: string): string {
+  return new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short' }).format(
+    new Date(`${key}T12:00:00`),
+  )
+}
+
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000))
   const minutes = Math.floor(total / 60)

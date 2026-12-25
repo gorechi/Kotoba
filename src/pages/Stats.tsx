@@ -1,12 +1,15 @@
 import { useStore } from '../state/store'
 import { useI18n } from '../lib/i18n-react'
+import { cardTemplateName } from '../lib/card-templates'
 import { deckTitle } from '../lib/content'
 import { Icon } from '../components/Icon'
 import {
   accuracy,
+  averageReviewTime,
   buildHeatmap,
   dailyGoalProgress,
   dayModeStat,
+  deckActivity,
   deckStat,
   HEATMAP_WEEKS,
   lastDays,
@@ -15,8 +18,10 @@ import {
   nearestMilestone,
   overallStat,
   paceForecast,
+  paceStats,
   personalRecords,
   streak,
+  templateBreakdown,
   todayStat,
   totalModeStudyTime,
   totalReviews,
@@ -24,11 +29,12 @@ import {
   upcomingLoad,
   type HeatmapDay,
 } from '../lib/stats'
-import { formatDuration } from '../lib/utils'
+import { formatDuration, formatShortDate } from '../lib/utils'
 import {
   DailyGoalCard,
   MemoryStrengthCard,
   MilestoneCard,
+  PaceCard,
   PlanPanel,
   RecordsCard,
   WeeklyRecapCard,
@@ -62,6 +68,9 @@ export function Stats() {
   const milestone = nearestMilestone(reviewsTotal, overall.learned, days, data.settings)
   const strength = memoryStrength(data.cards)
   const records = personalRecords(data.history)
+  const pace = paceStats(data.history, 30, now, dayStart)
+  const avgReviewTime = averageReviewTime(data.history)
+  const templates = templateBreakdown(data.cards)
 
   /** Подсказка клетки календаря: повторения и действия с карточками. */
   const heatmapLabel = (day: HeatmapDay) => {
@@ -317,6 +326,8 @@ export function Stats() {
 
       <WeeklyRecapCard points={points} />
 
+      {pace.reviews > 0 && <PaceCard pace={pace} />}
+
       <PlanPanel forecast={forecast} upcoming={upcoming} />
 
       <section className="panel writing-panel">
@@ -377,6 +388,39 @@ export function Stats() {
         </div>
       </section>
 
+      <section className="panel template-panel">
+        <div className="panel-head">
+          <div>
+            <h2>{t('stats.byTypeTitle')}</h2>
+            <p>{t('stats.byTypeSub')}</p>
+          </div>
+        </div>
+
+        {templates.length > 0 ? (
+          <div className="template-rows">
+            {templates.map((item) => (
+              <div className="deck-row" key={item.template}>
+                <div className="deck-row-main">
+                  <div className="deck-row-top">
+                    <strong>{cardTemplateName(t, item.template)}</strong>
+                    <span>
+                      {item.learned} / {item.total}
+                    </span>
+                  </div>
+                  <div className="mini-bar">
+                    <span
+                      style={{ width: `${item.percent}%`, background: 'var(--heat-3)' }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="empty-note">{t('stats.byTypeEmpty')}</p>
+        )}
+      </section>
+
       <div className="stats-columns">
         <section className="panel">
           <div className="panel-head">
@@ -389,6 +433,12 @@ export function Stats() {
           <div className="deck-rows">
             {decks.map((deck) => {
               const stat = deckStat(data.cards, deck.id, now)
+              const activity = deckActivity(data.history, deck.id, now, 30, dayStart)
+              const lastStudied = activity.lastStudiedKey
+                ? t('stats.deckLastStudied', {
+                    date: formatShortDate(activity.lastStudiedKey, locale.intl),
+                  })
+                : t('stats.deckNotStudied')
               return (
                 <div className="deck-row" key={deck.id}>
                   <span className="deck-dot" style={{ background: deck.accent }} />
@@ -401,6 +451,11 @@ export function Stats() {
                     </div>
                     <div className="mini-bar">
                       <span style={{ width: `${stat.percent}%`, background: deck.accent }} />
+                    </div>
+                    <div className="deck-row-meta">
+                      <span>{t('stats.deckReviews30', { n: activity.reviews })}</span>
+                      <span>{t('stats.deckNew30', { n: activity.newCards })}</span>
+                      <span>{lastStudied}</span>
                     </div>
                   </div>
                 </div>
@@ -431,6 +486,10 @@ export function Stats() {
               <dd>
                 {overall.learned} / {overall.total}
               </dd>
+            </div>
+            <div>
+              <dt>{t('stats.avgReviewTime')}</dt>
+              <dd>{avgReviewTime === null ? '—' : formatDuration(avgReviewTime)}</dd>
             </div>
             <div>
               <dt>{t('stats.newPerDay')}</dt>

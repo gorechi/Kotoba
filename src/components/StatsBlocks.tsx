@@ -4,18 +4,13 @@ import type {
   MemoryStrengthStat,
   Milestone,
   PaceForecast,
+  PaceStats,
   PersonalRecords,
   UpcomingDay,
 } from '../lib/stats'
 import { useI18n } from '../lib/i18n-react'
-import { formatDuration } from '../lib/utils'
+import { formatDuration, formatShortDate } from '../lib/utils'
 import { Icon, type IconName } from './Icon'
-
-function shortDate(key: string, intl: string): string {
-  return new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short' }).format(
-    new Date(`${key}T12:00:00`),
-  )
-}
 
 export function DailyGoalCard({
   progress,
@@ -243,7 +238,7 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
       value: records.bestDay
         ? t('stats.recordsReviews', { n: records.bestDay.reviews })
         : '—',
-      sub: records.bestDay ? shortDate(records.bestDay.key, locale.intl) : '',
+      sub: records.bestDay ? formatShortDate(records.bestDay.key, locale.intl) : '',
     },
     {
       icon: 'trophy',
@@ -252,7 +247,9 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
         ? t('stats.recordsReviews', { n: records.bestWeek.reviews })
         : '—',
       sub: records.bestWeek
-        ? t('stats.recordsWeekOf', { date: shortDate(records.bestWeek.startKey, locale.intl) })
+        ? t('stats.recordsWeekOf', {
+            date: formatShortDate(records.bestWeek.startKey, locale.intl),
+          })
         : '',
     },
     {
@@ -269,7 +266,7 @@ export function RecordsCard({ records }: { records: PersonalRecords }) {
       label: t('stats.recordsBestAccuracy'),
       value: records.bestAccuracy ? `${records.bestAccuracy.accuracy}%` : '—',
       sub: records.bestAccuracy
-        ? shortDate(records.bestAccuracy.key, locale.intl)
+        ? formatShortDate(records.bestAccuracy.key, locale.intl)
         : t('stats.recordsAccuracyNeed'),
     },
   ]
@@ -425,6 +422,59 @@ export function WeeklyRecapCard({ points }: { points: DayPoint[] }) {
       {prevReviews === 0 && reviews > 0 && (
         <p className="recap-note">{t('stats.recapFirstWeek')}</p>
       )}
+    </section>
+  )
+}
+
+export function PaceCard({ pace }: { pace: PaceStats }) {
+  const { t, locale } = useI18n()
+  const formatNumber = (value: number) =>
+    new Intl.NumberFormat(locale.intl, { maximumFractionDigits: 1 }).format(value)
+  const metrics = [
+    {
+      key: 'reviews',
+      label: t('stats.paceReviews'),
+      value: pace.reviewsPerActiveDay === null ? '—' : String(pace.reviewsPerActiveDay),
+      hint: '',
+    },
+    {
+      key: 'time',
+      label: t('stats.paceTime'),
+      value: pace.msPerActiveDay === null ? '—' : formatDuration(pace.msPerActiveDay),
+      hint: '',
+    },
+    {
+      key: 'new',
+      label: t('stats.paceNew'),
+      value: formatNumber(pace.newPerWeek),
+      hint: '',
+    },
+    {
+      key: 'active',
+      label: t('stats.paceActiveDays'),
+      value: `${pace.activePercent}%`,
+      hint: t('stats.paceActiveOf', { n: pace.activeDays, total: pace.windowDays }),
+    },
+  ]
+
+  return (
+    <section className="panel pace-panel">
+      <div className="panel-head">
+        <div>
+          <h2>{t('stats.paceTitle')}</h2>
+          <p>{t('stats.paceSub')}</p>
+        </div>
+      </div>
+
+      <div className="recap-grid">
+        {metrics.map((metric) => (
+          <div className="recap-metric" key={metric.key}>
+            <span>{metric.label}</span>
+            <strong>{metric.value}</strong>
+            {metric.hint && <small className="recap-delta is-flat">{metric.hint}</small>}
+          </div>
+        ))}
+      </div>
     </section>
   )
 }

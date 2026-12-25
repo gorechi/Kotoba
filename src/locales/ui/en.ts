@@ -37,7 +37,6 @@ export const messages: Record<string, string> = {
   "sidebar.streak": "Streak",
   "sidebar.collapse": "Collapse menu",
   "sidebar.expand": "Expand menu",
-  "sidebar.privacy": "Data is stored only on this computer",
   "titlebar.minimize": "Minimize",
   "titlebar.maximize": "Maximize",
   "titlebar.close": "Close",

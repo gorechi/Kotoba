@@ -159,10 +159,6 @@
   opacity: 0;
 }
 
-.sidebar.is-collapsed .sidebar-note {
-  opacity: 0;
-}
-
 .sidebar.is-collapsed .nav-kbd {
   width: 0;
   padding-left: 0;
@@ -345,23 +341,6 @@
 
 .nav-settings {
   margin-top: 2px;
-}
-
-.sidebar-note {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  color: var(--muted);
-  line-height: 1.4;
-  margin: 4px 4px 0;
-  overflow: hidden;
-  white-space: nowrap;
-  transition: opacity 0.15s ease;
-}
-
-.sidebar-note svg {
-  flex: none;
 }
 
 .main {

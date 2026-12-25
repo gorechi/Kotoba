@@ -190,10 +190,6 @@ export function Sidebar({
           <Icon name="help" size={19} />
           <span className="nav-label">{t('nav.help')}</span>
         </button>
-
-        <p className="sidebar-note">
-          <Icon name="lock" size={12} /> {t('sidebar.privacy')}
-        </p>
       </div>
     </aside>
   )

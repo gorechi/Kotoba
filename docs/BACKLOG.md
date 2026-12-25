@@ -847,4 +847,5 @@ Not doing because it already exists or no longer makes sense.
 - **2026-12-23** — full unfinished-session restore implemented, tested by the user, and merged into `main`; the “Continue” button resumes the saved session from the same card and replaces `lastDeckId`.
 - **2026-12-23** — starting study of words with kanji from card preview and the deck row, a separate edit icon, and app-style tooltips implemented, tested by the user, and merged into `main`.
 - **2026-12-23** — daily goal ring polish on Home tested and merged into `main`; version 1.16.2 released.
-- **2026-12-24** — landing rework, new interactive demos, author letter, English documentation, and the localization guide completed, tested by the user, and merged into `main`; the `landing-update` item was removed from the active backlog.
+- **2026-12-24** - landing rework, new interactive demos, author letter, English documentation, and the localization guide completed, tested by the user, and merged into `main`; the `landing-update` item was removed from the active backlog.
+- **2026-12-25** - expanded statistics added: 30-day pace, card breakdown by template, per-deck activity for 30 days with last studied date, and average time per review; tested by the user and merged into `main`. Statistics uses the green heatmap palette.

@@ -22,38 +22,6 @@ Statuses:
 Sections are ordered by priority: first what gives more value and novelty, then cosmetics. Dependent tickets sit after their prerequisites. Numbers are stable identifiers, not order.
 
 
-### 56. Furigana for unknown kanji only `furigana-known-only`
-
-Currently `Settings.furigana` has three modes: `off`, `button`, `always`. In `always` mode, readings are shown above all kanji, even those the user already knows. We want a soft toggle so hints gradually disappear as characters are learned.
-
-- **Status:** `ready`.
-- **Depends on:** `furigana`, `known-characters`, and the kana map in `main`.
-- **Complexity:** S–M.
-- **Decision:** active backlog. The user wants exactly this toggle in settings: gradually reducing hints is a good calm incentive.
-- **Currently:**
-  - `FuriganaText` and `buildFurigana` show readings above all kanji of a text/word;
-  - `Settings.furigana` switches between `off`, `button`, `always`;
-  - `known-characters.ts` already builds the known-character index (`buildKnownCharacterIndex`, `isCharacterKnown`) — the same “character is learned” criterion used in “Known characters”;
-  - there is no separate “unknown only” toggle in settings.
-- **What to do:**
-  - add a separate boolean toggle in settings (an optional `Settings` field, default `false`), for example “Show furigana only above unknown kanji”;
-  - when the toggle is enabled, show readings only above those kanji/segments that contain at least one unlearned character; do not draw readings above learned kanji;
-  - use `buildKnownCharacterIndex(data.cards, now)` and `isCharacterKnown`; recalculate the index when the collection or card learning changes so hints disappear immediately after a character becomes learned;
-  - support the rule in `FuriganaText` and in token rendering in the reader/translation, keeping `textContent` and selection offsets unchanged;
-  - the toggle must work on top of the selected `off`/`button`/`always` mode; in `off` it does not enable furigana by itself, only sets a filter for cases where furigana should be shown.
-- **What to consider:**
-  - do not change card data or remove readings — this is display only;
-  - by default behaviour is completely unchanged;
-  - a “known” kanji uses the same criterion as in `known-characters` (the kanji card is green on the kana map); do not invent a second list of “known” characters;
-  - for a word with several kanji where some are known and some are not, the reading should stay where it is needed; for furigana over individual segments, hide only fully known segments;
-  - do not touch kana and service signs;
-  - check cards in study, `CardPreview`, the reader, and translation.
-- **Acceptance criteria:**
-  - with the toggle off, everything works as before;
-  - with it on, there is no furigana above learned kanji and there is above unknown kanji;
-  - after learning a kanji, its hint disappears without a manual reset;
-  - the setting persists and does not break import/backup of old data.
-
 ### 60. Word study focus: reading or meaning `word-study-focus`
 
 **Source:** article “How to learn kanji as part of words” (prostonihongo.ru): reading, meaning, and reproduction of a word are different skills, and one rating should not hide what exactly was forgotten.
@@ -180,24 +148,6 @@ Phase 4: entry-level meanings, senses, examples and links, translation autofill.
   - opening the `はし` card shows several meanings to choose from;
   - lists and study do not load detail.
 
-
-### 26. Gently suggest a template for “Word” `word-template-hint`
-
-Template checking currently works only for “Verb/Adjective/Kanji”. If a “Word” card is clearly a verb, show a calm suggestion to change the template without blocking saving.
-
-- **Status:** `ready`.
-- **Depends on:** `pos-dictionary` (in `main`).
-- **Complexity:** S.
-- **Decision:** active backlog.
-- **What to consider:**
-  - do not switch the template automatically;
-  - do not suggest for ambiguous words without a list (`勉強` is a noun and a verb);
-  - do not suggest for `other` and particles;
-  - do not duplicate the existing warning in the verb and adjective templates;
-  - the hint is quiet and disappears when the template changes.
-- **Acceptance criteria:**
-  - `食べる` in “Word” gets a “Verb” suggestion;
-  - `赤` in “Word” remains without a suggestion.
 
 ### 29. Show word flags `word-flags`
 
@@ -849,3 +799,4 @@ Not doing because it already exists or no longer makes sense.
 - **2026-12-23** — daily goal ring polish on Home tested and merged into `main`; version 1.16.2 released.
 - **2026-12-24** - landing rework, new interactive demos, author letter, English documentation, and the localization guide completed, tested by the user, and merged into `main`; the `landing-update` item was removed from the active backlog.
 - **2026-12-25** - expanded statistics added: 30-day pace, card breakdown by template, per-deck activity for 30 days with last studied date, and average time per review; tested by the user and merged into `main`. Statistics uses the green heatmap palette.
+- **2026-12-25** - `furigana-known-only` and `word-template-hint` implemented, tested by the user, and merged into `main`; items #56 and #26 removed from the active backlog.

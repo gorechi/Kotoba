@@ -692,6 +692,7 @@ function normalizeSettings(raw: unknown): Settings {
     readingInput: false,
     studyScript: 'kanji',
     furigana: 'off',
+    furiganaUnknownOnly: false,
     writingDifficulty: 'normal',
     dailyGoalType: 'reviews',
     dailyReviewGoal: 20,
@@ -738,6 +739,7 @@ function normalizeSettings(raw: unknown): Settings {
     furigana: FURIGANA_MODES.includes(raw.furigana as FuriganaMode)
       ? (raw.furigana as FuriganaMode)
       : base.furigana,
+    furiganaUnknownOnly: raw.furiganaUnknownOnly === true,
     writingDifficulty: WRITING_DIFFICULTIES.includes(raw.writingDifficulty as WritingDifficulty)
       ? (raw.writingDifficulty as WritingDifficulty)
       : base.writingDifficulty,

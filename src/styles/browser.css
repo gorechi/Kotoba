@@ -739,6 +739,10 @@
   gap: 10px;
 }
 
+.furigana-unknown-only {
+  margin-top: 12px;
+}
+
 @media (max-width: 1060px) {
   .browser-layout {
     grid-template-columns: 1fr;

@@ -1311,6 +1311,8 @@ export const messages: Record<string, string> = {
   "settings.furiganaButton": "On button",
   "settings.furiganaAlways": "Always",
   "settings.furiganaHint": "“On button” shows a toggle in study, preview, and the reader. “Always” shows readings immediately.",
+  "settings.furiganaUnknownOnly": "Only above unknown kanji",
+  "settings.furiganaUnknownOnlyHint": "Readings disappear above characters already learned on the kana map. Works together with the selected furigana mode.",
   "furigana.toggle": "Furigana",
   "deckSettings.session": "Session",
   "deckSettings.useGlobalSession": "Use the global session size ({n})",

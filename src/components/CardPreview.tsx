@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Card, Deck } from '../types'
 import { useI18n } from '../lib/i18n-react'
 import { useStore } from '../state/store'
@@ -8,6 +8,7 @@ import {
   furiganaReadingForCard,
   furiganaVisible,
 } from '../lib/furigana'
+import { buildKnownCharacterIndex } from '../lib/known-characters'
 import {
   WORD_LIKE_USER_TEMPLATES,
   cardTemplateName,
@@ -55,6 +56,12 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
   const script = data.settings.studyScript
   const furiganaMode = data.settings.furigana ?? 'off'
   const furiganaActive = furiganaVisible(furiganaMode, furiganaOpen)
+  const furiganaUnknownOnly = data.settings.furiganaUnknownOnly === true
+  const knownCharacters = useMemo(
+    () =>
+      furiganaUnknownOnly ? buildKnownCharacterIndex(data.cards, Date.now()) : undefined,
+    [furiganaUnknownOnly, data.cards],
+  )
   const surfaces = cardSurfaces(card, script)
   const frontReading = furiganaActive
     ? furiganaReadingForCard(card, surfaces.primary)
@@ -141,7 +148,11 @@ export function CardPreview({ card, deck, onClose, onEdit }: CardPreviewProps) {
         >
           <span className={`kana-char${isPhrase ? ' phrase-card-front' : ''}`}>
             {frontReading ? (
-              <FuriganaText text={surfaces.primary} reading={frontReading} />
+              <FuriganaText
+                text={surfaces.primary}
+                reading={frontReading}
+                knownCharacters={knownCharacters}
+              />
             ) : (
               surfaces.primary
             )}

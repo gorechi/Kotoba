@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Settings } from './Settings'
-import { makeData } from '../test/factories'
+import { makeData, makeSettings } from '../test/factories'
 import type { UpdateState } from '../lib/updates'
 
 const { store } = vi.hoisted(() => ({
@@ -101,5 +101,32 @@ describe('Settings tabs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'settings.furiganaButton' }))
 
     expect(store.setSettings).toHaveBeenCalledWith({ furigana: 'button' })
+  })
+
+  it('включает фуригану только над неизученными кандзи', () => {
+    renderSettings()
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.tabLearning' }))
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'settings.furiganaUnknownOnly',
+    }) as HTMLInputElement
+
+    expect(checkbox.checked).toBe(false)
+    fireEvent.click(checkbox)
+    expect(store.setSettings).toHaveBeenCalledWith({ furiganaUnknownOnly: true })
+  })
+
+  it('выключает фуригану только над неизученными кандзи', () => {
+    store.data = makeData({
+      settings: makeSettings({ furiganaUnknownOnly: true }),
+    })
+    renderSettings()
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.tabLearning' }))
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'settings.furiganaUnknownOnly',
+    }) as HTMLInputElement
+
+    expect(checkbox.checked).toBe(true)
+    fireEvent.click(checkbox)
+    expect(store.setSettings).toHaveBeenCalledWith({ furiganaUnknownOnly: false })
   })
 })

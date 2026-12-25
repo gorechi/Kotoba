@@ -100,6 +100,7 @@ export function makeSettings(patch: Partial<Settings> = {}): Settings {
     readingInput: false,
     studyScript: 'kanji',
     furigana: 'off',
+    furiganaUnknownOnly: false,
     writingDifficulty: 'normal',
     dailyGoalType: 'reviews',
     dailyReviewGoal: 20,

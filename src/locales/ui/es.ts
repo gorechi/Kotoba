@@ -1309,6 +1309,8 @@ export const messages: Record<string, string> = {
   "settings.furiganaButton": "Con botón",
   "settings.furiganaAlways": "Siempre",
   "settings.furiganaHint": "«Con botón» muestra un interruptor en el estudio, la vista previa y el lector. «Siempre» muestra las lecturas de inmediato.",
+  "settings.furiganaUnknownOnly": "Solo sobre kanji desconocidos",
+  "settings.furiganaUnknownOnlyHint": "Las lecturas desaparecen sobre los caracteres ya aprendidos en el mapa de kana. Funciona junto con el modo de furigana seleccionado.",
   "furigana.toggle": "Furigana",
   "deckSettings.session": "Sesión",
   "deckSettings.useGlobalSession": "Usar el tamaño global ({n})",

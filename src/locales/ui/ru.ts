@@ -1321,6 +1321,8 @@ export const messages: Record<string, string> = {
   "settings.furiganaButton": "По кнопке",
   "settings.furiganaAlways": "Всегда",
   "settings.furiganaHint": "«По кнопке» показывает переключатель в карточке изучения, просмотре и читалке. «Всегда» показывает чтения сразу.",
+  "settings.furiganaUnknownOnly": "Только над незнакомыми кандзи",
+  "settings.furiganaUnknownOnlyHint": "Чтения исчезают над знаками, которые уже изучены на карте каны. Работает вместе с выбранным режимом фуриганы.",
   "furigana.toggle": "Фуригана",
   "deckSettings.session": "Сессия",
   "deckSettings.useGlobalSession": "Использовать общий размер ({n})",

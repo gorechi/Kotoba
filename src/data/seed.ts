@@ -68,6 +68,7 @@ export function createBaseSeedData(now = Date.now()) {
       readingInput: false,
       studyScript: 'kanji' as const,
       furigana: 'off' as const,
+      furiganaUnknownOnly: false,
       writingDifficulty: 'normal' as const,
       dailyGoalType: 'reviews' as const,
       dailyReviewGoal: 20,

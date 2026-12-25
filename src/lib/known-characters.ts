@@ -1,7 +1,7 @@
 import type { Card } from '../types'
 import { kanaCellStatus } from './kana-map'
 
-interface KnownCharacterIndex {
+export interface KnownCharacterIndex {
   now: number
   /** Карточки каны и кандзи, сгруппированные по своему знаку. */
   cardsByCharacter: Map<string, Card[]>
@@ -76,6 +76,14 @@ export function isCharacterKnown(
 ): boolean {
   const cards = index.cardsByCharacter.get(character)
   return Boolean(cards?.some((card) => kanaCellStatus(card, index.now) === 'learned'))
+}
+
+/** Есть ли в тексте хотя бы один кандзи, который ещё не изучен. */
+export function hasUnknownKanji(text: string, index: KnownCharacterIndex): boolean {
+  for (const char of text.normalize('NFC')) {
+    if (isKanjiCharacter(char) && !isCharacterKnown(char, index)) return true
+  }
+  return false
 }
 
 /**
